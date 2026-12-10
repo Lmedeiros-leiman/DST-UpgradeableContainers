@@ -1,0 +1,297 @@
+-- Server-side checks inside the game. Not shipped (tools/pack.sh copies only the mod).
+-- Run on a local dedicated server with the mod on default options, from its console:
+--   dofile("<mod root>/tests/ingame.lua")          -- phase 1, ends with c_save()
+--   c_reset()  then  rawset(_G, "UCTEST_PHASE", 2) dofile(...)   -- phase 2: what loaded back
+-- Each check prints "UCTEST PASS name" or "UCTEST FAIL name: why".
+
+local function report(name, ok, why)
+    print(ok and ("UCTEST PASS " .. name) or ("UCTEST FAIL " .. name .. ": " .. tostring(why)))
+end
+local function check(name, fn)
+    local ok, err = pcall(fn)
+    report(name, ok, err)
+end
+local function eq(a, b, what)
+    if a ~= b then error((what or "value") .. ": expected " .. tostring(b) .. ", got " .. tostring(a), 2) end
+end
+local function within(a, lo, hi, what)
+    if a == nil or a < lo or a > hi then error((what or "value") .. ": expected " .. lo .. ".." .. hi .. ", got " .. tostring(a), 2) end
+end
+
+local function stack(prefab, n)
+    local item = SpawnPrefab(prefab)
+    if n and n > 1 then item.components.stackable:SetStackSize(n) end
+    return item
+end
+local function put(container, slot, prefab, n)
+    assert(container:GiveItem(stack(prefab, n), slot, nil, false), "could not put " .. prefab .. " in slot " .. slot)
+end
+local function at(container, slot)
+    local item = container.slots[slot]
+    return item and item.prefab, item and item.components.stackable and item.components.stackable:StackSize() or (item and 1)
+end
+
+-- Items lying on the ground near a point, by prefab.
+local function ground(x, z, r)
+    local out = {}
+    for _, e in ipairs(TheSim:FindEntities(x, 0, z, r or 7, { "_inventoryitem" }, { "INLIMBO" })) do
+        local n = e.components.stackable and e.components.stackable:StackSize() or 1
+        out[e.prefab] = (out[e.prefab] or 0) + n
+    end
+    return out
+end
+
+-- Land spots around the portal, far enough apart that drops don't mix.
+local spots = {}
+do
+    local portal = c_findnext("multiplayer_portal")
+    local px, _, pz = portal.Transform:GetWorldPosition()
+    local map = TheWorld.Map
+    for r = 20, 200, 20 do
+        for a = 0, 330, 30 do
+            local x, z = px + r * math.cos(math.rad(a)), pz + r * math.sin(math.rad(a))
+            local ok = true
+            for dx = -8, 8, 4 do
+                for dz = -8, 8, 4 do
+                    ok = ok and map:IsPassableAtPoint(x + dx, 0, z + dz) and not map:IsOceanAtPoint(x + dx, 0, z + dz)
+                end
+            end
+            if ok then
+                local far = true
+                for _, s in ipairs(spots) do
+                    far = far and (s.x - x) ^ 2 + (s.z - z) ^ 2 > 30 * 30
+                end
+                if far then spots[#spots + 1] = { x = x, z = z } end
+            end
+        end
+    end
+end
+local nextspot = 0
+local function spawn(prefab)
+    nextspot = nextspot + 1
+    local s = assert(spots[nextspot], "out of land spots")
+    local inst = SpawnPrefab(prefab)
+    inst.Transform:SetPosition(s.x, 0, s.z)
+    return inst, s.x, s.z
+end
+
+local function close(inst)
+    inst:PushEvent("onclose", {})
+end
+local function fill_ring(container, cols, rows, material)
+    for r = 1, rows do
+        for c = 1, cols do
+            if r == 1 or r == rows or c == 1 or c == cols then
+                local slot = (r - 1) * cols + c
+                if container.slots[slot] == nil then put(container, slot, material) end
+            end
+        end
+    end
+end
+local function with_steps(inst, steps)
+    local uc = inst.components.upgradeablecontainer
+    uc.steps = steps
+    uc:ApplySize()
+end
+
+if rawget(_G, "UCTEST_PHASE") ~= 2 then
+    check("chest grows by rings, items keep their place, stops at 9x9", function()
+        local chest = spawn("treasurechest")
+        local c = chest.components.container
+        for slot = 1, 9 do
+            if slot == 5 then put(c, 5, "twigs", 5) else put(c, slot, "boards", 2) end
+        end
+        close(chest)
+        eq(c.numslots, 25, "5x5")
+        eq(select(1, at(c, 13)), "twigs", "center moved to 5x5 center")
+        eq(select(2, at(c, 13)), 5, "twigs count")
+        eq(select(2, at(c, 7)), 1, "one board left at old slot 1")
+        eq(chest._uc_a:value(), 2, "net extra cols")
+        fill_ring(c, 5, 5, "boards")
+        close(chest)
+        eq(c.numslots, 49, "7x7")
+        eq(select(1, at(c, 25)), "twigs", "still in the center")
+        fill_ring(c, 7, 7, "boards")
+        close(chest)
+        eq(c.numslots, 81, "9x9")
+        fill_ring(c, 9, 9, "boards")
+        close(chest)
+        eq(c.numslots, 81, "no growth past 9x9")
+        eq(#chest.components.upgradeablecontainer.steps, 3, "steps")
+    end)
+
+    check("no upgrade with one border slot wrong", function()
+        local chest = spawn("treasurechest")
+        local c = chest.components.container
+        for slot = 1, 9 do
+            if slot ~= 5 then put(c, slot, slot == 4 and "log" or "boards") end
+        end
+        close(chest)
+        eq(c.numslots, 9, "still 3x3")
+        eq(select(1, at(c, 1)), "boards", "nothing consumed")
+    end)
+
+    check("ice box: gears on top, blue gem center, cut stone", function()
+        local box = spawn("icebox")
+        local c = box.components.container
+        for slot = 1, 9 do
+            put(c, slot, slot <= 3 and "gears" or slot == 5 and "bluegem" or "cutstone")
+        end
+        close(box)
+        eq(c.numslots, 25, "5x5")
+        eq(c:IsEmpty(), true, "all consumed")
+    end)
+
+    check("salt box and fishbin accept their materials", function()
+        local salt = spawn("saltbox").components.container
+        put(salt, 1, "saltrock")
+        put(salt, 5, "bluegem")
+        local fish = spawn("fish_box").components.container
+        put(fish, 1, "rope")
+    end)
+
+    check("backpack pages up to 10, items on page 2 stay", function()
+        local pack = spawn("backpack")
+        local c = pack.components.container
+        for slot = 1, 8 do put(c, slot, "rope", 10) end
+        pack:PushEvent("unequipped", {})
+        eq(c.numslots, 16, "2 pages")
+        put(c, 12, "flint")
+        for _ = 2, 10 do pack:PushEvent("unequipped", {}) end
+        eq(c.numslots, 80, "10 pages")
+        eq(select(1, at(c, 12)), "flint", "page 2 item")
+        eq(select(2, at(c, 1)), 1, "one rope left per slot")
+        eq(pack._uc_a:value(), 10, "net pages")
+    end)
+
+    check("hammer inside undoes the last ring", function()
+        local chest = spawn("treasurechest")
+        local c = chest.components.container
+        with_steps(chest, { "ring" })
+        eq(c.numslots, 25, "5x5")
+        local hammer = SpawnPrefab("hammer")
+        c:GiveItem(hammer, 20)
+        close(chest)
+        eq(c.numslots, 9, "3x3")
+        eq(hammer.components.finiteuses:GetUses(), TUNING.HAMMER_USES - 5, "hammer uses")
+        local boards, logs = 0, 0
+        for _, item in pairs(c.slots) do
+            if item.prefab == "boards" then boards = boards + item.components.stackable:StackSize() end
+            if item.prefab == "log" then logs = logs + item.components.stackable:StackSize() end
+        end
+        eq(boards, 4, "8 boards at 50%")
+        eq(logs, 4, "4 lost boards at 25% of 4 logs")
+        eq(#chest.components.upgradeablecontainer.steps, 0, "steps")
+    end)
+
+    check("hammering a 9x9 chest", function()
+        local chest, x, z = spawn("treasurechest")
+        with_steps(chest, { "ring", "ring", "ring" })
+        chest.components.workable:Destroy(TheWorld)
+        eq(chest:IsValid(), false, "removed")
+        local g = ground(x, z)
+        eq(g.boards, 2 + 22, "vanilla 2 + 22")
+        eq(g.log, 26, "logs")
+    end)
+
+    check("staff on a 9x9 chest", function()
+        local chest, x, z = spawn("treasurechest")
+        with_steps(chest, { "ring", "ring", "ring" })
+        local staff = SpawnPrefab("greenstaff")
+        staff.components.spellcaster.spell(staff, chest)
+        eq(chest:IsValid(), false, "removed")
+        local g = ground(x, z)
+        within(g.boards, 3 + 35, 3 + 36, "boards")
+        within(g.log, 12, 14, "logs")
+        staff:Remove()
+    end)
+
+    check("staff on a Krampus Sack takes its pages, sack stays", function()
+        local sack, x, z = spawn("krampus_sack")
+        local c = sack.components.container
+        for slot = 1, 14 do put(c, slot, "rope", 3) end
+        sack:PushEvent("unequipped", {})
+        sack:PushEvent("unequipped", {})
+        eq(c.numslots, 42, "3 pages")
+        eq(sack:HasTag("uc_paged"), true, "tag")
+        eq(AllRecipes.krampus_sack ~= nil, true, "deconstruct recipe")
+        eq(FunctionOrValue(AllRecipes.krampus_sack.no_deconstruction, sack), false, "staff may target")
+        put(c, 30, "flint")
+        for slot = 1, 14 do c:RemoveItemBySlot(slot):Remove() end
+        local staff = SpawnPrefab("greenstaff")
+        staff.components.spellcaster.spell(staff, sack)
+        eq(sack:IsValid(), true, "sack stays")
+        eq(c.numslots, 14, "one page")
+        eq(sack:HasTag("uc_paged"), false, "tag gone")
+        eq(FunctionOrValue(AllRecipes.krampus_sack.no_deconstruction, sack), true, "staff no longer targets it")
+        local g = ground(x, z)
+        eq(g.flint, 1, "page 3 item dropped")
+        within(g.rope, 10, 11, "rope")
+        within(g.cutgrass, 12, 15, "cut grass")
+        staff:Remove()
+    end)
+
+    check("fire drops its refund before the container goes", function()
+        local chest, x, z = spawn("treasurechest")
+        with_steps(chest, { "ring", "ring", "ring" })
+        chest:ListenForEvent("onburnt", function()
+            local g = ground(x, z)
+            report("fire refund amounts", (g.boards or 0) >= 8 and (g.boards or 0) <= 9 and (g.log or 0) >= 15 and (g.log or 0) <= 17,
+                "boards " .. tostring(g.boards) .. ", log " .. tostring(g.log))
+            chest:DoTaskInTime(0, function()
+                report("burnt chest keeps no upgrades", #chest.components.upgradeablecontainer.steps == 0 and chest._uc_a:value() == 0
+                    and chest.components.container == nil, "steps " .. #chest.components.upgradeablecontainer.steps)
+            end)
+        end)
+        chest.components.burnable:Ignite()
+    end)
+
+    check("save setup", function()
+        local chest = spawn("treasurechest")
+        local c = chest.components.container
+        with_steps(chest, { "ring", "ring" })
+        put(c, 30, "goldnugget", 7)
+        put(c, 49, "flint")
+        local pack = spawn("piggyback")
+        with_steps(pack, { "page", "page" })
+        put(pack.components.container, 30, "goldnugget", 9)
+        local box = spawn("icebox")
+        with_steps(box, { "ring" })
+        put(box.components.container, 25, "bluegem", 11)
+    end)
+
+    TheWorld:DoTaskInTime(20, function()
+        c_save()
+        print("UCTEST PHASE1 DONE")
+    end)
+else
+    local found = {}
+    for _, e in pairs(Ents) do
+        local c = e.components.container
+        if c ~= nil and e.components.upgradeablecontainer ~= nil then
+            for slot, item in pairs(c.slots) do
+                if item.prefab == "goldnugget" or item.prefab == "bluegem" then
+                    found[item.components.stackable:StackSize()] = { inst = e, slot = slot }
+                end
+            end
+        end
+    end
+    check("7x7 chest loads with items in place", function()
+        local f = assert(found[7], "chest not found")
+        eq(f.inst.components.container.numslots, 49, "slots")
+        eq(f.slot, 30, "gold slot")
+        eq(select(1, at(f.inst.components.container, 49)), "flint", "last slot")
+        eq(f.inst._uc_a:value(), 4, "net")
+    end)
+    check("piggyback loads with 3 pages", function()
+        local f = assert(found[9], "piggyback not found")
+        eq(f.inst.components.container.numslots, 36, "slots")
+        eq(f.slot, 30, "gold slot")
+    end)
+    check("ice box loads at 5x5", function()
+        local f = assert(found[11], "ice box not found")
+        eq(f.inst.components.container.numslots, 25, "slots")
+        eq(f.slot, 25, "gold slot")
+    end)
+    print("UCTEST PHASE2 DONE")
+end

@@ -1,0 +1,234 @@
+-- Server side of an upgradeable container: its upgrade steps, its size, and what
+-- comes back when it loses them. Options live in TUNING.UPGRADEABLECONTAINERS.
+local rules = require("upgradeablecontainers/rules")
+local widgets = require("upgradeablecontainers/widgets")
+
+local HAMMER_USES = 5
+
+local function Cfg()
+    return TUNING.UPGRADEABLECONTAINERS
+end
+
+local function IsHammer(item)
+    return item.components.tool ~= nil
+        and item.components.tool:CanDoAction(ACTIONS.HAMMER)
+        and item.components.finiteuses ~= nil
+end
+
+local UpgradeableContainer = Class(function(self, inst)
+    self.inst = inst
+    self.def = rules.DEFS[inst.prefab]
+    self.steps = {}
+end)
+
+-- Size ---------------------------------------------------------------------------
+
+function UpgradeableContainer:Size()
+    return rules.size(self.def, self.steps)
+end
+
+-- Net values the clients build the same widget params from.
+function UpgradeableContainer:NetValues()
+    if self.def.kind == "pack" then
+        return #self.steps > 0 and self:Size() or 0, 0
+    end
+    local cols, rows = self:Size()
+    return cols - self.def.cols, rows - self.def.rows
+end
+
+local function SetNet(inst, a, b)
+    if inst._uc_a ~= nil and inst:IsValid() then
+        inst._uc_a:set(a)
+        inst._uc_b:set(b)
+    end
+end
+
+-- Resize the container to the current steps. remap(slot) moves items (chest
+-- growth); without it, items keep their slot when it still exists.
+function UpgradeableContainer:ApplySize(remap)
+    local container = self.inst.components.container
+    local a, b = self:NetValues()
+    SetNet(self.inst, a, b)
+    if self.def.kind == "pack" then
+        self.inst:AddOrRemoveTag("uc_paged", #self.steps > 0)
+    end
+    if container == nil then
+        return
+    end
+
+    local data = widgets.params(self.inst.prefab, a, b)
+    local newslots = data ~= nil and (data.widget.numslots or #data.widget.slotpos) or nil
+    if newslots == nil then
+        local base = require("containers").params[self.inst.prefab].widget
+        newslots = base.numslots or #base.slotpos
+    end
+
+    -- Take out what has to move, so overstacked stacks stay whole.
+    local moving = {}
+    local ignore = container.ignoreoverstacked
+    container.ignoreoverstacked = true
+    for slot = 1, container.numslots do
+        local item = container.slots[slot]
+        if item ~= nil and (remap ~= nil or slot > newslots) then
+            moving[#moving + 1] = { item = container:RemoveItemBySlot(slot), slot = remap ~= nil and remap(slot) or nil }
+        end
+    end
+
+    -- Container:WidgetSetup only grows numslots; reset it first so it can shrink.
+    removesetter(container, "numslots")
+    container.numslots = 0
+    container:WidgetSetup(self.inst.prefab, data)
+
+    for _, m in ipairs(moving) do
+        container:GiveItem(m.item, m.slot)
+    end
+    container.ignoreoverstacked = ignore
+end
+
+-- Upgrade and downgrade ---------------------------------------------------------
+
+local function EnabledFor(prefab)
+    return Cfg().enabled[prefab] == true
+end
+
+function UpgradeableContainer:TryUpgrade()
+    local container = self.inst.components.container
+    if container == nil or self.inst:HasTag("burnt") or container:IsOpen() then
+        return
+    end
+    if Cfg().hammer_downgrade and #self.steps > 0 and self:TryDowngrade() then
+        return
+    end
+    if not EnabledFor(self.inst.prefab) then
+        return
+    end
+
+    local a, b = self:Size()
+    local kind = rules.find_upgrade(self.def, Cfg().mode, a, b, Cfg().max_extra, Cfg().max_pages, function(slot)
+        local item = container.slots[slot]
+        return item ~= nil and item.prefab or nil
+    end)
+    if kind == nil then
+        return
+    end
+
+    for slot in pairs(rules.required(self.def, kind, a, b)) do
+        local one = container:RemoveItem(container.slots[slot], false)
+        if one ~= nil then
+            one:Remove()
+        end
+    end
+    table.insert(self.steps, kind)
+    self:ApplySize(self.def.kind == "chest" and function(slot) return rules.remap(kind, a, slot) end or nil)
+    self.inst:PushEvent("upgradeablecontainer_changed", { kind = kind })
+end
+
+-- The only item is a hammer: undo the last step.
+function UpgradeableContainer:TryDowngrade()
+    local container = self.inst.components.container
+    local only
+    for _, item in pairs(container.slots) do
+        if only ~= nil then
+            return false
+        end
+        only = item
+    end
+    if only == nil or not IsHammer(only) then
+        return false
+    end
+
+    local refund = rules.refund(self.def, self.steps, #self.steps, Cfg().refund.hammer, Cfg().raw.hammer, math.random)
+    table.remove(self.steps)
+    self:ApplySize()
+    only.components.finiteuses:Use(HAMMER_USES)
+    self:Spawn(refund, { into = container })
+    self.inst:PushEvent("upgradeablecontainer_changed", { kind = "down" })
+    return true
+end
+
+-- Refunds -------------------------------------------------------------------------
+
+-- Spawns { [prefab] = count } as full stacks, into a container or dropped at pos.
+-- smolder: chance each dropped stack that can burn starts smoldering.
+function UpgradeableContainer:Spawn(items, opts)
+    local x, y, z
+    if opts.pos ~= nil then
+        x, y, z = opts.pos:Get()
+    else
+        x, y, z = self.inst.Transform:GetWorldPosition()
+    end
+    for prefab, count in pairs(items) do
+        while count > 0 do
+            local item = SpawnPrefab(prefab)
+            if item == nil then
+                break
+            end
+            local n = 1
+            if item.components.stackable ~= nil then
+                n = math.min(count, item.components.stackable.maxsize)
+                item.components.stackable:SetStackSize(n)
+            end
+            count = count - n
+            if opts.into ~= nil then
+                opts.into:GiveItem(item) -- drops next to the container if full
+            else
+                item.Transform:SetPosition(x, y, z)
+                if item.components.inventoryitem ~= nil then
+                    item.components.inventoryitem:OnDropped(true)
+                end
+                if opts.smolder ~= nil and opts.smolder > 0 and math.random() < opts.smolder
+                    and item.components.burnable ~= nil and not item:HasTag("fireimmune") then
+                    item.components.burnable:StartWildfire()
+                end
+            end
+        end
+    end
+end
+
+-- way: "staff", "hammer" or "fire". Clears the steps.
+function UpgradeableContainer:RefundAll(way, pos)
+    if #self.steps == 0 then
+        return
+    end
+    local base = Cfg().refund[way]
+    if way == "staff" and self.inst.prefab == "krampus_sack" then
+        base = base * Cfg().krampus_factor
+    end
+    local refund = rules.refund(self.def, self.steps, 1, base, Cfg().raw[way], math.random)
+    self.steps = {}
+    SetNet(self.inst, 0, 0)
+    self:Spawn(refund, { pos = pos, smolder = way == "fire" and Cfg().smolder or nil })
+end
+
+-- Save and load ---------------------------------------------------------------------
+
+function UpgradeableContainer:OnSave()
+    if #self.steps > 0 then
+        local steps = {}
+        for i, s in ipairs(self.steps) do
+            steps[i] = s
+        end
+        return { steps = steps }
+    end
+end
+
+-- Called from the entity's OnPreLoad, before the container loads its items.
+function UpgradeableContainer:PreLoad(data)
+    if data == nil or type(data.steps) ~= "table" then
+        return
+    end
+    local valid = self.def.kind == "pack" and { page = true } or { ring = true, col = true, row = true }
+    self.steps = {}
+    for _, s in ipairs(data.steps) do
+        if valid[s] then
+            table.insert(self.steps, s)
+        end
+    end
+    self:ApplySize()
+end
+
+function UpgradeableContainer:GetDebugString()
+    return table.concat(self.steps, ",")
+end
+
+return UpgradeableContainer

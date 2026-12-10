@@ -1,0 +1,55 @@
+# Upgradeable Containers
+
+A Don't Starve Together mod that grows chests and backpacks when you fill them with materials. Taking an upgraded container apart gives back part of what the upgrades cost: more with the Deconstruction Staff, less with a hammer, little from fire.
+
+The rules follow how the Workshop mod "Upgradeable Chest" plays. This mod doesn't share its code: it was written from scratch, from that mod's Workshop page and the DST game scripts. Every number and rule is in [SPEC.md](SPEC.md).
+
+## How to play
+
+**Chests.** Put one material in every border slot and close the lid. The grid grows by a ring: 3x3, 5x5, 7x7, 9x9.
+
+| Container | Material |
+|---|---|
+| Chest, Scaled Chest | boards |
+| Ice Box | gears along the top row, a blue gem in the center slot, cut stone in the other border slots |
+| Salt Box | salt crystals, a blue gem in the center slot |
+| Tin Fishbin | rope |
+
+**Backpacks.** Fill page 1 with the material (one in each slot) and unequip the backpack: it gains a page, up to 10. Arrows above the backpack switch pages.
+
+| Backpack | Material |
+|---|---|
+| Backpack, Krampus Sack | rope |
+| Insulated Pack | electrical doodads |
+| Spicepack | nitre |
+| Piggyback | pig skin |
+
+**Undo.** Leave only a hammer inside and close the container (backpacks: unequip it). The last upgrade comes off, 5 hammer uses are spent, and part of its materials goes back into the container.
+
+**Taking it apart.** With default options, the first upgrade returns 80% of its materials with the Deconstruction Staff, 50% with a hammer or an explosion, and 20% when the container burns. Each later upgrade returns a bit less, down to half of that. Part of what's lost comes back as raw ingredients (logs for boards, cut grass for rope). Stacks dropped by fire may already be smoldering.
+
+The staff can also take the extra pages off a Krampus Sack lying on the ground. The sack stays, back at one page.
+
+## Options
+
+All server options; see `modinfo.lua`. Each container type can be turned off, along with each refund, the max size, the upgrade mode (ring, row/column, both), max backpack pages, the hammer undo and the Krampus Sack staff.
+
+## For other mods
+
+- The upgrades live in the component `upgradeablecontainer`, saved as `{ steps = { "ring", "col", "row" or "page", ... } }`. A container that burns loses its steps after it drops the fire refund.
+- `containers.MAXITEMSLOTS` is raised to 140 (a Krampus Sack with 10 pages).
+- Upgraded containers get their own copy of `containers.params[prefab]`. Mods that change those params should do it before this mod builds a size (at load).
+
+## Development
+
+| To | Run |
+|---|---|
+| Test the rules | `lua5.1 tests/run.lua` |
+| Test in game, server side | start a local dedicated server with the mod, then in its console: `dofile("<mod root>/tests/ingame.lua")`, then `c_reset()`, then `rawset(_G, "UCTEST_PHASE", 2) dofile("<mod root>/tests/ingame.lua")` |
+| Check the client by hand | [CHECKLIST.md](CHECKLIST.md) |
+| Build an upload | `tools/pack.sh`, upload `build/upgradeable-containers/`, then `tools/pack.sh --record test` (or `live`) |
+| Check uploads against Steam | `tools/status.sh` |
+
+## License
+
+GPL-3.0. See [LICENSE](LICENSE).

@@ -1,0 +1,271 @@
+-- Pure rules: no game globals. Loaded by the mod and by tests/run.lua.
+-- Grids count slots from the top left, row by row, like vanilla containers.
+local M = {}
+
+-- kind "chest": base grid, spacing between slot centers (widget units), materials.
+--   border: material for border slots; top: overrides border on the top row (ring);
+--   center: one extra slot in the middle (ring); line_first: first slot of a
+--   column or row in row/column mode (the rest take border).
+-- kind "pack": n slots per page, material for each of them.
+M.DEFS = {
+    treasurechest  = { kind = "chest", cols = 3, rows = 3, spacing = 80, border = "boards" },
+    dragonflychest = { kind = "chest", cols = 3, rows = 4, spacing = 75, border = "boards" },
+    icebox         = { kind = "chest", cols = 3, rows = 3, spacing = 80, border = "cutstone", top = "gears", center = "bluegem", line_first = "gears" },
+    saltbox        = { kind = "chest", cols = 3, rows = 3, spacing = 80, border = "saltrock", center = "bluegem", line_first = "bluegem" },
+    fish_box       = { kind = "chest", cols = 5, rows = 4, spacing = 75, border = "rope" },
+    backpack       = { kind = "pack", n = 8, material = "rope" },
+    icepack        = { kind = "pack", n = 8, material = "transistor" },
+    spicepack      = { kind = "pack", n = 6, material = "nitre" },
+    piggyback      = { kind = "pack", n = 12, material = "pigskin" },
+    krampus_sack   = { kind = "pack", n = 14, material = "rope" },
+}
+
+-- One level of each material's recipe, for raw returns.
+M.RAW = {
+    boards = { log = 4 },
+    rope = { cutgrass = 3 },
+    cutstone = { rocks = 3 },
+    transistor = { goldnugget = 2, cutstone = 1 },
+}
+
+M.MAX_PAGES = 10
+-- Largest slot count any option can reach: Krampus Sack at 10 pages.
+-- Clients and servers must agree on it, so it never depends on options.
+M.MAX_SLOTS = 14 * 10
+
+function M.slot(cols, r, c)
+    return (r - 1) * cols + c
+end
+
+function M.center(cols, rows)
+    return math.ceil(rows / 2), math.ceil(cols / 2)
+end
+
+-- Size after a list of steps ("ring", "col", "row", "page").
+-- Chests return cols, rows; packs return pages.
+function M.size(def, steps)
+    if def.kind == "pack" then
+        return 1 + #steps
+    end
+    local cols, rows = def.cols, def.rows
+    for _, s in ipairs(steps) do
+        if s == "ring" then
+            cols, rows = cols + 2, rows + 2
+        elseif s == "col" then
+            cols = cols + 1
+        elseif s == "row" then
+            rows = rows + 1
+        end
+    end
+    return cols, rows
+end
+
+-- Slots a step needs filled, as { [slot] = prefab }, for a grid of cols x rows
+-- before the step. Packs ignore cols/rows.
+function M.required(def, kind, cols, rows)
+    local need = {}
+    if kind == "page" then
+        for i = 1, def.n do
+            need[i] = def.material
+        end
+    elseif kind == "ring" then
+        for r = 1, rows do
+            for c = 1, cols do
+                if r == 1 or r == rows or c == 1 or c == cols then
+                    need[M.slot(cols, r, c)] = (r == 1 and def.top) or def.border
+                end
+            end
+        end
+        if def.center then
+            local r, c = M.center(cols, rows)
+            need[M.slot(cols, r, c)] = def.center
+        end
+    elseif kind == "col" then
+        for r = 1, rows do
+            need[M.slot(cols, r, cols)] = (r == 1 and def.line_first) or def.border
+        end
+    elseif kind == "row" then
+        for c = 1, cols do
+            need[M.slot(cols, rows, c)] = (c == 1 and def.line_first) or def.border
+        end
+    end
+    return need
+end
+
+function M.cost(def, kind, cols, rows)
+    local cost = {}
+    for _, prefab in pairs(M.required(def, kind, cols, rows)) do
+        cost[prefab] = (cost[prefab] or 0) + 1
+    end
+    return cost
+end
+
+-- max_extra: how many slots a chest may grow in each direction.
+function M.fits(def, kind, cols, rows, max_extra, max_pages)
+    if kind == "page" then
+        return cols < max_pages -- cols holds the page count for packs
+    end
+    local dc = (kind == "ring" and 2) or (kind == "col" and 1) or 0
+    local dr = (kind == "ring" and 2) or (kind == "row" and 1) or 0
+    return cols + dc - def.cols <= max_extra and rows + dr - def.rows <= max_extra
+end
+
+local MODE_STEPS = {
+    ring = { "ring" },
+    rowcol = { "col", "row" },
+    both = { "ring", "col", "row" },
+}
+
+-- The step whose slots all hold their material, or nil.
+-- prefab_at(slot) returns the prefab in that slot, or nil.
+-- Chests: a = cols, b = rows. Packs: a = pages.
+function M.find_upgrade(def, mode, a, b, max_extra, max_pages, prefab_at)
+    local kinds = def.kind == "pack" and { "page" } or MODE_STEPS[mode]
+    for _, kind in ipairs(kinds) do
+        if M.fits(def, kind, a, b, max_extra, max_pages) then
+            local ok = true
+            for slot, prefab in pairs(M.required(def, kind, a, b)) do
+                if prefab_at(slot) ~= prefab then
+                    ok = false
+                    break
+                end
+            end
+            if ok then
+                return kind
+            end
+        end
+    end
+end
+
+-- Where an item in old slot `slot` goes after a chest step grows the grid.
+function M.remap(kind, cols, slot)
+    local r = math.floor((slot - 1) / cols) + 1
+    local c = slot - (r - 1) * cols
+    if kind == "ring" then
+        return M.slot(cols + 2, r + 1, c + 1)
+    elseif kind == "col" then
+        return M.slot(cols + 1, r, c)
+    end
+    return slot
+end
+
+-- Refunds ---------------------------------------------------------------------
+
+function M.decay(i)
+    return math.max(0.5, 1 - 0.0625 * (i - 1))
+end
+
+-- 4.3 gives 4, or 5 with 30% chance. rng() returns [0, 1).
+function M.round(x, rng)
+    local whole = math.floor(x)
+    return whole + ((rng() < x - whole) and 1 or 0)
+end
+
+-- What steps first..#steps cost, each step's cost with its index.
+local function step_costs(def, steps, first)
+    local out = {}
+    local work = {}
+    for i, kind in ipairs(steps) do
+        local a, b = M.size(def, work)
+        if i >= first then
+            out[#out + 1] = { i = i, cost = M.cost(def, kind, a, b) }
+        end
+        work[#work + 1] = kind
+    end
+    return out
+end
+
+function M.total_cost(def, steps)
+    local total = {}
+    for _, sc in ipairs(step_costs(def, steps, 1)) do
+        for prefab, n in pairs(sc.cost) do
+            total[prefab] = (total[prefab] or 0) + n
+        end
+    end
+    return total
+end
+
+-- Refund for steps first..#steps: { [prefab] = count }.
+-- base: refund rate of the first upgrade (0..1); raw: share of each lost unit's
+-- recipe that comes back (0..1).
+function M.refund(def, steps, first, base, raw, rng)
+    local expected, total = {}, {}
+    for _, sc in ipairs(step_costs(def, steps, first)) do
+        local rate = base * M.decay(sc.i)
+        for prefab, n in pairs(sc.cost) do
+            expected[prefab] = (expected[prefab] or 0) + n * rate
+            total[prefab] = (total[prefab] or 0) + n
+        end
+    end
+    local out = {}
+    local function add(prefab, n)
+        if n > 0 then
+            out[prefab] = (out[prefab] or 0) + n
+        end
+    end
+    -- Sorted, so a fixed rng gives the same result every run.
+    local names = {}
+    for prefab in pairs(total) do
+        names[#names + 1] = prefab
+    end
+    table.sort(names)
+    for _, prefab in ipairs(names) do
+        local back = math.min(total[prefab], M.round(expected[prefab], rng))
+        add(prefab, back)
+        local recipe = M.RAW[prefab]
+        if recipe ~= nil and raw > 0 then
+            local lost = total[prefab] - back
+            local parts = {}
+            for part in pairs(recipe) do
+                parts[#parts + 1] = part
+            end
+            table.sort(parts)
+            for _, part in ipairs(parts) do
+                add(part, M.round(lost * recipe[part] * raw, rng))
+            end
+        end
+    end
+    return out
+end
+
+-- Layout ------------------------------------------------------------------------
+
+M.WIDGET_SCALE = 0.6 -- ContainerWidget's own scale
+M.MAX_TALL = 600     -- widget units
+M.MAX_WIDE = 900
+
+-- Slot positions for an upgraded chest, centered like vanilla, shrunk to fit,
+-- with the panel's top edge where the vanilla panel's top is.
+-- base_y: the vanilla widget pos.y.
+function M.grid(def, cols, rows, base_y)
+    local s = math.min(def.spacing, M.MAX_TALL / rows, M.MAX_WIDE / cols)
+    local positions = {}
+    for r = 1, rows do
+        for c = 1, cols do
+            positions[#positions + 1] = { x = (c - (cols + 1) / 2) * s, y = ((rows + 1) / 2 - r) * s }
+        end
+    end
+    local top = base_y + M.WIDGET_SCALE * def.rows * def.spacing / 2
+    return {
+        positions = positions,
+        spacing = s,
+        scale = s / def.spacing,
+        y = top - M.WIDGET_SCALE * rows * s / 2,
+        bg_x = cols * s / (def.cols * def.spacing),
+        bg_y = rows * s / (def.rows * def.spacing),
+        half_width = cols * s / 2,
+    }
+end
+
+-- Pages ------------------------------------------------------------------------
+
+function M.clamp_page(page, pages)
+    return math.max(1, math.min(page or 1, pages))
+end
+
+-- Container slot shown in view position i (1..n) on a page.
+function M.page_slot(n, page, i)
+    return (page - 1) * n + i
+end
+
+return M
