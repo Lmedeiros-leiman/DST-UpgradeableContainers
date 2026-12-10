@@ -89,9 +89,18 @@ local function fill_ring(container, cols, rows, material)
     end
 end
 local function with_steps(inst, steps)
-    local uc = inst.components.upgradeablecontainer
-    uc.steps = steps
-    uc:ApplySize()
+    inst.components.upgradeablecontainer:SetSteps(steps)
+end
+
+-- Events seen on TheWorld, newest last.
+local events = {}
+for _, name in ipairs({ "upgradeablecontainer_upgraded", "upgradeablecontainer_downgraded", "upgradeablecontainer_refunded" }) do
+    TheWorld:ListenForEvent(name, function(_, data)
+        events[#events + 1] = { name = name, data = data }
+    end)
+end
+local function last_event()
+    return events[#events] or {}
 end
 
 if rawget(_G, "UCTEST_PHASE") ~= 2 then
@@ -118,6 +127,9 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
         close(chest)
         eq(c.numslots, 81, "no growth past 9x9")
         eq(#chest.components.upgradeablecontainer.steps, 3, "steps")
+        eq(last_event().name, "upgradeablecontainer_upgraded", "event")
+        eq(last_event().data.inst, chest, "event inst")
+        eq(#last_event().data.steps, 3, "event steps")
     end)
 
     check("no upgrade with one border slot wrong", function()
@@ -182,6 +194,9 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
         eq(boards, 4, "8 boards at 50%")
         eq(logs, 4, "4 lost boards at 25% of 4 logs")
         eq(#chest.components.upgradeablecontainer.steps, 0, "steps")
+        eq(last_event().name, "upgradeablecontainer_downgraded", "event")
+        eq(last_event().data.step, "ring", "event step")
+        eq(last_event().data.refund.boards, 4, "event refund")
     end)
 
     check("hammer inside works in an ice box too", function()
@@ -245,6 +260,10 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
         local g = ground(x, z)
         eq(g.boards, 2 + 22, "vanilla 2 + 22")
         eq(g.log, 26, "logs")
+        eq(last_event().name, "upgradeablecontainer_refunded", "event")
+        eq(last_event().data.way, "hammer", "event way")
+        eq(#last_event().data.lost, 3, "event lost steps")
+        eq(#last_event().data.steps, 0, "event steps after")
     end)
 
     check("staff on a 9x9 chest", function()

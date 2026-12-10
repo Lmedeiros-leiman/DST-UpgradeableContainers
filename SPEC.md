@@ -125,6 +125,10 @@ Chest at 9x9 (48 boards in upgrades), expected values:
 
 Component `upgradeablecontainer`, saved as `{ steps = { "ring", "col", ... } }` (backpacks: `"page"`). The mod applies the saved size in the entity's `OnPreLoad`, before the container loads its items, so items in upgraded slots load in place.
 
+## Hooks for other mods
+
+The mod depends on no other mod and listens to no other mod's events. It only announces its own, server side, on the container and then on `TheWorld`, without knowing who listens: `upgradeablecontainer_upgraded`, `upgradeablecontainer_downgraded` and `upgradeablecontainer_refunded`. The component offers `GetSteps()` and `SetSteps(steps)`. Fields and timing: README, "For other mods".
+
 ## Options (server)
 
 | Option | Values | Default |
@@ -156,7 +160,7 @@ Nothing runs per tick or on a timer. Code runs when a container closes, a backpa
 
 - Pages for chests (the original's "pageable upgrade" is unfinished there too).
 - Switching pages with a controller. The arrows are mouse buttons; a controller player sees page 1 only.
-- Any cross-mod event. A rebuilt chest is a new chest at base size.
+- Listening to any other mod's events. A rebuilt chest is a new chest at base size unless the rebuilding mod calls `SetSteps`.
 
 ## Layout
 

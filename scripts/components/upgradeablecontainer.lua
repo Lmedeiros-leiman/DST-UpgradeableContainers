@@ -136,7 +136,7 @@ function UpgradeableContainer:TryUpgrade()
     end
     table.insert(self.steps, kind)
     self:ApplySize(self.def.kind == "chest" and function(slot) return rules.remap(kind, a, slot) end or nil)
-    self.inst:PushEvent("upgradeablecontainer_changed", { kind = kind })
+    self:Announce("upgradeablecontainer_upgraded", { step = kind })
 end
 
 -- The only item is a hammer: undo the last step.
@@ -154,11 +154,11 @@ function UpgradeableContainer:TryDowngrade()
     end
 
     local refund = rules.refund(self.def, self.steps, #self.steps, Cfg().refund.hammer, Cfg().raw.hammer, math.random)
-    table.remove(self.steps)
+    local undone = table.remove(self.steps)
     self:ApplySize()
     only.components.finiteuses:Use(HAMMER_USES)
     self:Spawn(refund, { into = container })
-    self.inst:PushEvent("upgradeablecontainer_changed", { kind = "down" })
+    self:Announce("upgradeablecontainer_downgraded", { step = undone, refund = refund })
     return true
 end
 
@@ -220,9 +220,11 @@ function UpgradeableContainer:RefundAll(way, pos)
         base = base * Cfg().krampus_factor
     end
     local refund = rules.refund(self.def, self.steps, 1, base, Cfg().raw[way], math.random)
+    local lost = self:GetSteps()
     self.steps = {}
     SetNet(self.inst, 0, 0)
     self:Spawn(refund, { pos = pos, smolder = way == "fire" and Cfg().smolder or nil })
+    self:Announce("upgradeablecontainer_refunded", { way = way, lost = lost, refund = refund })
     if self.inst:IsValid() then
         self.inst:DoTaskInTime(0, ShrinkIfKept)
     end
@@ -232,27 +234,48 @@ end
 
 function UpgradeableContainer:OnSave()
     if #self.steps > 0 then
-        local steps = {}
-        for i, s in ipairs(self.steps) do
-            steps[i] = s
-        end
-        return { steps = steps }
+        return { steps = self:GetSteps() }
     end
 end
 
 -- Called from the entity's OnPreLoad, before the container loads its items.
 function UpgradeableContainer:PreLoad(data)
-    if data == nil or type(data.steps) ~= "table" then
-        return
+    if data ~= nil and type(data.steps) == "table" then
+        self:SetSteps(data.steps)
     end
+end
+
+-- Public API --------------------------------------------------------------------------
+
+-- A copy of the steps, oldest first: "ring", "col", "row" (chests) or "page" (backpacks).
+function UpgradeableContainer:GetSteps()
+    local steps = {}
+    for i, s in ipairs(self.steps) do
+        steps[i] = s
+    end
+    return steps
+end
+
+-- Sets the steps and resizes, with no cost and no refund. Unknown steps are
+-- skipped. Call it while the container is closed; items that no longer fit drop.
+function UpgradeableContainer:SetSteps(steps)
     local valid = self.def.kind == "pack" and { page = true } or { ring = true, col = true, row = true }
     self.steps = {}
-    for _, s in ipairs(data.steps) do
+    for _, s in ipairs(steps) do
         if valid[s] then
             table.insert(self.steps, s)
         end
     end
     self:ApplySize()
+end
+
+-- Events for other mods: pushed on the container and on TheWorld, with
+-- data.inst set to the container. Nothing here knows who listens.
+function UpgradeableContainer:Announce(event, data)
+    data.inst = self.inst
+    data.steps = self:GetSteps()
+    self.inst:PushEvent(event, data)
+    TheWorld:PushEvent(event, data)
 end
 
 function UpgradeableContainer:GetDebugString()

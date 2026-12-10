@@ -36,9 +36,26 @@ All server options; see `modinfo.lua`. Each container type can be turned off, al
 
 ## For other mods
 
-- The upgrades live in the component `upgradeablecontainer`, saved as `{ steps = { "ring", "col", "row" or "page", ... } }`. A container that burns loses its steps after it drops the fire refund.
-- `containers.MAXITEMSLOTS` is raised to 140 (a Krampus Sack with 10 pages).
-- Upgraded containers get their own copy of `containers.params[prefab]`. Mods that change those params should do it before this mod builds a size (at load).
+Nothing here depends on another mod. Any mod can read the state and listen to the events; this one doesn't know who does.
+
+**State.** The component `upgradeablecontainer` (server only) holds the upgrades as a list of steps, oldest first: `"ring"`, `"col"` or `"row"` for chests, `"page"` for backpacks. It saves them as `{ steps = { ... } }` and applies them on load before the container loads its items.
+
+- `GetSteps()` returns a copy of the list.
+- `SetSteps(steps)` sets the list and resizes the container, with no cost and no refund. Call it while the container is closed. Items whose slot no longer exists move to a free slot or drop.
+
+A container that burns or comes apart loses its steps right after its refund drops, so a burnt chest has none.
+
+**Events.** Each is pushed on the container and then on `TheWorld`, server side. `data.inst` is the container and `data.steps` the list after the change.
+
+| Event | When | Extra data |
+|---|---|---|
+| `upgradeablecontainer_upgraded` | a container grew | `step`: the step added |
+| `upgradeablecontainer_downgraded` | the hammer inside undid a step | `step`: the step removed; `refund`: `{ [prefab] = count }` put into the container |
+| `upgradeablecontainer_refunded` | the staff, a hammer, an explosion or fire took all upgrades off | `way`: `"staff"`, `"hammer"` or `"fire"`; `lost`: the steps before; `refund`: `{ [prefab] = count }` dropped |
+
+On `upgradeablecontainer_refunded` from a hammer, the container may already be removed (`data.inst:IsValid()` is false).
+
+**Other changes.** `containers.MAXITEMSLOTS` is raised to 140 (a Krampus Sack with 10 pages). Upgraded containers get their own copy of `containers.params[prefab]`, so mods that change those params should do it at load.
 
 ## Development
 
