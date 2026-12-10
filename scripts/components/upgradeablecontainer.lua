@@ -43,6 +43,20 @@ local function SetNet(inst, a, b)
     end
 end
 
+-- Drops an item next to inst; an overstack (from an infinite-stack chest)
+-- splits into normal stacks first.
+local function DropInStacks(item, inst)
+    local x, y, z = inst.Transform:GetWorldPosition()
+    local stackable = item.components.stackable
+    while stackable ~= nil and stackable:StackSize() > stackable.maxsize do
+        local part = stackable:Get(stackable.maxsize)
+        part.Transform:SetPosition(x, y, z)
+        part.components.inventoryitem:OnDropped(true)
+    end
+    item.Transform:SetPosition(x, y, z)
+    item.components.inventoryitem:OnDropped(true)
+end
+
 -- Resize the container to the current steps. remap(slot) moves items (chest
 -- growth); without it, items keep their slot when it still exists.
 function UpgradeableContainer:ApplySize(remap)
@@ -80,7 +94,9 @@ function UpgradeableContainer:ApplySize(remap)
     container:WidgetSetup(self.inst.prefab, data)
 
     for _, m in ipairs(moving) do
-        container:GiveItem(m.item, m.slot)
+        if not container:GiveItem(m.item, m.slot, nil, false) then
+            DropInStacks(m.item, self.inst)
+        end
     end
     container.ignoreoverstacked = ignore
 end

@@ -216,6 +216,27 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
         end)
     end)
 
+    check("overstacks that no longer fit drop as normal stacks", function()
+        local chest, x, z = spawn("treasurechest")
+        local c = chest.components.container
+        chest.components.upgradeable:Upgrade(SpawnPrefab("chestupgrade_stacksize"))
+        with_steps(chest, { "ring" })
+        for slot = 1, 9 do put(c, slot, "twigs") end
+        put(c, 20, "rocks", 40)
+        c.slots[20].components.stackable:SetStackSize(800)
+        with_steps(chest, {})
+        eq(c.numslots, 9, "3x3")
+        local total, biggest = 0, 0
+        for _, e in ipairs(TheSim:FindEntities(x, 0, z, 7, { "_inventoryitem" }, { "INLIMBO" })) do
+            if e.prefab == "rocks" then
+                local n = e.components.stackable:StackSize()
+                total, biggest = total + n, math.max(biggest, n)
+            end
+        end
+        eq(total, 800, "all rocks on the ground")
+        eq(biggest <= 40, true, "largest stack " .. biggest)
+    end)
+
     check("hammering a 9x9 chest", function()
         local chest, x, z = spawn("treasurechest")
         with_steps(chest, { "ring", "ring", "ring" })
