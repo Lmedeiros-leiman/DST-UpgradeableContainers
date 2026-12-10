@@ -2,6 +2,7 @@
 -- its panel (or the integrated inventory bar) keeps n slot widgets and points
 -- them at the slots of the page on view. Changing pages asks nothing of the server.
 local ImageButton = require("widgets/imagebutton")
+local ItemTile = require("widgets/itemtile")
 local Text = require("widgets/text")
 local Widget = require("widgets/widget")
 local rules = require("upgradeablecontainers/rules")
@@ -93,13 +94,23 @@ end
 
 -- Integrated backpack (inventory bar) ----------------------------------------------
 
+-- backpackinv is keyed by container slot, like the panel's inv: BackpackGet and
+-- BackpackLose look slot widgets up by the event's slot, so updates for other
+-- pages find nothing. Every other use of backpackinv goes through pairs/next,
+-- except RefreshIntegratedContainer, replaced below.
 local function SetBarPage(bar, page)
     local uc = bar._uc
     page = rules.clamp_page(page, uc.pages)
     uc.inst._uc_page = page
     uc.page = page
-    for i = 1, uc.n do
-        rawget(bar.backpackinv, i).num = rules.page_slot(uc.n, page, i)
+    local inv = bar.backpackinv
+    for k in pairs(inv) do
+        inv[k] = nil
+    end
+    for i, slot in ipairs(uc.slots) do
+        local k = rules.page_slot(uc.n, page, i)
+        slot.num = k
+        inv[k] = slot
     end
     bar:RefreshIntegratedContainer()
     uc.ctl:Set(page, uc.pages)
@@ -125,23 +136,15 @@ function M.HookInventoryBar(bar)
         if not ok then
             error(err, 0)
         end
-        if rawget(self.backpackinv, def.n) == nil or self.integrated_arrow == nil then
+        if self.backpackinv[def.n] == nil or self.integrated_arrow == nil then
             return -- not the integrated layout
         end
+        local slots = {}
         for i = 1, def.n do
-            rawget(self.backpackinv, i)._uc_bar = true
+            slots[i] = self.backpackinv[i]
         end
-        local uc = { n = def.n, pages = pages, inst = overflow.inst, page = 1 }
+        local uc = { n = def.n, pages = pages, inst = overflow.inst, page = 1, slots = slots }
         self._uc = uc
-        -- The bar finds slot widgets by container slot (BackpackGet/BackpackLose).
-        setmetatable(self.backpackinv, { __index = function(t, k)
-            if type(k) == "number" then
-                local i = k - (uc.page - 1) * uc.n
-                if i >= 1 and i <= uc.n then
-                    return rawget(t, i)
-                end
-            end
-        end })
         uc.ctl = Controls(self.bottomrow, function(step)
             if self._uc == uc then
                 SetBarPage(self, uc.page + step)
@@ -150,22 +153,6 @@ function M.HookInventoryBar(bar)
         local arrow = self.integrated_arrow:GetPosition()
         uc.ctl:SetPosition(arrow.x + 110, arrow.y)
         SetBarPage(self, overflow.inst._uc_page or 1)
-    end
-
-    -- Raw keys 1..n of backpackinv answer for page 1 too; drop updates meant
-    -- for a slot that isn't on view.
-    local OnItemGet, OnItemLose = bar.OnItemGet, bar.OnItemLose
-    function bar:OnItemGet(item, slot, ...)
-        if slot ~= nil and slot._uc_bar and slot.container:GetItemInSlot(slot.num) ~= item then
-            return
-        end
-        return OnItemGet(self, item, slot, ...)
-    end
-    function bar:OnItemLose(slot)
-        if slot ~= nil and slot._uc_bar and slot.container:GetItemInSlot(slot.num) ~= nil then
-            return
-        end
-        return OnItemLose(self, slot)
     end
 
     local RefreshIntegratedContainer = bar.RefreshIntegratedContainer
@@ -177,15 +164,14 @@ function M.HookInventoryBar(bar)
         if overflow == nil then
             return
         end
-        for i = 1, self._uc.n do
-            local v = rawget(self.backpackinv, i)
+        for _, v in ipairs(self._uc.slots) do
             local item = overflow:GetItemInSlot(v.num)
             if item == nil then
                 if v.tile ~= nil then
                     v:SetTile(nil)
                 end
             elseif v.tile == nil or v.tile.item ~= item then
-                v:SetTile(require("widgets/itemtile")(item))
+                v:SetTile(ItemTile(item))
             else
                 v.tile:Refresh()
             end

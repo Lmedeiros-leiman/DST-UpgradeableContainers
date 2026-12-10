@@ -54,6 +54,8 @@ A chest at 9x9 has cost 3 + 8 + 16 + 24 = 51 boards in all.
 
 Each way a container comes apart returns part of the upgrade materials. The base container itself follows vanilla.
 
+A chest with the vanilla chest upgrade kit can collapse into a pile instead of breaking (hammer, staff or fire, when it holds many overstacks). That counts as coming apart: the refund drops, and the next frame the chest goes back to its base size; items that no longer fit drop next to the pile.
+
 ### Refund rate per upgrade
 
 Upgrade number `i` (counting from the first) returns
@@ -94,13 +96,13 @@ Empty the container except for one hammer and close it (chests) or unequip it (b
 
 Chests and backpacks that burn push `onburnt` before the game empties and removes their container. On that event the mod drops the fire refund next to the container. Each dropped stack that can burn starts smoldering with the chance set in "Smoldering refund" (0%, 10%, 30% default, 50%). The container's upgrade list is then cleared and saved that way, so hammering the burnt remains returns only the vanilla burnt loot.
 
-A rebuilt container comes back at its base size.
+A rebuilt container comes back at its base size, including a chest rebuilt from a collapsed pile.
 
 ### Krampus Sack
 
 The Krampus Sack has no recipe, so the Deconstruction Staff ignores it in vanilla. With "Krampus Sack staff" on, the staff can target a Krampus Sack with more than one page, lying on the ground. Everything in it drops, the sack goes back to one page and stays, and the pages return materials at the staff rate times "Krampus Sack refund factor" (25%, 50% default, 75%, 100%).
 
-To let the staff target it, the mod adds a recipe for `krampus_sack` with no ingredients that nobody can craft (`TECH.LOST`, a builder tag no character has) and `no_deconstruction` true unless the sack has extra pages.
+To let the staff target it, the mod adds a deconstruction-only recipe for `krampus_sack` (`AddDeconstructRecipe`, never craftable) with no ingredients, and `no_deconstruction` true unless the sack has extra pages.
 
 ### Examples (defaults)
 
@@ -117,7 +119,7 @@ Chest at 9x9 (48 boards in upgrades), expected values:
 - Each upgradeable prefab gets two `net_smallbyte` values: extra columns and extra rows (chests), or pages (backpacks). Clients rebuild the container's widget data from them before the container's classified attaches, so the client's slot count always matches the server's.
 - `containers.MAXITEMSLOTS` goes up to 140 (Krampus Sack, 10 pages). It doesn't depend on options, so clients and servers always agree. Each container entity keeps that many slot net vars; only slots that change send anything.
 - Upgraded chest panels use the vanilla background scaled to the grid. Slots shrink when the grid passes 600 widget units tall or 900 wide, and the top edge stays where the vanilla panel's top is.
-- Ice Box, Salt Box and Tin Fishbin also accept their upgrade materials in any slot.
+- Ice Box, Salt Box and Tin Fishbin also accept their upgrade materials in any slot, and hammers while "Hammer downgrade" is on.
 
 ## Save data
 

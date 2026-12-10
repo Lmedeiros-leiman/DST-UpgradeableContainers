@@ -44,19 +44,23 @@ pages.strings = Strings
 -- The count is fixed, so server and clients agree whatever the options say.
 containers.MAXITEMSLOTS = math.max(containers.MAXITEMSLOTS, rules.MAX_SLOTS)
 
--- Ice Box, Salt Box and Tin Fishbin refuse their upgrade materials in vanilla.
+-- Ice Box, Salt Box and Tin Fishbin refuse their upgrade materials, and the
+-- hammer that undoes an upgrade, in vanilla.
 for prefab, def in pairs(rules.DEFS) do
     local params = containers.params[prefab]
-    if def.kind == "chest" and cfg.enabled[prefab] and params.itemtestfn ~= nil then
+    if def.kind == "chest" and params.itemtestfn ~= nil and (cfg.enabled[prefab] or cfg.hammer_downgrade) then
         local materials = {}
-        for _, key in ipairs({ "border", "top", "center", "line_first" }) do
-            if def[key] ~= nil then
-                materials[def[key]] = true
+        if cfg.enabled[prefab] then
+            for _, key in ipairs({ "border", "top", "center", "line_first" }) do
+                if def[key] ~= nil then
+                    materials[def[key]] = true
+                end
             end
         end
+        local hammer = cfg.hammer_downgrade
         local itemtestfn = params.itemtestfn
         params.itemtestfn = function(container, item, slot)
-            return materials[item.prefab] == true or itemtestfn(container, item, slot)
+            return materials[item.prefab] == true or (hammer and item:HasTag("HAMMER_tool")) or itemtestfn(container, item, slot)
         end
     end
 end
@@ -91,8 +95,16 @@ end)
 
 local function OnSizeDirty(inst)
     local replica = inst.replica.container
-    if replica ~= nil and replica.classified == nil then
+    if replica == nil then
+        return
+    end
+    local classified = replica.classified
+    if classified == nil then
         ApplyClientSize(replica)
+    elseif classified._slottasks == nil then
+        -- Attached this frame and not listening yet: its slots can still change.
+        ApplyClientSize(replica)
+        classified:InitializeSlots(replica:GetNumSlots())
     end
 end
 
@@ -113,13 +125,10 @@ end
 
 local function OnDeconstruct(inst)
     local uc = inst.components.upgradeablecontainer
+    uc:RefundAll("staff")
     if inst.prefab == "krampus_sack" then
         -- The sack stays (no_delete_on_deconstruct); only its pages go.
-        uc:RefundAll("staff")
         uc:ApplySize()
-    elseif not inst.no_delete_on_deconstruct then
-        -- A vanilla chest that collapses into a pile keeps its upgrades.
-        uc:RefundAll("staff")
     end
 end
 
@@ -133,7 +142,8 @@ local function WrapFinish(fn)
         local uc = inst.components.upgradeablecontainer
         local pos = inst:GetPosition()
         fn(inst, worker, ...)
-        if not inst:IsValid() then
+        -- Removed, or collapsed into a pile (chests with the vanilla upgrade kit).
+        if not inst:IsValid() or inst:IsInLimbo() then
             uc:RefundAll("hammer", pos)
         end
     end

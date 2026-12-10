@@ -185,7 +185,16 @@ function UpgradeableContainer:Spawn(items, opts)
     end
 end
 
--- way: "staff", "hammer" or "fire". Clears the steps.
+local function ShrinkIfKept(inst)
+    local uc = inst.components.upgradeablecontainer
+    if inst.components.container ~= nil and #uc.steps == 0 then
+        uc:ApplySize()
+    end
+end
+
+-- way: "staff", "hammer" or "fire". Clears the steps. A container that
+-- survives (a chest collapsed into a pile, a Krampus Sack) goes back to its
+-- base size once the vanilla code that called us is done with it.
 function UpgradeableContainer:RefundAll(way, pos)
     if #self.steps == 0 then
         return
@@ -198,6 +207,9 @@ function UpgradeableContainer:RefundAll(way, pos)
     self.steps = {}
     SetNet(self.inst, 0, 0)
     self:Spawn(refund, { pos = pos, smolder = way == "fire" and Cfg().smolder or nil })
+    if self.inst:IsValid() then
+        self.inst:DoTaskInTime(0, ShrinkIfKept)
+    end
 end
 
 -- Save and load ---------------------------------------------------------------------

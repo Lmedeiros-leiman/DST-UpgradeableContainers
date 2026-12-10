@@ -184,6 +184,38 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
         eq(#chest.components.upgradeablecontainer.steps, 0, "steps")
     end)
 
+    check("hammer inside works in an ice box too", function()
+        local box = spawn("icebox")
+        local c = box.components.container
+        with_steps(box, { "ring" })
+        local hammer = SpawnPrefab("hammer")
+        eq(c:GiveItem(hammer, 20, nil, false), true, "ice box takes the hammer")
+        close(box)
+        eq(c.numslots, 9, "3x3")
+    end)
+
+    check("a kit-upgraded chest that collapses refunds and shrinks", function()
+        local chest, x, z = spawn("treasurechest")
+        local c = chest.components.container
+        chest.components.upgradeable:Upgrade(SpawnPrefab("chestupgrade_stacksize"))
+        eq(c.infinitestacksize, true, "kit applied")
+        with_steps(chest, { "ring" })
+        put(c, 13, "rocks", 40)
+        c.slots[13].components.stackable:SetStackSize(800)
+        chest.components.workable:Destroy(TheWorld)
+        eq(chest:IsValid() and chest:IsInLimbo(), true, "collapsed into a pile")
+        eq(#chest.components.upgradeablecontainer.steps, 0, "steps cleared")
+        local g = ground(x, z)
+        eq((g.log or 0) >= 4, true, "raw refund dropped, log " .. tostring(g.log))
+        chest:DoTaskInTime(0.5, function()
+            local rocks = 0
+            for _, item in pairs(c.slots) do
+                if item.prefab == "rocks" then rocks = rocks + item.components.stackable:StackSize() end
+            end
+            report("collapsed chest back to 3x3, rocks kept", c.numslots == 9 and rocks > 0, "slots " .. c.numslots .. ", rocks " .. rocks)
+        end)
+    end)
+
     check("hammering a 9x9 chest", function()
         local chest, x, z = spawn("treasurechest")
         with_steps(chest, { "ring", "ring", "ring" })
