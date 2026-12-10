@@ -220,7 +220,7 @@ function UpgradeableContainer:RefundAll(way, pos)
         base = base * Cfg().krampus_factor
     end
     local refund = rules.refund(self.def, self.steps, 1, base, Cfg().raw[way], math.random)
-    local lost = self:GetSteps()
+    local lost = self.steps
     self.steps = {}
     SetNet(self.inst, 0, 0)
     self:Spawn(refund, { pos = pos, smolder = way == "fire" and Cfg().smolder or nil })
