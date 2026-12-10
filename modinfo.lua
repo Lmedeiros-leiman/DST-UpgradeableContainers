@@ -14,7 +14,7 @@ description = T(
         .. "Mochilas: encha a primeira página com o material e desequipe para ganhar uma página.\n"
         .. "Um martelo sozinho dentro desfaz o último upgrade. Cajado, martelo e fogo devolvem parte dos materiais."
 )
-author = "Lmedeiros-leiman"
+author = "Frytura"
 version = "0.1.0"
 
 api_version = 10
