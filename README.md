@@ -53,7 +53,7 @@ A container that burns or comes apart loses its steps right after its refund dro
 | `upgradeablecontainer_downgraded` | the hammer inside undid a step | `step`: the step removed; `refund`: `{ [prefab] = count }` put into the container |
 | `upgradeablecontainer_refunded` | the staff, a hammer, an explosion or fire took all upgrades off | `way`: `"staff"`, `"hammer"` or `"fire"`; `lost`: the steps before; `refund`: `{ [prefab] = count }` dropped |
 
-On `upgradeablecontainer_refunded` from a hammer, the container may already be removed (`data.inst:IsValid()` is false).
+When a hammer or an explosion removes the container, the refund comes after the removal, so only `TheWorld` listeners get `upgradeablecontainer_refunded`; listen there for refunds. When the container survives (a Krampus Sack, a chest collapsed into a pile), it still has its old slot count during the event and shrinks right after.
 
 **Other changes.** `containers.MAXITEMSLOTS` is raised to 140 (a Krampus Sack with 10 pages). Upgraded containers get their own copy of `containers.params[prefab]`, so mods that change those params should do it at load.
 
