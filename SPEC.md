@@ -49,6 +49,7 @@ A chest at 9x9 has cost 3 + 8 + 16 + 24 = 51 boards in all.
 - A page is N more real container slots: a backpack with p pages has `N * p` slots. Items on hidden pages behave exactly like items in a vanilla backpack (they spoil, count for crafting, and get picked up into the first empty slot).
 - The backpack's panel shows one page at a time. Two buttons (previous, next) and a "2/5" label sit above the panel. Switching pages is a client-only view change: the server is not asked, nothing moves.
 - With the integrated backpack (the inventory bar option, always on with a controller), the bar shows one page too, with the same buttons next to it.
+- With a controller, in the open inventory: moving the cursor right from the last backpack slot turns to the next page and puts the cursor on its first slot; moving left from the first slot goes back a page, to its last slot. On the last (or first) page the cursor moves as in vanilla. No button is added, so nothing clashes with the game's controller bindings.
 
 ## Taking upgrades back
 
@@ -159,7 +160,6 @@ Nothing runs per tick or on a timer. Code runs when a container closes, a backpa
 ## Not in this mod
 
 - Pages for chests (the original's "pageable upgrade" is unfinished there too).
-- Switching pages with a controller. The arrows are mouse buttons; a controller player sees page 1 only.
 - Listening to any other mod's events. A rebuilt chest is a new chest at base size unless the rebuilding mod calls `SetSteps`.
 
 ## Layout

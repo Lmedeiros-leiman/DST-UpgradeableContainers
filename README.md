@@ -15,7 +15,7 @@ The rules follow how the Workshop mod "Upgradeable Chest" plays. This mod doesn'
 | Salt Box | salt crystals, a blue gem in the center slot |
 | Tin Fishbin | rope |
 
-**Backpacks.** Fill page 1 with the material (one in each slot) and unequip the backpack: it gains a page, up to 10. Arrows above the backpack switch pages.
+**Backpacks.** Fill page 1 with the material (one in each slot) and unequip the backpack: it gains a page, up to 10. Arrows above the backpack switch pages. With a controller, open the inventory and push the cursor past the last backpack slot (or before the first) to turn the page.
 
 | Backpack | Material |
 |---|---|

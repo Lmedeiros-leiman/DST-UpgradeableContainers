@@ -252,6 +252,15 @@ test("page slots", function()
     eq(R.clamp_page(nil, 5), 1)
 end)
 
+test("controller turns pages only past the ends of the row", function()
+    eq(R.page_turn(8, 8, 1, 1, 3), 2, "right at the last slot")
+    eq(R.page_turn(8, 8, 1, 3, 3), nil, "right on the last page")
+    eq(R.page_turn(1, 8, -1, 2, 3), 1, "left at the first slot")
+    eq(R.page_turn(1, 8, -1, 1, 3), nil, "left on page 1")
+    eq(R.page_turn(4, 8, 1, 1, 3), nil, "middle of the row")
+    eq(R.page_turn(8, 8, 0, 1, 3), nil, "up or down")
+end)
+
 -- Widget params -------------------------------------------------------------------
 
 Vector3 = function(x, y, z) return { x = x, y = y, z = z } end

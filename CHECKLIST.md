@@ -18,6 +18,7 @@
 - [ ] Items on page 2 stay there after switching away and back, after unequipping and re-equipping, and after leaving and rejoining.
 - [ ] Picking up an item with page 1 full puts it on page 2.
 - [ ] Integrated backpack option on (Options > Integrated Backpack): the bar shows one page with arrows next to it; switching pages updates the bar; picking up items while on page 2 shows them where they land.
+- [ ] With a controller, inventory open, backpack with 3 pages: right from the last backpack slot shows page 2 with the cursor on its first slot; left from there goes back to page 1, cursor on the last slot; right on page 3's last slot and left on page 1's first slot move the cursor as in vanilla.
 - [ ] Rejoin while wearing an upgraded backpack: every page shows its items.
 - [ ] Crafting uses materials from a page that isn't on view.
 

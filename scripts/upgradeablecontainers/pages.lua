@@ -177,6 +177,28 @@ function M.HookInventoryBar(bar)
             end
         end
     end
+
+    -- Controller: pushing the cursor past either end of the backpack row turns
+    -- the page. The cursor lands on the opposite end of the new page.
+    local CursorNav = bar.CursorNav
+    function bar:CursorNav(dir, ...)
+        local uc = self._uc
+        if uc ~= nil and self.current_list == self.backpackinv then
+            for i, slot in ipairs(uc.slots) do
+                if slot == self.active_slot then
+                    local old = uc.page
+                    local page = rules.page_turn(i, uc.n, dir.x, old, uc.pages)
+                    if page ~= nil then
+                        SetBarPage(self, page)
+                        self:SelectSlot(uc.slots[page > old and 1 or uc.n])
+                        return true
+                    end
+                    break
+                end
+            end
+        end
+        return CursorNav(self, dir, ...)
+    end
 end
 
 return M

@@ -268,4 +268,14 @@ function M.page_slot(n, page, i)
     return (page - 1) * n + i
 end
 
+-- Controller page turn: the cursor at view position i (of n) pushed by dx.
+-- Returns the new page, or nil to let the cursor move normally.
+function M.page_turn(i, n, dx, page, pages)
+    if dx > 0 and i == n and page < pages then
+        return page + 1
+    elseif dx < 0 and i == 1 and page > 1 then
+        return page - 1
+    end
+end
+
 return M
