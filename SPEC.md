@@ -200,7 +200,10 @@ Turning a container's upgrades off stops new upgrades on it; containers already 
 
 ## Strings
 
-English and Brazilian Portuguese, picked from the client's language: option names and hovers, the page label, button hovers, spoken lines (per-character lines are English only for now; Portuguese falls back to them).
+Picked from each client's language (`LOC.GetLocaleCode()`), English for any other.
+
+- Option names and hovers: English and Brazilian Portuguese.
+- Page button hovers and every spoken line (HEAVY, KIT, WORTOX): English, Brazilian Portuguese, Spanish (also Latin American `mex`), Russian, Simplified Chinese (also `zhr`) and Traditional Chinese. Each was translated for meaning, after reading how the game's own translation (`scripts/languages/*.po`) renders that character's voice and names items. A list missing in a language falls back to English.
 
 ## CPU
 

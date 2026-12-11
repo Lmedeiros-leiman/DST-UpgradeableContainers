@@ -99,8 +99,9 @@ AddClassPostConstruct("components/container_replica", function(self)
         return
     end
     ApplyClientSize(self)
-    if self.classified ~= nil then
-        -- Attached inside the constructor, before the net values were read.
+    if self.classified ~= nil and self.classified._slottasks == nil then
+        -- Attached inside the constructor, before the net values were read,
+        -- and not listening yet (its slots are fixed once it listens).
         self.classified:InitializeSlots(self:GetNumSlots())
     end
     local AttachClassified = self.AttachClassified

@@ -35,3 +35,4 @@
 ## Strings
 
 - [ ] With the game in Brazilian Portuguese: options and arrow hovers in Portuguese.
+- [ ] With the game in Spanish, Russian, Simplified and Traditional Chinese: arrow hovers and speech bubbles in that language, text fits the bubble, no missing glyphs.

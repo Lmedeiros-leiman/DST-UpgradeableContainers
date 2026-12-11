@@ -43,7 +43,7 @@ lua5.1 tests/run.lua > /dev/null || die "tests fail (lua5.1 tests/run.lua)"
 
 rm -rf "$OUT"
 mkdir -p "$OUT"
-cp -r modinfo.lua modmain.lua scripts "$OUT/"
+cp -r modinfo.lua modmain.lua scripts LICENSE "$OUT/"
 for f in modicon.tex modicon.xml; do [[ -f $f ]] && cp "$f" "$OUT/"; done
 printf 'pack_version=%s\npack_commit=%s\n' "$version" "$(git rev-parse --short HEAD)" > "$OUT.pack"
 echo "built $OUT ($version, $(git rev-parse --short HEAD))"

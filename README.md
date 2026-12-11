@@ -41,6 +41,12 @@ The staff can also take the extra pages off a Krampus Sack lying on the ground. 
 
 All server options; see `modinfo.lua`. Each container type can be turned off, along with each refund, the max size, the upgrade mode (ring, row/column, both), the backpack slot cap, the weight and who feels it, the Insulated Pack's cold page, the Elastispacer rule, the Salt Box and Scaled Chest costs, the material hints, the hammer undo and the Krampus Sack staff.
 
+**Languages.** Speech and page buttons in English, Portuguese, Spanish, Russian and Chinese (simplified and traditional), each written after the game's own translation of that character. Options in English and Portuguese.
+
+**Removing the mod.** Upgrades stay only while the mod runs. Without it, containers load at their vanilla size and items in the extra slots drop next to them (from a worn backpack, where its wearer stood); the upgrade materials are not refunded. Take containers apart with the mod on first if that matters.
+
+**Not with "Upgradeable Chest".** Don't run both: they resize the same containers. Containers upgraded by that mod don't carry their size over to this one.
+
 ## For other mods
 
 Nothing here depends on another mod. Any mod can read the state and listen to the events; this one doesn't know who does.
