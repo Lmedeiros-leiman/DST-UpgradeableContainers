@@ -56,15 +56,15 @@ G.TUNING.UPGRADEABLECONTAINERS = cfg
 
 -- The client's language: a language pack's code (LanguageTranslator.defaultlang,
 -- set by LoadPOFile; the game's own languages set it too), else the game's locale.
+local function StringsFor(code)
+    return type(code) == "string" and AllStrings[string.lower(code)] or nil
+end
+
 local function PickStrings()
     local translator = G.LanguageTranslator
-    for _, code in ipairs({ translator ~= nil and translator.defaultlang or nil, G.LOC.GetLocaleCode() }) do
-        local t = type(code) == "string" and AllStrings[string.lower(code)] or nil
-        if t ~= nil then
-            return t
-        end
-    end
-    return AllStrings.en
+    return StringsFor(translator ~= nil and translator.defaultlang or nil)
+        or StringsFor(G.LOC.GetLocaleCode())
+        or AllStrings.en
 end
 
 local Strings
