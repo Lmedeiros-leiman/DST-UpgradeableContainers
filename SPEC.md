@@ -225,7 +225,7 @@ Nothing runs per tick or on a timer. Code runs when a container closes, a backpa
 | `scripts/upgradeablecontainers/widgets.lua` | builds container params (slot positions, numslots, item tests) from a size |
 | `scripts/components/upgradeablecontainer.lua` | server component: steps, resize, upgrade, downgrade, refunds, save/load |
 | `scripts/upgradeablecontainers/pages.lua` | client page view: panel buttons, integrated bar |
-| `scripts/upgradeablecontainers/strings.lua` | English and Portuguese strings |
+| `scripts/upgradeablecontainers/strings.lua` | strings in six languages |
 | `tests/run.lua` | outside-the-game tests (Lua 5.1) |
 | `tests/ingame.lua` | server-side checks run from a local dedicated server's console |
 

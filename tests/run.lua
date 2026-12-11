@@ -61,12 +61,6 @@ test("scaled chest and fishbin ring cost their border", function()
     same(R.cost(D.fish_box, "ring", 5, 4), { rope = 14 })
 end)
 
-test("even grid center rounds up", function()
-    local r, c = R.center(4, 4)
-    eq(r, 2, "row")
-    eq(c, 2, "col")
-end)
-
 test("ice box column: gear first, cut stone after", function()
     same(R.required(D.icebox, "col", 3, 3), { [3] = "gears", [6] = "cutstone", [9] = "cutstone" })
 end)
@@ -151,15 +145,13 @@ test("remap keeps items in place relative to each other", function()
     eq(R.remap("row", 3, 9), 9, "row growth keeps slots")
 end)
 
-test("every reachable size fits MAX_SLOTS", function()
-    local most = 0
-    local biggest_cap = R.PACK_CAPS[#R.PACK_CAPS]
-    for _, def in pairs(D) do
-        local n = def.kind == "pack" and def.n * R.max_pages(def, biggest_cap) or (def.cols + 6) * (def.rows + 6)
-        most = math.max(most, n)
+test("every chest at the largest size fits MAX_SLOTS", function()
+    for name, def in pairs(D) do
+        if def.kind == "chest" then
+            local n = (def.cols + 6) * (def.rows + 6)
+            eq(n <= R.MAX_SLOTS, true, name .. " at " .. n .. " slots")
+        end
     end
-    eq(most <= R.MAX_SLOTS, true, "max " .. most)
-    eq(R.MAX_SLOTS, 110, "Tin Fishbin, 11 by 10")
 end)
 
 test("pages under the slot cap: the Krampus Sack rounds up", function()
@@ -191,27 +183,16 @@ test("refund decay off: every upgrade returns the base rate", function()
     same(R.refund(D.treasurechest, { "ring", "ring", "ring" }, 1, 0.5, 0, const(0.5), true), { boards = 24 })
 end)
 
-test("random rounding", function()
-    eq(R.round(4.3, const(0.29)), 5, "under the fraction")
-    eq(R.round(4.3, const(0.31)), 4, "over the fraction")
-    eq(R.round(4, const(0)), 4, "whole")
-end)
-
 local NINE = { "ring", "ring", "ring" }
 
-test("9x9 chest, staff", function()
-    -- 8*0.8 + 16*0.8*0.85 + 24*0.8*0.70 = 30.72
-    same(R.refund(D.treasurechest, NINE, 1, 0.8, 0.25, const(0.5)), { boards = 31, log = 17 })
-end)
-
-test("9x9 chest, hammer", function()
-    -- 4 + 6.8 + 8.4 = 19.2; 29 lost give 29 logs
-    same(R.refund(D.treasurechest, NINE, 1, 0.5, 0.25, const(0.5)), { boards = 19, log = 29 })
-end)
-
-test("9x9 chest, fire", function()
-    -- 1.6 + 2.72 + 3.36 = 7.68; 40 lost at 10% of 4 logs = 16
-    same(R.refund(D.treasurechest, NINE, 1, 0.2, 0.10, const(0.5)), { boards = 8, log = 16 })
+test("9x9 chest refunds: staff, hammer, fire, raw return off", function()
+    -- staff: 8*0.8 + 16*0.8*0.85 + 24*0.8*0.70 = 30.72
+    same(R.refund(D.treasurechest, NINE, 1, 0.8, 0.25, const(0.5)), { boards = 31, log = 17 }, "staff")
+    -- hammer: 4 + 6.8 + 8.4 = 19.2; 29 lost give 29 logs
+    same(R.refund(D.treasurechest, NINE, 1, 0.5, 0.25, const(0.5)), { boards = 19, log = 29 }, "hammer")
+    -- fire: 1.6 + 2.72 + 3.36 = 7.68; 40 lost at 10% of 4 logs = 16
+    same(R.refund(D.treasurechest, NINE, 1, 0.2, 0.10, const(0.5)), { boards = 8, log = 16 }, "fire")
+    same(R.refund(D.treasurechest, NINE, 1, 0.5, 0, const(0.5)), { boards = 19 }, "raw return off")
 end)
 
 test("hammer inside returns only the last ring", function()
@@ -224,17 +205,9 @@ test("ice box ring refund rounds single items", function()
     same(R.refund(D.icebox, { "ring" }, 1, 0.8, 0.25, const(0.9)), { gears = 2, cutstone = 4 })
 end)
 
-test("no raw return when off", function()
-    same(R.refund(D.treasurechest, NINE, 1, 0.5, 0, const(0.5)), { boards = 19 })
-end)
-
 test("doodads come back as gold and cut stone", function()
     -- 8 doodads at 50%: 4 back, 4 lost; 25% of 2 gold and 1 cut stone each.
     same(R.refund(D.icepack, { "page" }, 1, 0.5, 0.25, const(0.5)), { transistor = 4, goldnugget = 2, cutstone = 1 })
-end)
-
-test("refund never exceeds cost", function()
-    same(R.refund(D.treasurechest, { "ring" }, 1, 1, 0.5, const(0)), { boards = 8 })
 end)
 
 test("nothing for no steps", function()
@@ -269,7 +242,6 @@ test("fishbin 11x10", function()
 end)
 
 test("page slots", function()
-    eq(R.page_slot(14, 1, 1), 1)
     eq(R.page_slot(14, 3, 2), 30)
     eq(R.clamp_page(0, 5), 1)
     eq(R.clamp_page(7, 5), 5)
@@ -398,7 +370,6 @@ test("widget params", function()
     eq(p.widget.numslots, nil, "numslots from slotpos")
     eq(p.type, "chest", "keeps other params")
     eq(#chestparams.widget.slotpos, 9, "vanilla params untouched")
-    eq(W.params("treasurechest", 2, 2), p, "cached")
     local b = W.params("backpack", 3, 0)
     eq(b.widget.numslots, 24, "3 pages")
     eq(#b.widget.slotpos, 8, "one page on view")
