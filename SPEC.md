@@ -86,7 +86,19 @@ Equipment multipliers multiply each other (a cane at 1.25 with a 0.60 backpack w
 
 Two vanilla rules skip equipment speed entirely: riding (any mount, Walter on Woby) and mighty Wolfgang. There the mod puts an external speed multiplier on the wearer (`locomotor:SetExternalSpeedMultiplier(pack, "uc_weight", m)`) charging part of the page weight, `m = 1 - share * (1 - speed / base)`, with `share` the option "Weight while riding or mighty" (none 0, half 0.5 default, all 1). The Piggyback's own vanilla 0.9 stays bypassed there, as in vanilla. Wimpy Wolfgang feels a quarter more of the page weight the same way (option "Wimpy Wolfgang carries more", default on). The multiplier is recomputed on equip and unequip, `mounted`, `dismounted` and `mightiness_statechange`; it goes away with the pack.
 
-Wortox can wear any backpack, but while he wears one with extra pages, other than the Krampus Sack, he can't soul hop, on the ground or through the map (option "Wortox: no hops in a heavy pack", default on). The mod wraps his `CanSoulhop`, which both sides use to offer the hop and map hop actions, and his server-side `TryToPortalHop`. Putting such a pack on makes him say a line about it, whatever "Heavy backpack lines" says.
+Wortox can wear any backpack. A backpack with extra pages, other than the Krampus Sack, shortens his soul hops by its weight (option "Wortox: heavy packs shorten hops", default on). The penalty is the pack's vanilla speed over its speed now (`rules.hop_penalty`; the walk speed replicates, so client and server agree):
+
+- Ground hop: the hop action's reach (vanilla 36) is divided by the penalty, so he walks closer before hopping. The mod wraps `PlayerActionPicker:SortActionList`, which builds the action on both sides.
+- Map hop: each soul carries him 1/penalty as far, so the same trip costs more souls. The mod wraps the `ACTIONS_MAP_REMAP` entry for `BLINK`.
+- Past `HOP_LIMIT` (1.5, speed under 0.67 for a 1.00 pack) he can't hop at all: the mod wraps his `CanSoulhop`, which both sides use to offer the hop and map hop actions, and his server-side `TryToPortalHop`. Putting such a pack on makes him say a line about it, whatever "Heavy backpack lines" says.
+
+| Pack (normal weight) | 1 extra page | 2 | 3 | 4 |
+|---|---|---|---|---|
+| Backpack, Insulated Pack | 86% reach | 76% | 69% | no hop |
+| Spicepack | 88% | 79% | 72% | no hop |
+| Piggyback | 90% | 84% | 80% | |
+
+The penalty follows the actual speed, so the "Backpack weight" option moves it too (off: full hops).
 
 Anyone who puts on an upgraded backpack that leaves them at least 20% slower than walking free (option "Heavy backpack lines": off, 10%, 20%, 30%) says a line about the weight, once, half a second later if the pack is still on; not when a player loads in already wearing it. The Piggyback's own 10% counts. Each character has 3 lines of their own (picked in a judged tournament from 5 written against their speech file), GENERIC covers characters from other mods, and mimes (Wes) get empty lines so the game plays his mime. The KIT lines (the Elastispacer refused, above) follow the same keys, picked by a blind council of three models that wrote 4 candidates each and ranked all 12. Lines are spoken by index through the talker's chatter net vars (added to every player), so each client reads them in its own language; every language has the same keys and counts, and lines not translated yet fall back to English.
 
@@ -185,7 +197,7 @@ The mod depends on no other mod and listens to no other mod's events. It only an
 | Salt Box: 2 salt per slot | on, off | on |
 | Scaled Chest: scale in the center | on, off | on |
 | Show upgrade materials | on, off | on |
-| Wortox: no hops in a heavy pack | on, off | on |
+| Wortox: heavy packs shorten hops | on, off | on |
 | Heavy backpack lines | off, 10%, 20%, 30% slower | 20% |
 | Hammer downgrade | on, off | on |
 | Staff refund | 0, 25, 50, 60, 80, 100% | 80% |

@@ -292,6 +292,15 @@ test("riding and mighty carry part of the page weight; wimpy carries more", func
     near(R.weight_multiplier(1, 1, "riding", 0.5, 0.25), 1, "no pages")
 end)
 
+test("Wortox's hop penalty: vanilla speed over speed now, cut past 1.5", function()
+    near(R.hop_penalty(1, 0.76), 1 / 0.76, "backpack, 2 pages")
+    eq(R.hop_penalty(1, 0.69) <= R.HOP_LIMIT, true, "3 pages: still hops")
+    eq(R.hop_penalty(1, 0.63) > R.HOP_LIMIT, true, "4 pages: no hop")
+    near(R.hop_penalty(0.9, 0.72), 1.25, "piggyback from its vanilla 0.9")
+    eq(R.hop_penalty(0.9, 0.9), 1, "piggyback without pages")
+    eq(R.hop_penalty(1, 1), 1, "weight off")
+end)
+
 test("salt box at 2 salt per slot; scaled chest with a scale in the center", function()
     local defs = { saltbox = {}, dragonflychest = {} }
     for k, v in pairs(D.saltbox) do defs.saltbox[k] = v end

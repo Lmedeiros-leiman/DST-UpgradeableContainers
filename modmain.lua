@@ -193,22 +193,30 @@ if cfg.kit_exclusive then
     end
 end
 
--- A backpack with extra pages, except the Krampus Sack, weighs a Wortox down.
-local function WeighsWortoxDown(item)
-    return item ~= nil and item:HasTag("uc_paged") and item.prefab ~= "krampus_sack"
+-- A backpack with extra pages, except the Krampus Sack, weighs a Wortox down:
+-- his hop penalty is the pack's vanilla speed over its speed now. Both sides
+-- know it (the walk speed replicates), so they agree on the hop range.
+local function PackHopPenalty(item)
+    if item == nil or not item:HasTag("uc_paged") or item.prefab == "krampus_sack" then
+        return 1
+    end
+    local base = item.prefab == "piggyback" and G.TUNING.PIGGYBACK_SPEED_MULT or 1
+    return rules.hop_penalty(base, item.replica.inventoryitem:GetWalkSpeedMult())
 end
 
-local function WearsHeavyPack(inst)
+local function HopPenalty(inst)
     local inventory = inst.replica.inventory
-    if inventory == nil then
-        return false
-    end
-    for _, slot in pairs(G.EQUIPSLOTS) do
-        if WeighsWortoxDown(inventory:GetEquippedItem(slot)) then
-            return true
+    local penalty = 1
+    if inventory ~= nil then
+        for _, slot in pairs(G.EQUIPSLOTS) do
+            penalty = math.max(penalty, PackHopPenalty(inventory:GetEquippedItem(slot)))
         end
     end
-    return false
+    return penalty
+end
+
+local function TooHeavyToHop(inst)
+    return HopPenalty(inst) > rules.HOP_LIMIT
 end
 
 -- Chatter needs its net vars on every player, on server and clients alike.
@@ -225,16 +233,57 @@ if cfg.wortox_no_hop then
         local CanSoulhop = inst.CanSoulhop
         if CanSoulhop ~= nil then
             inst.CanSoulhop = function(inst, ...)
-                return not WearsHeavyPack(inst) and CanSoulhop(inst, ...)
+                return not TooHeavyToHop(inst) and CanSoulhop(inst, ...)
             end
         end
         local TryToPortalHop = inst.TryToPortalHop
         if TryToPortalHop ~= nil then
             inst.TryToPortalHop = function(inst, ...)
-                return not WearsHeavyPack(inst) and TryToPortalHop(inst, ...)
+                return not TooHeavyToHop(inst) and TryToPortalHop(inst, ...)
             end
         end
     end)
+
+    -- Ground hop: the action's reach (vanilla 36) shrinks by the penalty, so
+    -- he walks closer before hopping. The picker runs on both sides.
+    AddComponentPostInit("playeractionpicker", function(self)
+        local SortActionList = self.SortActionList
+        self.SortActionList = function(self, actions, target, useitem)
+            local list = SortActionList(self, actions, target, useitem)
+            if useitem == nil and self.inst.prefab == "wortox" then
+                local penalty = HopPenalty(self.inst)
+                if penalty > 1 then
+                    for _, act in ipairs(list) do
+                        if act.action == G.ACTIONS.BLINK then
+                            act.distance = G.ACTIONS.BLINK.distance / penalty
+                        end
+                    end
+                end
+            end
+            return list
+        end
+    end)
+
+    -- Map hop: each soul carries him 1/penalty as far. Client and server both
+    -- build the map action through this remap.
+    local MapBlink = G.ACTIONS_MAP_REMAP[G.ACTIONS.BLINK.code]
+    if MapBlink ~= nil then
+        G.ACTIONS_MAP_REMAP[G.ACTIONS.BLINK.code] = function(act, targetpos)
+            local remap = MapBlink(act, targetpos)
+            local doer = act.doer
+            if remap == nil or remap.invobject ~= nil or doer == nil or doer.prefab ~= "wortox" then
+                return remap
+            end
+            local penalty = HopPenalty(doer)
+            if penalty <= 1 then
+                return remap
+            end
+            remap.distanceperhop = remap.distanceperhop / penalty
+            remap.distancefloat = remap.distancefloat * penalty
+            remap.distancecount = math.min(math.max(math.ceil(remap.distancefloat), 1), remap.maxsouls)
+            return doer:CanSoulhop(remap.distancecount) and remap or nil
+        end
+    end
 end
 
 -- Said once, half a second after putting the pack on, if it's still on.
@@ -245,7 +294,7 @@ local function OnPackEquipped(inst, data)
         return
     end
     local path, list
-    if cfg.wortox_no_hop and owner.prefab == "wortox" and WeighsWortoxDown(inst) then
+    if cfg.wortox_no_hop and owner.prefab == "wortox" and PackHopPenalty(inst) > rules.HOP_LIMIT then
         path, list = "WORTOX", Strings.WORTOX
     else
         local equippable = inst.components.equippable

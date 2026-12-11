@@ -268,16 +268,33 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
         eq(pig.components.equippable.walkspeedmult, 0.9, "back to vanilla")
     end)
 
-    check("Wortox wears an upgraded backpack but can't hop in it; the Krampus Sack is fine", function()
-        local w = spawn("wortox")
-        w.components.inventory:GiveItem(SpawnPrefab("wortox_soul"))
+    check("Wortox: a heavier pack shortens his hops; past 1.5x no hop; the Krampus Sack is fine", function()
+        local w, x, z = spawn("wortox")
+        for _ = 1, 5 do
+            w.components.inventory:GiveItem(SpawnPrefab("wortox_soul"))
+        end
+        w:AddComponent("playeractionpicker")
+        local function reach()
+            return w.components.playeractionpicker:SortActionList({ ACTIONS.BLINK }, Vector3(x + 6, 0, z))[1].distance
+        end
+        local function maphop()
+            return ACTIONS_MAP_REMAP[ACTIONS.BLINK.code](BufferedAction(w, nil, ACTIONS.BLINK, nil, Vector3(x, 0, z)), Vector3(x + 6, 0, z))
+        end
         eq(w:CanSoulhop(), true, "hops with nothing on")
+        eq(reach(), ACTIONS.BLINK.distance, "full reach with nothing on")
+        local free = assert(maphop(), "map hop with nothing on")
         local pack = spawn("backpack")
-        with_steps(pack, { "page", "page" })
+        with_steps(pack, { "page", "page" }) -- 0.76
         w.components.inventory:Equip(pack)
         eq(pack.components.equippable:IsEquipped(), true, "he wears it")
-        eq(w:CanSoulhop(), false, "no hop (nor map hop)")
+        eq(w:CanSoulhop(), true, "hops at 0.76")
+        within(reach(), 27.3, 27.4, "reach 36 * 0.76")
+        local heavy = assert(maphop(), "map hop at 0.76")
+        within(heavy.distancefloat / free.distancefloat, 1.31, 1.33, "map hop souls x1.32")
+        with_steps(pack, { "page", "page", "page", "page" }) -- 0.63: past 1.5x
+        eq(w:CanSoulhop(), false, "no hop (nor map hop) at 0.63")
         eq(w:TryToPortalHop(1), false, "server refuses the hop too")
+        eq(maphop(), nil, "no map hop action")
         local sack = spawn("krampus_sack")
         with_steps(sack, { "page", "page" })
         w.components.inventory:Equip(sack)
@@ -297,7 +314,7 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
         local wilson = spoken("wilson", five)
         local wes = spoken("wes", five)
         local light = spoken("wendy", { "page" })                                     -- 0.86: quiet
-        local wortox = spoken("wortox", { "page" })                                   -- no hops
+        local wortox = spoken("wortox", five)                                         -- past 1.5x: no hops
         wilson:DoTaskInTime(0.7, function()
             local function said(p) return p.components.talker.chatter.strtbl:value() end
             report("Wilson's own line", said(wilson) == "UPGRADEABLECONTAINERS.HEAVY.WILSON", said(wilson))

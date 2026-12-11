@@ -371,6 +371,18 @@ function M.weight_multiplier(base, speed, state, share, wimpy)
     return 1
 end
 
+-- Wortox in a heavy backpack: his soul hops reach 1/penalty as far, where the
+-- penalty is the pack's vanilla speed over its speed now. Past HOP_LIMIT he
+-- can't hop at all.
+M.HOP_LIMIT = 1.5
+
+function M.hop_penalty(base, speed)
+    if speed <= 0 or speed >= base then
+        return 1
+    end
+    return base / speed
+end
+
 -- Pages slow the wearer by at least `threshold` (0 = off): time to complain.
 function M.feels_heavy(base, speed, threshold)
     return threshold > 0 and base - speed >= threshold - 1e-9
