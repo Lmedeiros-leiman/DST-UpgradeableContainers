@@ -93,15 +93,15 @@ Wortox can wear any backpack. A backpack with extra pages, other than the Krampu
 - Controller hop: the reticule aims 12 away (up to 20 when that's blocked); the mod pulls its spot in to 1/penalty of that distance along the same line, to the farthest spot `CanBlinkTo` accepts (wraps `reticule.targetfn`). Twin-stick free aim moves the reticule without that function, so it isn't shortened.
 - Past `HOP_LIMIT` (1.5, speed under 0.67 for a 1.00 pack) he can't hop at all: the mod wraps his `CanSoulhop`, which both sides use to offer the hop and map hop actions, and his server-side `TryToPortalHop`. Putting such a pack on makes him say a line about it, whatever "Heavy backpack lines" says.
 
-| Pack (normal weight) | 1 extra page | 2 | 3 | 4 |
-|---|---|---|---|---|
-| Backpack, Insulated Pack | 86% reach | 76% | 69% | no hop |
-| Spicepack | 88% | 79% | 72% | no hop |
-| Piggyback | 90% | 84% | 80% | |
-
 The penalty follows the actual speed, so the "Backpack weight" option moves it too (off: full hops).
 
-Exploring eases it (option "Wortox: exploring eases heavy hops", default on; no skill needed): the reach penalty becomes `1 + (penalty - 1) * (1 - 0.75 * explored)`, with `explored` the share of the map he has seen (`GetSeeableTilePercent`, the same number vanilla's Capricious Movement reads on both sides). With the whole map explored a quarter of the penalty is left (0.76 pack: 93% reach). The cut past `HOP_LIMIT` uses the raw penalty and doesn't move. Capricious Movement still cheapens map hops on top, as in vanilla.
+Exploring shapes it (option "Wortox: exploring eases heavy hops", default on; no skill needed). With `explored` the share of the map he has seen (`GetSeeableTilePercent`, the same number vanilla's Capricious Movement reads on both sides), the reach penalty is `1 + (penalty - 1) * (0.10 + 1.40 * (1 - explored)^2)`: unexplored the weight counts 1.5 times, it falls fast at first (half the map explored: 0.45 times) and ends at 0.10 times with the whole map. The cut past `HOP_LIMIT` uses the raw penalty and doesn't move. Capricious Movement still cheapens map hops on top, as in vanilla. Option off: the plain penalty, reach = speed.
+
+| Pack (normal weight), reach | 1 extra page | 2 | 3 | 4 |
+|---|---|---|---|---|
+| Backpack, Insulated Pack: unexplored / half / whole map | 80% / 93% / 98% | 68% / 88% / 97% | 60% / 83% / 96% | no hop |
+| Spicepack | 83% / 94% / 99% | 71% / 89% / 97% | 63% / 85% / 96% | no hop |
+| Piggyback | 86% / 95% / 99% | 78% / 92% / 98% | 73% / 90% / 98% | |
 
 Anyone who puts on an upgraded backpack that leaves them at least 20% slower than walking free (option "Heavy backpack lines": off, 10%, 20%, 30%) says a line about the weight, once, half a second later if the pack is still on; not when a player loads in already wearing it. The Piggyback's own 10% counts. Each character has 3 lines of their own (picked in a judged tournament from 5 written against their speech file), GENERIC covers characters from other mods, and mimes (Wes) get empty lines so the game plays his mime. The KIT lines (the Elastispacer refused, above) follow the same keys, picked by a blind council of three models that wrote 4 candidates each and ranked all 12. Lines are spoken by index through the talker's chatter net vars (added to every player), so each client reads them in its own language; every language has the same keys and counts, and lines not translated yet fall back to English.
 

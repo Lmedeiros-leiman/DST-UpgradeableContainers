@@ -301,11 +301,11 @@ test("Wortox's hop penalty: vanilla speed over speed now, cut past 1.5", functio
     eq(R.hop_penalty(1, 1), 1, "weight off")
 end)
 
-test("exploring eases the hop penalty down to a quarter", function()
+test("exploring: the weight counts 1.5x unexplored, falls fast to 0.1x", function()
     local p = 1 / 0.76
-    near(R.explored_penalty(p, 0), p, "nothing explored")
-    near(R.explored_penalty(p, 1), 1 + (p - 1) * 0.25, "whole map")
-    near(R.explored_penalty(p, 0.5), 1 + (p - 1) * 0.625, "half")
+    near(R.explored_penalty(p, 0), 1 + (p - 1) * 1.5, "nothing explored")
+    near(R.explored_penalty(p, 1), 1 + (p - 1) * 0.1, "whole map")
+    near(R.explored_penalty(p, 0.5), 1 + (p - 1) * 0.45, "half: most of the drop already")
     near(R.explored_penalty(1, 1), 1, "no weight")
     near(R.explored_penalty(p, 2), R.explored_penalty(p, 1), "clamped")
 end)
