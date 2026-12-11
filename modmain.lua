@@ -293,12 +293,9 @@ if cfg.wortox_no_hop then
         self.SortActionList = function(self, actions, target, useitem)
             local list = SortActionList(self, actions, target, useitem)
             if useitem == nil and self.inst.prefab == "wortox" then
-                local penalty = RangePenalty(self.inst)
-                if penalty > 1 then
-                    for _, act in ipairs(list) do
-                        if act.action == G.ACTIONS.BLINK then
-                            act.distance = G.ACTIONS.BLINK.distance / penalty
-                        end
+                for _, act in ipairs(list) do
+                    if act.action == G.ACTIONS.BLINK then
+                        act.distance = G.ACTIONS.BLINK.distance / RangePenalty(self.inst)
                     end
                 end
             end
