@@ -45,7 +45,7 @@ A chest takes either rings or the Elastispacer, not both.
 
 Only the Insulated Pack's first page keeps food cold; its slots are tinted blue.
 
-**Weight.** Every extra page slows you down, the first ones the most: a full Backpack walks at 0.60, a full Piggyback at 0.72, a full Krampus Sack at 0.67 (never slower than carrying a statue). Riding and mighty Wolfgang, who ignore slow gear in vanilla, still feel half of it; wimpy Wolfgang feels a quarter more. Put on a heavy one and your character will let you know, in their own words. Wortox can wear any backpack, but an upgraded one other than the Krampus Sack shortens his soul hops by its weight, and a very heavy one (past 1.5x) keeps him from hopping at all.
+**Weight.** Every extra page slows you down, the first ones the most: a full Backpack walks at 0.60, a full Piggyback at 0.72, a full Krampus Sack at 0.67 (never slower than carrying a statue). Riding and mighty Wolfgang, who ignore slow gear in vanilla, still feel half of it; wimpy Wolfgang feels a quarter more. Put on a heavy one and your character will let you know, in their own words. Wortox can wear any backpack, but an upgraded one other than the Krampus Sack shortens his soul hops by its weight (less the more of the map he has explored), and a very heavy one (past 1.5x) keeps him from hopping at all.
 
 **Undo.** Leave only a hammer inside and close the container (backpacks: unequip it). The last upgrade comes off, 5 hammer uses are spent, and part of its materials goes back into the container.
 

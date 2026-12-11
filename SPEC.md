@@ -101,6 +101,8 @@ Wortox can wear any backpack. A backpack with extra pages, other than the Krampu
 
 The penalty follows the actual speed, so the "Backpack weight" option moves it too (off: full hops).
 
+Exploring eases it (option "Wortox: exploring eases heavy hops", default on; no skill needed): the reach penalty becomes `1 + (penalty - 1) * (1 - 0.75 * explored)`, with `explored` the share of the map he has seen (`GetSeeableTilePercent`, the same number vanilla's Capricious Movement reads on both sides). With the whole map explored a quarter of the penalty is left (0.76 pack: 93% reach). The cut past `HOP_LIMIT` uses the raw penalty and doesn't move. Capricious Movement still cheapens map hops on top, as in vanilla.
+
 Anyone who puts on an upgraded backpack that leaves them at least 20% slower than walking free (option "Heavy backpack lines": off, 10%, 20%, 30%) says a line about the weight, once, half a second later if the pack is still on; not when a player loads in already wearing it. The Piggyback's own 10% counts. Each character has 3 lines of their own (picked in a judged tournament from 5 written against their speech file), GENERIC covers characters from other mods, and mimes (Wes) get empty lines so the game plays his mime. The KIT lines (the Elastispacer refused, above) follow the same keys, picked by a blind council of three models that wrote 4 candidates each and ranked all 12. Lines are spoken by index through the talker's chatter net vars (added to every player), so each client reads them in its own language; every language has the same keys and counts, and lines not translated yet fall back to English.
 
 ## Taking upgrades back
@@ -199,6 +201,7 @@ The mod depends on no other mod and listens to no other mod's events. It only an
 | Scaled Chest: scale in the center | on, off | on |
 | Show upgrade materials | on, off | on |
 | Wortox: heavy packs shorten hops | on, off | on |
+| Wortox: exploring eases heavy hops | on, off | on |
 | Heavy backpack lines | off, 10%, 20%, 30% slower | 20% |
 | Hammer downgrade | on, off | on |
 | Staff refund | 0, 25, 50, 60, 80, 100% | 80% |

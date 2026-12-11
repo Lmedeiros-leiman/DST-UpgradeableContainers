@@ -274,6 +274,8 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
             w.components.inventory:GiveItem(SpawnPrefab("wortox_soul"))
         end
         w:AddComponent("playeractionpicker")
+        local explored_share = 0
+        w.GetSeeableTilePercent = function() return explored_share end
         -- Built as the game builds them: the picker, then the map remap on top.
         local function hop()
             return w.components.playeractionpicker:SortActionList({ ACTIONS.BLINK }, Vector3(x, 0, z))[1]
@@ -302,7 +304,11 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
         local heavy = assert(maphop(), "map hop at 0.76")
         within(heavy.distancefloat / free.distancefloat, 1.31, 1.33, "map hop souls x1.32")
         within(aim(), freeaim * 0.76 - 0.51, freeaim * 0.76 + 0.01, "controller aim pulled in to 0.76 of the free aim")
-        with_steps(pack, { "page", "page", "page", "page" }) -- 0.63: past 1.5x
+        explored_share = 1 -- whole map explored
+        within(reach(), 33.3, 33.4, "explored: 36 / (1 + 0.316 / 4)")
+        local explored = assert(maphop(), "map hop explored")
+        within(explored.distancefloat / free.distancefloat, 1.07, 1.09, "explored: map hop souls x1.08")
+        with_steps(pack, { "page", "page", "page", "page" }) -- 0.63: past 1.5x, explored or not
         eq(w:CanSoulhop(), false, "no hop (nor map hop) at 0.63")
         eq(w:TryToPortalHop(1), false, "server refuses the hop too")
         eq(maphop(), nil, "no map hop action")

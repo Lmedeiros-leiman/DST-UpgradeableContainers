@@ -301,6 +301,15 @@ test("Wortox's hop penalty: vanilla speed over speed now, cut past 1.5", functio
     eq(R.hop_penalty(1, 1), 1, "weight off")
 end)
 
+test("exploring eases the hop penalty down to a quarter", function()
+    local p = 1 / 0.76
+    near(R.explored_penalty(p, 0), p, "nothing explored")
+    near(R.explored_penalty(p, 1), 1 + (p - 1) * 0.25, "whole map")
+    near(R.explored_penalty(p, 0.5), 1 + (p - 1) * 0.625, "half")
+    near(R.explored_penalty(1, 1), 1, "no weight")
+    near(R.explored_penalty(p, 2), R.explored_penalty(p, 1), "clamped")
+end)
+
 test("salt box at 2 salt per slot; scaled chest with a scale in the center", function()
     local defs = { saltbox = {}, dragonflychest = {} }
     for k, v in pairs(D.saltbox) do defs.saltbox[k] = v end

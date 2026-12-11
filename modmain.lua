@@ -45,6 +45,7 @@ local cfg = {
     kit_exclusive = GetModConfigData("kit_exclusive"),
     hints = GetModConfigData("hints"),
     wortox_no_hop = GetModConfigData("wortox_no_hop"),
+    wortox_explore = GetModConfigData("wortox_explore"),
     heavy_lines = GetModConfigData("heavy_lines"),
 }
 if GetModConfigData("salt_two_per_slot") then
@@ -219,6 +220,17 @@ local function TooHeavyToHop(inst)
     return HopPenalty(inst) > rules.HOP_LIMIT
 end
 
+-- The penalty on his reach, eased by how much of the map he has explored
+-- (option). Vanilla reads the same share on both sides for Capricious
+-- Movement; until his classified arrives it counts as nothing explored.
+local function RangePenalty(inst)
+    local penalty = HopPenalty(inst)
+    if penalty <= 1 or not cfg.wortox_explore or inst.player_classified == nil or inst.GetSeeableTilePercent == nil then
+        return penalty
+    end
+    return rules.explored_penalty(penalty, inst:GetSeeableTilePercent())
+end
+
 -- Chatter needs its net vars on every player, on server and clients alike.
 AddPlayerPostInit(function(inst)
     if inst.components.talker ~= nil then
@@ -233,7 +245,7 @@ local function ShortenReticule(reticule)
     local TargetFn = reticule.targetfn
     reticule.targetfn = function(inst, ...)
         local pos = TargetFn(inst, ...)
-        local penalty = HopPenalty(inst)
+        local penalty = RangePenalty(inst)
         if pos == nil or penalty <= 1 then
             return pos
         end
@@ -281,7 +293,7 @@ if cfg.wortox_no_hop then
         self.SortActionList = function(self, actions, target, useitem)
             local list = SortActionList(self, actions, target, useitem)
             if useitem == nil and self.inst.prefab == "wortox" then
-                local penalty = HopPenalty(self.inst)
+                local penalty = RangePenalty(self.inst)
                 if penalty > 1 then
                     for _, act in ipairs(list) do
                         if act.action == G.ACTIONS.BLINK then

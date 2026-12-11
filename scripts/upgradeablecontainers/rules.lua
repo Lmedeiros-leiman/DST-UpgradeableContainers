@@ -383,6 +383,16 @@ function M.hop_penalty(base, speed)
     return base / speed
 end
 
+-- Exploring the map eases the range penalty (not the HOP_LIMIT cut), like
+-- vanilla's Capricious Movement eases map hop cost: at the whole map
+-- explored only HOP_MIN_SHARE of the penalty is left. explored: 0..1.
+M.HOP_MIN_SHARE = 0.25
+
+function M.explored_penalty(penalty, explored)
+    explored = math.min(math.max(explored or 0, 0), 1)
+    return 1 + (penalty - 1) * (1 - (1 - M.HOP_MIN_SHARE) * explored)
+end
+
 -- Pages slow the wearer by at least `threshold` (0 = off): time to complain.
 function M.feels_heavy(base, speed, threshold)
     return threshold > 0 and base - speed >= threshold - 1e-9
