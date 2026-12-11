@@ -54,8 +54,28 @@ if GetModConfigData("scale_in_center") then
 end
 G.TUNING.UPGRADEABLECONTAINERS = cfg
 
-local Strings = AllStrings[G.LOC.GetLocaleCode()] or AllStrings.en
-pages.strings = Strings
+-- The client's language: a language pack's code (LanguageTranslator.defaultlang,
+-- set by LoadPOFile; the game's own languages set it too), else the game's locale.
+local function PickStrings()
+    local translator = G.LanguageTranslator
+    for _, code in ipairs({ translator ~= nil and translator.defaultlang or nil, G.LOC.GetLocaleCode() }) do
+        local t = type(code) == "string" and AllStrings[string.lower(code)] or nil
+        if t ~= nil then
+            return t
+        end
+    end
+    return AllStrings.en
+end
+
+local Strings
+local function UseLanguage()
+    Strings = PickStrings()
+    pages.strings = Strings
+    G.STRINGS.UPGRADEABLECONTAINERS = { HEAVY = Strings.HEAVY, KIT = Strings.KIT, WORTOX = Strings.WORTOX }
+end
+UseLanguage()
+-- Again once every mod has loaded, in case a language pack loads after this one.
+AddGamePostInit(UseLanguage)
 
 -- Every container's classified entity holds one net var per possible slot.
 -- The count is fixed, so server and clients agree whatever the options say.
@@ -137,8 +157,6 @@ AddClassPostConstruct("widgets/inventorybar", pages.HookInventoryBar)
 -- per language; players speak them by index (talker chatter), so every client
 -- reads them in its own language. HEAVY and KIT have one list per character
 -- (key: the prefab in capitals) and GENERIC for characters from other mods.
-G.STRINGS.UPGRADEABLECONTAINERS = { HEAVY = Strings.HEAVY, KIT = Strings.KIT, WORTOX = Strings.WORTOX }
-
 local function Chatter(player, path, list)
     local talker = player.components.talker
     if talker ~= nil and talker.chatter ~= nil then

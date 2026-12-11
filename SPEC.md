@@ -200,7 +200,7 @@ Turning a container's upgrades off stops new upgrades on it; containers already 
 
 ## Strings
 
-Picked from each client's language (`LOC.GetLocaleCode()`), English for any other.
+Picked from each client's language, English for any other: first the code a language pack (or the game's own language) passed to `LoadPOFile` (`LanguageTranslator.defaultlang`; on Steam most languages only exist as language-pack mods, so `LOC` reports English for them), then the game's locale. The choice runs again after every mod has loaded. Common pack codes (`br`, `rus`, `chs`, `cht` and the like) map to the same tables.
 
 - Option names and hovers: English and Brazilian Portuguese.
 - Page button hovers and every spoken line (HEAVY, KIT, WORTOX): English, Brazilian Portuguese, Spanish (also Latin American `mex`), Russian, Simplified Chinese (also `zhr`) and Traditional Chinese. Each was translated for meaning, after reading how the game's own translation (`scripts/languages/*.po`) renders that character's voice and names items. A list missing in a language falls back to English.

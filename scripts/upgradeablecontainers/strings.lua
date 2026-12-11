@@ -1241,8 +1241,17 @@ for lang, t in pairs(S) do
     end
 end
 
--- Regional variants the game reports with their own codes.
-S.mex = S.es
-S.zhr = S.zh
+-- Other codes for the same languages: the game's regional variants (mex,
+-- zhr) and the codes language packs pass to LoadPOFile (Steam has no menu
+-- entry for most languages, so players get them from a language-pack mod).
+for code, lang in pairs({
+    br = "pt", ptbr = "pt", ["pt-br"] = "pt", pt_br = "pt",
+    mex = "es", esp = "es", sp = "es",
+    rus = "ru",
+    zhr = "zh", chs = "zh", sc = "zh", cn = "zh",
+    cht = "zht", tc = "zht", tw = "zht",
+}) do
+    S[code] = S[lang]
+end
 
 return S
