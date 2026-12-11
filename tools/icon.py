@@ -3,7 +3,8 @@
 
 The chest and the boards are rendered from the game's anim files (build.bin,
 anim.bin, atlas) the way the game composes them: the chest in its "closed"
-pose, a pile of boards in front of it. Nothing else is drawn.
+pose (its own ground shadow left out), a pile of boards in front of it
+with the shadow its art carries. Nothing else is drawn.
 
 Writes, in the mod root:
     modicon.tex, modicon.xml   128x128 DXT5 with mipmaps, premultiplied alpha
