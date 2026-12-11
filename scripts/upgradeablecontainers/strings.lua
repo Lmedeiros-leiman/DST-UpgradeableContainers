@@ -1,7 +1,9 @@
--- Text by locale code (LOC.GetLocaleCode()); en is the fallback. Translations
--- keep each character's voice as the game's own translation renders it.
--- HEAVY and WORTOX are spoken by index (talker chatter): every language needs
--- the same keys, and the same number of lines in each list.
+-- Text by language code: modmain looks up a language pack's code
+-- (LanguageTranslator.defaultlang), then the game's locale; the alias block at
+-- the bottom maps other codes for the same languages; en is the fallback.
+-- Translations keep each character's voice as the game's own translation
+-- renders it. HEAVY, KIT and WORTOX are spoken by index (talker chatter):
+-- every language needs the same keys, and the same number of lines per list.
 local S = {
     en = {
         PREV = "Previous page",
