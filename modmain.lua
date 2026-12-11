@@ -164,7 +164,7 @@ if cfg.kit_exclusive then
         local uc = target ~= nil and target.components.upgradeablecontainer or nil
         if uc ~= nil and #uc.steps > 0 and doer ~= nil and kit ~= nil
             and kit.components.upgrader ~= nil and target.components.upgradeable ~= nil
-            and kit.components.upgrader:CanUpgrade(target, doer) then
+            and kit.components.upgrader:CanUpgrade(target, doer) and target.components.upgradeable:CanUpgrade() then
             local key = LineKey(doer, Strings.KIT)
             Chatter(doer, "KIT." .. key, Strings.KIT[key])
             return true -- handled: nothing consumed, no generic "can't do that"

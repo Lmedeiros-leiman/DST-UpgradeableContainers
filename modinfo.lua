@@ -132,7 +132,7 @@ configuration_options = {
         default = 0.20,
     },
     toggle("hammer_downgrade", T("Hammer downgrade", "Rebaixar com martelo"), T("A container holding only a hammer loses its last upgrade when closed (backpacks: unequipped). Costs 5 hammer uses.", "Um container só com um martelo perde o último upgrade ao fechar (mochilas: ao desequipar). Gasta 5 usos do martelo.")),
-    percents("refund_staff", T("Staff refund", "Reembolso do cajado"), T("Share of the first upgrade's materials the Deconstruction Staff returns. Each later upgrade returns 15 points less, down to 40%.", "Parte dos materiais do primeiro upgrade que o Cajado de Desconstrução devolve. Cada upgrade seguinte devolve 15 pontos a menos, até 40%."), { 0, 25, 50, 60, 80, 100 }, 80),
+    percents("refund_staff", T("Staff refund", "Reembolso do cajado"), T("Share of the first upgrade's materials the Deconstruction Staff returns. Each earlier ring or page cuts that by 15% more, down to 40% of it; a column or row counts a quarter.", "Parte dos materiais do primeiro upgrade que o Cajado de Desconstrução devolve. Cada anel ou página anterior corta mais 15% disso, até 40% dele; coluna ou linha conta um quarto."), { 0, 25, 50, 60, 80, 100 }, 80),
     percents("refund_hammer", T("Hammer refund", "Reembolso do martelo"), T("Same, for hammering or blowing up the container.", "O mesmo, para martelar ou explodir o container."), { 0, 25, 50, 75, 100 }, 50),
     percents("refund_fire", T("Fire refund", "Reembolso do fogo"), T("Same, when the container burns.", "O mesmo, quando o container queima."), { 0, 10, 20, 30, 50 }, 20),
     {
