@@ -274,11 +274,19 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
             w.components.inventory:GiveItem(SpawnPrefab("wortox_soul"))
         end
         w:AddComponent("playeractionpicker")
+        -- Built as the game builds them: the picker, then the map remap on top.
+        local function hop()
+            return w.components.playeractionpicker:SortActionList({ ACTIONS.BLINK }, Vector3(x, 0, z))[1]
+        end
         local function reach()
-            return w.components.playeractionpicker:SortActionList({ ACTIONS.BLINK }, Vector3(x + 6, 0, z))[1].distance
+            return hop().distance
         end
         local function maphop()
-            return ACTIONS_MAP_REMAP[ACTIONS.BLINK.code](BufferedAction(w, nil, ACTIONS.BLINK, nil, Vector3(x, 0, z)), Vector3(x + 6, 0, z))
+            return ACTIONS_MAP_REMAP[ACTIONS.BLINK.code](hop(), Vector3(x + 6, 0, z))
+        end
+        local function aim()
+            local p = w.components.reticule.targetfn(w)
+            return p and math.sqrt((p.x - x) ^ 2 + (p.z - z) ^ 2) or 0
         end
         eq(w:CanSoulhop(), true, "hops with nothing on")
         eq(reach(), ACTIONS.BLINK.distance, "full reach with nothing on")
@@ -291,6 +299,7 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
         within(reach(), 27.3, 27.4, "reach 36 * 0.76")
         local heavy = assert(maphop(), "map hop at 0.76")
         within(heavy.distancefloat / free.distancefloat, 1.31, 1.33, "map hop souls x1.32")
+        within(aim(), 0, 20 * 0.76 + 0.01, "controller aim within 20 * 0.76")
         with_steps(pack, { "page", "page", "page", "page" }) -- 0.63: past 1.5x
         eq(w:CanSoulhop(), false, "no hop (nor map hop) at 0.63")
         eq(w:TryToPortalHop(1), false, "server refuses the hop too")

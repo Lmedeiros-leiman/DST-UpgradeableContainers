@@ -89,7 +89,8 @@ Two vanilla rules skip equipment speed entirely: riding (any mount, Walter on Wo
 Wortox can wear any backpack. A backpack with extra pages, other than the Krampus Sack, shortens his soul hops by its weight (option "Wortox: heavy packs shorten hops", default on). The penalty is the pack's vanilla speed over its speed now (`rules.hop_penalty`; the walk speed replicates, so client and server agree):
 
 - Ground hop: the hop action's reach (vanilla 36) is divided by the penalty, so he walks closer before hopping. The mod wraps `PlayerActionPicker:SortActionList`, which builds the action on both sides.
-- Map hop: each soul carries him 1/penalty as far, so the same trip costs more souls. The mod wraps the `ACTIONS_MAP_REMAP` entry for `BLINK`.
+- Map hop: each soul carries him 1/penalty as far, so the same trip costs more souls. Nothing extra: vanilla builds the map action from that same BLINK action and prices its souls by its reach.
+- Controller hop: the reticule aims at most 20 away; the mod pulls its spot in to 20/penalty along the same line, to the farthest spot he can land on (wraps `reticule.targetfn`).
 - Past `HOP_LIMIT` (1.5, speed under 0.67 for a 1.00 pack) he can't hop at all: the mod wraps his `CanSoulhop`, which both sides use to offer the hop and map hop actions, and his server-side `TryToPortalHop`. Putting such a pack on makes him say a line about it, whatever "Heavy backpack lines" says.
 
 | Pack (normal weight) | 1 extra page | 2 | 3 | 4 |

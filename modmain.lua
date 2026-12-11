@@ -226,8 +226,40 @@ AddPlayerPostInit(function(inst)
     end
 end)
 
+-- Controller hop: the reticule picks a spot up to 20 away; pull it in to
+-- 20/penalty along the same line, to the farthest spot he could land on.
+local RETICULE_RANGE = 20
+local function ShortenReticule(reticule)
+    local TargetFn = reticule.targetfn
+    reticule.targetfn = function(inst, ...)
+        local pos = TargetFn(inst, ...)
+        local penalty = HopPenalty(inst)
+        if pos == nil or penalty <= 1 then
+            return pos
+        end
+        local x, _, z = inst.Transform:GetWorldPosition()
+        local dx, dz = pos.x - x, pos.z - z
+        local dist = math.sqrt(dx * dx + dz * dz)
+        local range = RETICULE_RANGE / penalty
+        if dist <= range then
+            return pos
+        end
+        local map = G.TheWorld.Map
+        for r = range, 0.5, -0.5 do
+            local px, pz = x + dx * r / dist, z + dz * r / dist
+            if map:IsPassableAtPoint(px, 0, pz) and G.IsTeleportingPermittedFromPointToPoint(x, 0, z, px, 0, pz) then
+                return G.Vector3(px, 0, pz)
+            end
+        end
+        return pos
+    end
+end
+
 if cfg.wortox_no_hop then
     AddPrefabPostInit("wortox", function(inst)
+        if inst.components.reticule ~= nil and inst.components.reticule.targetfn ~= nil then
+            ShortenReticule(inst.components.reticule)
+        end
         -- CanSoulhop decides on both sides whether the hop (and map hop)
         -- action shows up; TryToPortalHop is the server's last word.
         local CanSoulhop = inst.CanSoulhop
@@ -264,26 +296,8 @@ if cfg.wortox_no_hop then
         end
     end)
 
-    -- Map hop: each soul carries him 1/penalty as far. Client and server both
-    -- build the map action through this remap.
-    local MapBlink = G.ACTIONS_MAP_REMAP[G.ACTIONS.BLINK.code]
-    if MapBlink ~= nil then
-        G.ACTIONS_MAP_REMAP[G.ACTIONS.BLINK.code] = function(act, targetpos)
-            local remap = MapBlink(act, targetpos)
-            local doer = act.doer
-            if remap == nil or remap.invobject ~= nil or doer == nil or doer.prefab ~= "wortox" then
-                return remap
-            end
-            local penalty = HopPenalty(doer)
-            if penalty <= 1 then
-                return remap
-            end
-            remap.distanceperhop = remap.distanceperhop / penalty
-            remap.distancefloat = remap.distancefloat * penalty
-            remap.distancecount = math.min(math.max(math.ceil(remap.distancefloat), 1), remap.maxsouls)
-            return doer:CanSoulhop(remap.distancecount) and remap or nil
-        end
-    end
+    -- Map hop needs nothing more: the map action is built from this same
+    -- BLINK action, and vanilla prices its souls by act.distance.
 end
 
 -- Said once, half a second after putting the pack on, if it's still on.
