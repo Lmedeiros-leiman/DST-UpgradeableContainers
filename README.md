@@ -93,9 +93,9 @@ When a hammer or an explosion removes the container, the refund comes after the 
 | Test the rules | `lua5.1 tests/run.lua` |
 | Test in game, server side | start a local dedicated server with the mod, then in its console: `dofile("<mod root>/tests/ingame.lua")`, then `c_reset()`, then `rawset(_G, "UCTEST_PHASE", 2) dofile("<mod root>/tests/ingame.lua")` |
 | Check the client by hand | [CHECKLIST.md](CHECKLIST.md) |
-| Build an upload | `tools/pack.sh`, upload `build/upgradeable-containers/`, then `tools/pack.sh --record test` (or `live`) |
+| Build an upload | `tools/pack.sh`, upload `build/upgradeable-containers/` with `modicon.png` as the preview image, then `tools/pack.sh --record test` (or `live`) |
 | Check uploads against Steam | `tools/status.sh` |
-| Rebuild the mod icon | `tools/icon.py "<DST install>/data/databundles/images.zip"` (needs Pillow and ImageMagick) |
+| Rebuild the mod icon | `tools/icon.py "<DST install>/data"` (needs Pillow and ImageMagick) |
 
 ## License
 

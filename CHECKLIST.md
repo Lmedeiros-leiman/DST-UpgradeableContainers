@@ -35,6 +35,6 @@
 
 ## Strings
 
-- [ ] Mods screen: the icon (a chest in a 3x3 of slots with boards around it) shows, sharp, with no dark or white fringe on its rounded corners.
+- [ ] Mods screen: the icon (a chest with a pile of boards in front) shows, sharp, with no dark or white fringe around it.
 - [ ] With the game in Brazilian Portuguese: options and arrow hovers in Portuguese.
 - [ ] With the game in Spanish, Russian, Simplified and Traditional Chinese: arrow hovers and speech bubbles in that language, text fits the bubble, no missing glyphs.

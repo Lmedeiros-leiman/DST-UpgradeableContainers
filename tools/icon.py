@@ -1,36 +1,38 @@
 #!/usr/bin/env python3
-"""Build modicon.tex and modicon.xml from the game's own inventory images.
+"""Build the mod icon and the Workshop preview from the game's own art.
 
-The icon is a 3x3 of inventory slots: boards in the 8 border slots, a chest in
-the center, the gesture that grows a chest. 128x128, DXT5 with mipmaps,
-premultiplied alpha, like other DST mod icons.
+The chest and the boards are rendered from the game's anim files (build.bin,
+anim.bin, atlas) the way the game composes them: the chest in its "closed"
+pose, a pile of boards in front of it. Nothing else is drawn.
+
+Writes, in the mod root:
+    modicon.tex, modicon.xml   128x128 DXT5 with mipmaps, premultiplied alpha
+    modicon.png                512x512 Workshop preview (not shipped in the mod)
 
 Needs Pillow and ImageMagick (`magick`). Usage, from the mod root:
-    tools/icon.py "<DST install>/data/databundles/images.zip"
+    tools/icon.py "<DST install>/data"
 """
 import io
 import os
-import re
 import struct
 import subprocess
 import sys
 import tempfile
 import zipfile
 
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image
 
-SIZE = 128
+ICON, PREVIEW = 128, 512
 FOURCC = {0: b"DXT1", 1: b"DXT3", 2: b"DXT5"}
 CODE = {v: k for k, v in FOURCC.items()}
 
 
 # KTEX ------------------------------------------------------------------------
 
-def dds_header(w, h, fourcc, size, mips=1):
-    hdr = struct.pack("<4sIIIIIII", b"DDS ", 124, 0x21007 if mips > 1 else 0x1007, h, w, size, 0, mips)
-    hdr += b"\0" * 44
+def dds_header(w, h, fourcc, size):
+    hdr = struct.pack("<4sIIIIIII", b"DDS ", 124, 0x1007, h, w, size, 0, 1) + b"\0" * 44
     hdr += struct.pack("<II4sIIIII", 32, 0x4, fourcc, 0, 0, 0, 0, 0)
-    return hdr + struct.pack("<IIIII", 0x401008 if mips > 1 else 0x1000, 0, 0, 0, 0)
+    return hdr + struct.pack("<IIIII", 0x1000, 0, 0, 0, 0)
 
 
 def read_ktex(data):
@@ -64,81 +66,133 @@ def write_ktex(img, path):
         headers += struct.pack("<HHHI", mw, mh, 0, size)
         payload += blob[off:off + size]
         off += size
-    bits = 0 | (CODE[b"DXT5"] << 4) | (1 << 9) | (mips << 13) | (0 << 18) | (0xFFF << 20)
+    bits = (CODE[b"DXT5"] << 4) | (1 << 9) | (mips << 13) | (0xFFF << 20)
     with open(path, "wb") as f:
         f.write(b"KTEX" + struct.pack("<I", bits) + headers + payload)
 
 
-# Game images ---------------------------------------------------------------
+# Anim ------------------------------------------------------------------------
 
-class Atlases:
-    def __init__(self, zip_path):
-        self.zip = zipfile.ZipFile(zip_path)
-        self.textures = {}
+class Reader:
+    def __init__(self, data):
+        self.d, self.o = data, 0
 
-    def element(self, atlas, name):
-        xml = self.zip.read("images/%s.xml" % atlas).decode("utf-8")
-        tex = re.search(r'Texture filename="([^"]+)"', xml).group(1)
-        u1, u2, v1, v2 = map(float, re.search(
-            r'name="%s"\s+u1="([\d.]+)"\s+u2="([\d.]+)"\s+v1="([\d.]+)"\s+v2="([\d.]+)"' % re.escape(name), xml).groups())
-        if tex not in self.textures:
-            self.textures[tex] = read_ktex(self.zip.read("images/" + tex))
-        img = self.textures[tex]
-        w, h = img.size
-        return img.crop((round(u1 * w), round((1 - v2) * h), round(u2 * w), round((1 - v1) * h)))
+    def u8(self):
+        self.o += 1
+        return self.d[self.o - 1]
 
-    def find(self, name):
-        for entry in self.zip.namelist():
-            if re.fullmatch(r"images/inventoryimages\d*\.xml", entry) and ('name="%s"' % name) in self.zip.read(entry).decode("utf-8"):
-                return self.element(entry[7:-4], name)
-        raise KeyError(name)
+    def u32(self):
+        self.o += 4
+        return struct.unpack_from("<I", self.d, self.o - 4)[0]
+
+    def f32(self, n):
+        self.o += 4 * n
+        return struct.unpack_from("<%df" % n, self.d, self.o - 4 * n)
+
+    def string(self):
+        n = self.u32()
+        self.o += n
+        return self.d[self.o - n:self.o].decode("latin1")
+
+
+def read_build(data):
+    """Symbol hash -> [(frame number, first vertex, vertex count)], vertices, names."""
+    r = Reader(data)
+    assert data[:4] == b"BILD"
+    r.o = 8
+    nsym = r.u32()
+    r.u32()
+    r.string()
+    for _ in range(r.u32()):
+        r.string()
+    syms = {}
+    for _ in range(nsym):
+        h, frames = r.u32(), []
+        for _ in range(r.u32()):
+            num = r.u32()
+            r.u32()
+            r.f32(4)
+            frames.append((num, r.u32(), r.u32()))
+        syms[h] = frames
+    verts = [r.f32(6) for _ in range(r.u32())]
+    names = {}
+    for _ in range(r.u32()):
+        h = r.u32()
+        names[h] = r.string()
+    return syms, verts, names
+
+
+def read_anim(data, name):
+    """Elements of frame 0 of the named animation: (symbol, frame, matrix)."""
+    r = Reader(data)
+    assert data[:4] == b"ANIM"
+    r.o = 20
+    found = None
+    for _ in range(r.u32()):
+        anim = r.string()
+        r.u8()
+        r.u32()
+        r.f32(1)
+        frames = []
+        for _ in range(r.u32()):
+            r.f32(4)
+            for _ in range(r.u32()):
+                r.u32()
+            elements = []
+            for _ in range(r.u32()):
+                sym, num = r.u32(), r.u32()
+                r.u32()
+                elements.append((sym, num, r.f32(7)[:6]))
+            frames.append(elements)
+        if anim == name and found is None:
+            found = frames[0]
+    return found
+
+
+def render(anim_zip, anim_name, scale, hide=()):
+    """One frame, composed like the game: each symbol piece cut from the atlas
+    by its UVs, placed by its vertices, then moved by the element's matrix."""
+    z = zipfile.ZipFile(anim_zip)
+    atlas = read_ktex(z.read("atlas-0.tex"))
+    syms, verts, names = read_build(z.read("build.bin"))
+    side = 2048
+    out = Image.new("RGBA", (side, side), (0, 0, 0, 0))
+    W, H = atlas.size
+    for sym, num, (a, b, c, d, tx, ty) in reversed(read_anim(z.read("anim.bin"), anim_name)):
+        if sym not in syms or names.get(sym) in hide:
+            continue
+        frame = max((f for f in syms[sym] if f[0] <= num), key=lambda f: f[0], default=syms[sym][0])
+        vs = verts[frame[1]:frame[1] + frame[2]]
+        xs, ys, us, vv = [v[0] for v in vs], [v[1] for v in vs], [v[3] for v in vs], [v[4] for v in vs]
+        piece = atlas.crop((round(min(us) * W), round((1 - max(vv)) * H), round(max(us) * W), round((1 - min(vv)) * H)))
+        w, h = max(1, round((max(xs) - min(xs)) * scale)), max(1, round((max(ys) - min(ys)) * scale))
+        piece = piece.resize((w, h), Image.LANCZOS)
+        det = a * d - b * c
+        if abs(det) < 1e-9:
+            continue
+        ia, ib, ic, id_ = d / det, -b / det, -c / det, a / det
+        ox, oy = side / 2 + tx * scale, side / 2 + ty * scale
+        x0, y0 = min(xs) * scale, min(ys) * scale
+        coeffs = (ia, ic, -(ia * ox + ic * oy) - x0, ib, id_, -(ib * ox + id_ * oy) - y0)
+        out.alpha_composite(piece.transform(out.size, Image.AFFINE, coeffs, Image.BICUBIC))
+    return out.crop(out.getbbox())
 
 
 # Icon ------------------------------------------------------------------------
 
-def put(canvas, img, size, cx, cy):
-    im = img.resize((size, size), Image.LANCZOS)
-    canvas.alpha_composite(im, (round(cx - size / 2), round(cy - size / 2)))
+def put(canvas, img, width, cx, cy):
+    img = img.resize((width, round(img.height * width / img.width)), Image.LANCZOS)
+    canvas.alpha_composite(img, (round(cx - img.width / 2), round(cy - img.height / 2)))
 
 
-def outline(img, rgb, width):
-    o = Image.new("RGBA", img.size, rgb + (255,))
-    o.putalpha(img.getchannel("A").filter(ImageFilter.MaxFilter(width * 2 + 1)))
-    o.alpha_composite(img)
-    return o
-
-
-def build(atlases):
-    chest, boards = atlases.find("treasurechest.tex"), atlases.find("boards.tex")
-    slot = atlases.element("hud", "inv_slot.tex")
-    # Panel drawn at 4x and scaled down, so its rounded corners are smooth.
-    k = 4
-    big = Image.new("RGBA", (SIZE * k, SIZE * k), (0, 0, 0, 0))
-    d = ImageDraw.Draw(big)
-    d.rounded_rectangle((2 * k, 2 * k, (SIZE - 2) * k - 1, (SIZE - 2) * k - 1), 14 * k, fill=(46, 36, 28, 255), outline=(20, 14, 10, 255), width=3 * k)
-    d.rounded_rectangle((6 * k, 6 * k, (SIZE - 6) * k - 1, (SIZE - 6) * k - 1), 11 * k, outline=(122, 92, 60, 255), width=2 * k)
-    icon = big.resize((SIZE, SIZE), Image.LANCZOS)
-    step = 37
-    for i in range(3):
-        for j in range(3):
-            x, y = SIZE // 2 + (i - 1) * step, SIZE // 2 + (j - 1) * step
-            put(icon, slot, 36, x, y)
-            if (i, j) != (1, 1):
-                put(icon, boards, 30, x, y)
-    # The chest is the subject: larger than a cell, on a pale halo so it
-    # reads at list size against the cream slots around it.
-    size = 60
-    chest = outline(chest.resize((size, size), Image.LANCZOS), (20, 14, 10), 1)
-    pad = 8
-    alpha = Image.new("L", (size + 2 * pad, size + 2 * pad), 0)
-    alpha.paste(chest.getchannel("A"), (pad, pad))
-    rim = alpha.filter(ImageFilter.GaussianBlur(3)).point(lambda v: 255 if v > 40 else 0)
-    halo = Image.new("RGBA", alpha.size, (238, 212, 170, 255))
-    halo.putalpha(rim.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(3)).point(lambda v: v * 4 // 5))
-    corner = (SIZE // 2 - size // 2, SIZE // 2 - size // 2)
-    icon.alpha_composite(halo, (corner[0] - pad, corner[1] - pad))
-    icon.alpha_composite(chest, corner)
-    return icon
+def build(data_dir):
+    anim = os.path.join(data_dir, "anim")
+    chest = render(os.path.join(anim, "treasure_chest.zip"), "closed", 2, hide=("sparkle", "chest_shadow"))
+    boards = render(os.path.join(anim, "boards.zip"), "idle", 2)
+    img = Image.new("RGBA", (PREVIEW, PREVIEW), (0, 0, 0, 0))
+    put(img, chest, 400, 248, 212)
+    put(img, boards, 300, 330, 400)
+    return img
 
 
 def premultiply(img):
@@ -146,8 +200,8 @@ def premultiply(img):
     px, src = out.load(), img.load()
     for y in range(img.height):
         for x in range(img.width):
-            pr, pg, pb, pa = src[x, y]
-            px[x, y] = (pr * pa // 255, pg * pa // 255, pb * pa // 255, pa)
+            r, g, b, a = src[x, y]
+            px[x, y] = (r * a // 255, g * a // 255, b * a // 255, a)
     return out
 
 
@@ -155,14 +209,14 @@ def main():
     if len(sys.argv) != 2:
         sys.exit(__doc__)
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    icon = build(Atlases(sys.argv[1]))
-    icon.save(os.path.join(root, "modicon.png"))
-    write_ktex(premultiply(icon), os.path.join(root, "modicon.tex"))
+    preview = build(sys.argv[1])
+    preview.save(os.path.join(root, "modicon.png"))
+    write_ktex(premultiply(preview.resize((ICON, ICON), Image.LANCZOS)), os.path.join(root, "modicon.tex"))
     with open(os.path.join(root, "modicon.xml"), "w") as f:
         f.write('<Atlas><Texture filename="modicon.tex" />\n'
                 '    <Elements><Element name="modicon.tex" u1="0" u2="1" v1="0" v2="1" />\n'
                 '</Elements></Atlas>\n')
-    print("wrote modicon.tex, modicon.xml, modicon.png")
+    print("wrote modicon.tex, modicon.xml (128) and modicon.png (512 Workshop preview)")
 
 
 if __name__ == "__main__":

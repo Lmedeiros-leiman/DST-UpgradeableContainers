@@ -244,7 +244,7 @@ Nothing runs per tick or on a timer. Code runs when a container closes, a backpa
 | `scripts/upgradeablecontainers/strings.lua` | strings in six languages |
 | `tests/run.lua` | outside-the-game tests (Lua 5.1) |
 | `tests/ingame.lua` | server-side checks run from a local dedicated server's console |
-| `modicon.tex`, `modicon.xml` | mod icon, 128x128 DXT5: a chest in the center of a 3x3 of slots with boards on the border, made from the game's own inventory images by `tools/icon.py` (`modicon.png` is its preview, not shipped) |
+| `modicon.tex`, `modicon.xml` | mod icon, 128x128 DXT5: the chest in its closed pose with a pile of boards in front, rendered from the game's own anim files by `tools/icon.py`; `modicon.png` is the same at 512x512 for the Workshop preview (not shipped) |
 
 ## Testing
 
