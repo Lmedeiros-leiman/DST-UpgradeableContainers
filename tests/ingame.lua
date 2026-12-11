@@ -291,6 +291,8 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
         eq(w:CanSoulhop(), true, "hops with nothing on")
         eq(reach(), ACTIONS.BLINK.distance, "full reach with nothing on")
         local free = assert(maphop(), "map hop with nothing on")
+        local freeaim = aim()
+        within(freeaim, 6, 20, "free controller aim")
         local pack = spawn("backpack")
         with_steps(pack, { "page", "page" }) -- 0.76
         w.components.inventory:Equip(pack)
@@ -299,7 +301,7 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
         within(reach(), 27.3, 27.4, "reach 36 * 0.76")
         local heavy = assert(maphop(), "map hop at 0.76")
         within(heavy.distancefloat / free.distancefloat, 1.31, 1.33, "map hop souls x1.32")
-        within(aim(), 0, 20 * 0.76 + 0.01, "controller aim within 20 * 0.76")
+        within(aim(), freeaim * 0.76 - 0.51, freeaim * 0.76 + 0.01, "controller aim pulled in to 0.76 of the free aim")
         with_steps(pack, { "page", "page", "page", "page" }) -- 0.63: past 1.5x
         eq(w:CanSoulhop(), false, "no hop (nor map hop) at 0.63")
         eq(w:TryToPortalHop(1), false, "server refuses the hop too")

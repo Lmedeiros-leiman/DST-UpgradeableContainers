@@ -226,9 +226,9 @@ AddPlayerPostInit(function(inst)
     end
 end)
 
--- Controller hop: the reticule picks a spot up to 20 away; pull it in to
--- 20/penalty along the same line, to the farthest spot he could land on.
-local RETICULE_RANGE = 20
+-- Controller hop: pull the reticule's spot (vanilla: 12 away, up to 20) in to
+-- 1/penalty of its distance along the same line, to the farthest spot he
+-- could land on (vanilla's own tests: CanBlinkTo).
 local function ShortenReticule(reticule)
     local TargetFn = reticule.targetfn
     reticule.targetfn = function(inst, ...)
@@ -240,15 +240,13 @@ local function ShortenReticule(reticule)
         local x, _, z = inst.Transform:GetWorldPosition()
         local dx, dz = pos.x - x, pos.z - z
         local dist = math.sqrt(dx * dx + dz * dz)
-        local range = RETICULE_RANGE / penalty
-        if dist <= range then
+        if dist < 1 then
             return pos
         end
-        local map = G.TheWorld.Map
-        for r = range, 0.5, -0.5 do
-            local px, pz = x + dx * r / dist, z + dz * r / dist
-            if map:IsPassableAtPoint(px, 0, pz) and G.IsTeleportingPermittedFromPointToPoint(x, 0, z, px, 0, pz) then
-                return G.Vector3(px, 0, pz)
+        for r = dist / penalty, 0.5, -0.5 do
+            local spot = G.Vector3(x + dx * r / dist, 0, z + dz * r / dist)
+            if inst:CanBlinkTo(spot) then
+                return spot
             end
         end
         return pos
