@@ -6,7 +6,7 @@ It started from the Workshop mod "Upgradeable Chest" (2484725102), a great mod t
 
 - extra backpack pages cost a little rope and slow you down not at all;
 - Salt Box rings cost less than building more Salt Boxes;
-- a single dragon scale grows a Scaled Chest to 90 fireproof slots;
+- a Scaled Chest grows to 90 fireproof slots for boards alone, so its one dragon scale is all it ever costs;
 - upgraded chests still take the Elastispacer, so 81 slots get infinite stacks.
 
 This is Frytura's take on keeping it interesting:
@@ -55,7 +55,7 @@ The staff can also take the extra pages off a Krampus Sack lying on the ground. 
 
 ## Options
 
-All server options; see `modinfo.lua`. Each container type can be turned off, along with each refund, the max size, the upgrade mode (ring, row/column, both), the backpack slot cap, the weight and who feels it, the Insulated Pack's cold page, the Elastispacer rule, the Salt Box and Scaled Chest costs, the material hints, the hammer undo and the Krampus Sack staff.
+All server options; see `modinfo.lua`. Each container type can be turned off, along with each refund, the max size, the upgrade mode (ring, row/column, both), the backpack slot cap, the weight and who feels it, the Insulated Pack's cold page, the Elastispacer rule, the Salt Box and Scaled Chest costs, refund decay, the material hints, the hammer undo and the Krampus Sack staff.
 
 **Languages.** Speech and page buttons in English, Portuguese, Spanish, Russian and Chinese (simplified and traditional), each written after the game's own translation of that character. Options in English and Portuguese.
 

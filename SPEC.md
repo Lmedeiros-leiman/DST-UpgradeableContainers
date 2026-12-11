@@ -1,6 +1,6 @@
 # Frytura's Expandable Containers: spec
 
-A Don't Starve Together mod that lets players grow chests and backpacks by feeding them materials. The rules follow how the Workshop mod "Upgradeable Chest" (2484725102) plays. This mod is written from scratch: its behavior comes from that mod's Workshop page and from playing it, its code only from the DST game scripts. Taking a container apart returns part of the materials, depending on how it was taken apart.
+A Don't Starve Together mod that lets players grow chests and backpacks by feeding them materials. The rules follow how the Workshop mod "Upgradeable Chest" (2484725102) plays, except where this spec changes them on purpose for balance (backpack weight and caps, Salt Box and Scaled Chest costs, the Elastispacer rule, refund decay), each behind an option. This mod is written from scratch: its behavior comes from that mod's Workshop page and from playing it, its code only from the DST game scripts. Taking a container apart returns part of the materials, depending on how it was taken apart.
 
 ## Containers and materials
 
@@ -80,7 +80,7 @@ rounded to 0.01 (the only precision the game sends to clients), never below 0.15
 | Piggyback (0.66, 0.63) | 0.90 · 0.81 · 0.76 · 0.72 |
 | Krampus Sack (0.58, 0.60) | 1.00 · 0.83 · 0.73 · 0.67 |
 
-At equal slots the Krampus Sack is lightest, then the Piggyback, then the Backpack, then the Spicepack; a 16-slot Backpack (0.86) walks slower than a vanilla Piggyback (12 slots, 0.90). At the cap the Krampus Sack holds more than the Piggyback but is heavier.
+At equal slots the Krampus Sack is lightest, then the Piggyback, then the Backpack, then the Spicepack; a 16-slot Backpack (0.86) walks slower than a vanilla Piggyback (12 slots, 0.90). At caps 32 to 64 the Krampus Sack holds more than the Piggyback but is heavier.
 
 Equipment multipliers multiply each other (a cane at 1.25 with a 0.60 backpack walks at 0.75). The weight is the backpack's own `walkspeedmult`, so what softens slow gear in vanilla softens it too, on purpose: the `vigorbuff` tag (+0.25 per slow item), WX-78's circuit skill, Woodie's were-forms (the inventory closes). Speed boosts stack normally (cane, Wormwood's bloom, Wurt on marsh, Webber on webs).
 
