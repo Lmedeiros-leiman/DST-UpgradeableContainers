@@ -16,7 +16,7 @@ This is Frytura's take on keeping it interesting:
 - a chest takes rings or the Elastispacer, not both;
 - later upgrades return less when taken apart.
 
-Every one of those rules is a server option and can be turned off: no slowdown, a cap of 110 slots, refunds without decay, the Elastispacer on top of rings, the original costs.
+Every one of those rules is a server option you can turn off or relax: no slowdown, backpacks up to 110 slots, refunds without decay, the Elastispacer on top of rings, the original costs.
 
 This mod doesn't share the original's code: it was written from scratch, from that mod's Workshop page and the DST game scripts. Every number and rule is in [SPEC.md](SPEC.md).
 
