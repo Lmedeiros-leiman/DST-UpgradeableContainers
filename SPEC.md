@@ -70,7 +70,7 @@ rounded to 0.01 (the only precision the game sends to clients), never below 0.1.
 
 Equipment multipliers multiply each other (a cane at 1.25 with a 0.58 backpack walks at 0.73). Characters and buffs that soften slow equipment (the `vigorbuff` tag, WX-78's modules) soften this too, on purpose.
 
-Wortox can't wear a backpack with extra pages, except the Krampus Sack (option "Wortox: Krampus Sack only", default on). The check wraps `IsRestricted` on the equippable and its replica, so the client doesn't offer the action and the server refuses it; a Wortox who loads in wearing one finds it in his inventory instead.
+Wortox can't wear a backpack with extra pages, except the Krampus Sack (option "Wortox: Krampus Sack only", default on). The check wraps `IsRestricted` on the equippable and its replica, so the client doesn't offer the action and the server refuses it. A Wortox who logged out wearing one (from before the option was on) keeps it on after loading, until he takes it off.
 
 ## Taking upgrades back
 

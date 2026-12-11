@@ -131,10 +131,23 @@ AddClassPostConstruct("widgets/inventorybar", pages.HookInventoryBar)
 
 -- Wraps IsRestricted of an equippable or its replica: both sides ask it
 -- (server to equip, client to offer the action). uc_paged replicates.
+-- On load the server asks through IsRestricted_FromLoad: a Wortox who logged
+-- out wearing one keeps it on until he takes it off, instead of the game
+-- leaving it on the ground.
 local function KeepFromWortox(equippable, item)
     local IsRestricted = equippable.IsRestricted
     function equippable:IsRestricted(target)
-        return (target ~= nil and target.prefab == "wortox" and item:HasTag("uc_paged")) or IsRestricted(self, target)
+        return (not self._uc_loading and target ~= nil and target.prefab == "wortox" and item:HasTag("uc_paged"))
+            or IsRestricted(self, target)
+    end
+    local IsRestricted_FromLoad = equippable.IsRestricted_FromLoad
+    if IsRestricted_FromLoad ~= nil then
+        function equippable:IsRestricted_FromLoad(target)
+            self._uc_loading = true
+            local restricted = IsRestricted_FromLoad(self, target)
+            self._uc_loading = nil
+            return restricted
+        end
     end
 end
 

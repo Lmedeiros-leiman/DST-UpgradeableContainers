@@ -180,6 +180,8 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
         local wilson = { prefab = "wilson", userid = "", HasTag = function() return true end, HasAnyTag = function() return true end }
         eq(pack.components.equippable:IsRestricted(wortox), true, "Wortox can't wear it")
         eq(pack.replica.equippable:IsRestricted(wortox), true, "Wortox can't wear it (replica)")
+        eq(pack.components.equippable:IsRestricted_FromLoad(wortox), false, "a Wortox loading in wearing it keeps it")
+        eq(pack.components.equippable:IsRestricted(wortox), true, "and the restriction is back after load")
         eq(pack.components.equippable:IsRestricted(wilson), false, "Wilson can")
     end)
 
@@ -309,7 +311,7 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
         eq(sack:HasTag("uc_paged"), true, "tag")
         eq(AllRecipes.krampus_sack ~= nil, true, "deconstruct recipe")
         eq(FunctionOrValue(AllRecipes.krampus_sack.no_deconstruction, sack), false, "staff may target")
-        put(c, 30, "flint")
+        put(c, 30, "papyrus")
         for slot = 1, 14 do c:RemoveItemBySlot(slot):Remove() end
         local staff = SpawnPrefab("greenstaff")
         staff.components.spellcaster.spell(staff, sack)
@@ -318,7 +320,7 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
         eq(sack:HasTag("uc_paged"), false, "tag gone")
         eq(FunctionOrValue(AllRecipes.krampus_sack.no_deconstruction, sack), true, "staff no longer targets it")
         local g = ground(x, z)
-        eq(g.flint, 1, "page 3 item dropped")
+        eq(g.papyrus, 1, "page 3 item dropped")
         within(g.rope, 10, 11, "rope")
         within(g.cutgrass, 12, 15, "cut grass")
         staff:Remove()
