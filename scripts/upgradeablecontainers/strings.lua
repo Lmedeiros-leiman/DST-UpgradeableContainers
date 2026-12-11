@@ -428,7 +428,7 @@ local S = {
             },
             WILSON = {
                 "La ciencia exige sacrificios. Sobre todo a mi columna, por lo visto.",
-                "Nota mental: inventar una mochila que se cargue sola.",
+                "Nota mental: inventar una mochila que se lleve a sí misma.",
                 "Fascinante. He descubierto un método infalible para ir más lento.",
             },
             WILLOW = {
@@ -447,13 +447,13 @@ local S = {
                 "Esta mochila me arrastra hacia la tierra. La tierra es paciente.",
             },
             WX78 = {
-                "VELOCIDAD REDUCIDA A NIVELES DE ORGÁNICO. QUÉ HUMILLANTE",
-                "REDIRIGIENDO TODA LA ENERGÍA A LOS ACTUADORES DE LAS PIERNAS. NO ES SUFICIENTE",
+                "VELOCIDAD REDUCIDA AL NIVEL DE LOS ORGÁNICOS. QUÉ HUMILLANTE",
+                "TODA LA ENERGÍA A LOS ACTUADORES DE LAS PIERNAS. INSUFICIENTE",
                 "ADVERTENCIA: LA CARGA EXCEDE LAS ESPECIFICACIONES DEL CHASIS. LOCOMOCIÓN DEGRADADA",
             },
             WICKERBOTTOM = {
                 "Dios mío. La he sobrecargado más que una estantería combada.",
-                "Por Dios, la he llenado como toda una sección de consulta.",
+                "¡Válgame, aquí dentro llevo toda una sección de consulta!",
                 "Masa por gravedad, cariño. Ni una bibliotecaria está exenta.",
             },
             WOODIE = {
@@ -488,8 +488,8 @@ local S = {
             },
             WORTOX = {
                 "Arrastro las pezuñas, con la cola caída, ¡pero qué botín, por mi vida!",
-                "¡Pesa que pesa este saco de botín! Menos mal que aún salto como un saltarín.",
-                "Todos los tesoros de krampus y ninguno de sus músculos. ¡Uf!",
+                "¡Cómo pesa este botín! ¡Al menos aún doy saltos, ji, ji, ji!",
+                "¡De Krampus, todo el botín! ¡De su fuerza, ni un poquitín! ¡Uf!",
             },
             WORMWOOD = {
                 "Amiga mochila comió demasiado. Ahora lento",
@@ -515,8 +515,8 @@ local S = {
         KIT = {
             GENERIC = {
                 "Un cofre puede ensancharse o estirarse por dentro, nunca las dos cosas.",
-                "Este cofre ya creció. No puede estirarse también.",
-                "Este cofre ya se construyó más grande. Tampoco se va a estirar.",
+                "Este cofre ya se ha ensanchado. Ya no se puede estirar.",
+                "Este cofre ya se ha ampliado. Ahora no se puede estirar.",
             },
             WES = {
                 "",
@@ -529,7 +529,7 @@ local S = {
                 "¿Tablones extra Y espacio elástico? La ciencia tiene sus límites.",
             },
             WILLOW = {
-                "¡Qué asco, ya creció! No lo vuelvas además raro y elástico.",
+                "¡Qué asco, ya ha crecido! No hagas que encima rebote como un bicho raro.",
                 "Ya es grande, no se estira. Bernie, recuérdame por qué no lo quemamos.",
                 "No se puede estirar si ya lo hicieron más grande. Lástima. ¡Vamos a quemarlo!",
             },
@@ -544,7 +544,7 @@ local S = {
                 "Ya creció, Abigail. Nada puede estirarlo más.",
             },
             WX78 = {
-                "ADVERTENCIA: CAJA YA AMPLIADA. EL ACAPARAMIENTO ORGÁNICO EXCEDE LAS ESPECIFICACIONES",
+                "ADVERTENCIA: CAJA YA AMPLIADA. LOS ORGÁNICOS ACAPARAN MÁS DE LO PREVISTO",
                 "LA UNIDAD DE ALMACENAMIENTO NO PUEDE EJECUTAR DOS EXPANSIONES. DISEÑO PATÉTICO",
                 "CAPACIDAD DE ALMACENAMIENTO YA AMPLIADA. A CONSTRUIR OTRA CAJA, ESBIRROS",
             },
@@ -555,7 +555,7 @@ local S = {
             },
             WOODIE = {
                 "¿Ves, Luce? Con madera extra, ese cacharro de resortes no agarra.",
-                "La carpintería ensanchada no se estira como caramelo de arce, ¿eh? Déjalo así.",
+                "Un cofre ensanchado no se estira como el caramelo de arce, ¿eh? Déjalo así.",
                 "Tablones o rebotes, no los dos. Este ya eligió tablones, ¿eh?",
             },
             WAXWELL = {
@@ -580,7 +580,7 @@ local S = {
             },
             WARLY = {
                 "Como un suflé, ¡un cofre que ya creció no se puede estirar!",
-                "¡Mon dieu, este cofre ya subió! Si estiras la masa dos veces, se rompe.",
+                "¡Mon dieu, este cofre ya ha levado! Estira la masa dos veces y se rompe.",
                 "Ya se ensanchó, ¿non? ¡Demasiado relleno revienta el hojaldre!",
             },
             WORTOX = {
@@ -600,18 +600,18 @@ local S = {
             },
             WALTER = {
                 "El manual dice que solo un estirón por cofre. Probablemente.",
-                "¡Guau, este cofre ya creció como Wobers! No se va a estirar también.",
-                "No sirve, Wobers. Este cofre ya creció. No se va a estirar también.",
+                "¡Guau, este cofre ya ha crecido como Wobers! Ya no se puede estirar.",
+                "No hay manera, Wobers. El cofre ya ha crecido. No se puede estirar.",
             },
             WANDA = {
                 "Como un reloj con demasiada cuerda, ¡un cofre ensanchado no admite ni un resorte más!",
                 "Creció hace siglos... ¿o fue después? Da igual, no se va a estirar.",
-                "En esta línea temporal ya lo construí más grande. ¡Ya no se puede estirar!",
+                "En esta línea temporal ya lo amplié. ¡Ahora no se puede estirar!",
             },
         },
         WORTOX = {
-            "¿Un diablillo con mochila? ¡Con este bulto a cuestas, mi salto se aniquila!",
-            "¿Un saco de mortal que no me deja saltar? ¡Qué manera más triste de fracasar!",
+            "¿Un diablillo con un saco? ¡Así ni un salto me saco!",
+            "¡Con este saco mortal no puedo saltar! ¡Vaya forma de patinar!",
             "¡Mis saltos, atrapados en el equipaje! ¡Que alguien se lleve algo y aligere el viaje!",
         },
     },
@@ -656,7 +656,7 @@ local S = {
                 "ВНИМАНИЕ: ГРУЗ ПРЕВЫШАЕТ ДОПУСКИ ШАССИ. ПЕРЕДВИЖЕНИЕ ЗАТРУДНЕНО",
             },
             WICKERBOTTOM = {
-                "Ох. Перегрузила хуже, чем провисшую книжную полку.",
+                "Ох, я так набила рюкзак, что книжная полка под такой тяжестью прогнулась бы.",
                 "Боже мой, уложила сюда целый справочный отдел.",
                 "Масса, умноженная на g, дорогуша. Библиотекари не исключение.",
             },
@@ -692,8 +692,8 @@ local S = {
             },
             WORTOX = {
                 "Хвост обвис, копыта еле бредут — зато добычи целый пуд!",
-                "Тяжел, тяжел с добычей мешок! Зато при мне остался прыжок.",
-                "Все гостинцы Крампуса и ни капли его мускулов. Уф, копыта!",
+                "Ох и тяжел с добычей мешок! А я все равно еще прыг да скок!",
+                "Добычу Крампуса уволок, а силу прихватить не смог. Уф!",
             },
             WORMWOOD = {
                 "Друг-мешок объелся. Теперь медленно",
@@ -728,7 +728,7 @@ local S = {
                 "",
             },
             WILSON = {
-                "Он вырос, насколько позволяет достоинство. Пружинить его я не стану.",
+                "Сундук вырос настолько, насколько позволяет приличие. Пружину я к нему приделывать не стану.",
                 "Один сундук — одно растяжение. Назову это законом.",
                 "И доски, И эластичное пространство? Даже у науки есть пределы.",
             },
@@ -739,7 +739,7 @@ local S = {
             },
             WOLFGANG = {
                 "Сундук не может две тренировки сразу. Уже большой!",
-                "Сундук уже вырос. Тянучая штука отскакивает от могучего дерева.",
+                "Сундук уже вырос. Тянучая штука от крепких досок отскакивает.",
                 "Сундук уже большой! Даже Вольфганг не впихнет тянучую штуку.",
             },
             WENDY = {
@@ -759,7 +759,7 @@ local S = {
             },
             WOODIE = {
                 "Видишь, Люси? Досок добавили, вот пружинная штуковина и не встает.",
-                "Плотницкую работу не растянешь, как кленовую тянучку, да? Оставь как есть.",
+                "Сундук пошире сделали, а как кленовую ириску его не растянешь, да? Оставь как есть.",
                 "Или доски, или пружина. Тут уже доски, да?",
             },
             WAXWELL = {
@@ -815,7 +815,7 @@ local S = {
         },
         WORTOX = {
             "Бес с мешком? Не прыгнуть с таким горбом!",
-            "Мешок смертных тяжел для прыжка. Вот тоска!",
+            "Мешок смертных так тяжел, что не видать прыжка. Вот тоска!",
             "Прыжки мои в мешке застряли! Хоть бы часть поклажи взяли!",
         },
     },
@@ -841,7 +841,7 @@ local S = {
             },
             WILLOW = {
                 "啊，这包重死了。我能直接烧掉一半吗？",
-                "要是这包着火了，谁都什么也没看见。",
+                "要是这包着了火，就当谁也没看见。",
                 "好重。好慢。好无聊。恶心。",
             },
             WOLFGANG = {
@@ -860,9 +860,9 @@ local S = {
                 "警告：负载超出机体规格。移动性能下降",
             },
             WICKERBOTTOM = {
-                "哎呀。我把它塞得比压弯的书架还过分。",
+                "哎呀，塞得太满了。换成书架，早就压弯了。",
                 "天啊，我简直装进了一整个参考书区。",
-                "质量乘以重力，亲爱的。图书管理员也不能例外。",
+                "质量乘以重力加速度，亲爱的。图书管理员也不能例外。",
             },
             WOODIE = {
                 "慢慢来稳稳走，诶？就像一月里的树液。",
@@ -897,7 +897,7 @@ local S = {
             WORTOX = {
                 "蹄子拖地尾巴垂，可这满包宝贝真叫美！",
                 "沉呀沉，这一包赃物真够重！好在我还能照样跳动。",
-                "坎普斯的好东西全都有，他的力气半点无。唔！",
+                "坎普斯的宝贝全到手，他的力气可没跟我走！唔！",
             },
             WORMWOOD = {
                 "包包朋友吃太多。现在慢",
@@ -912,7 +912,7 @@ local S = {
             WALTER = {
                 "手册上说要轻装上阵。我，呃，可能跳过了那一章。",
                 "嘿，沃比，要不要换一换？你背这个，我背你。呵。",
-                "一次搬走所有东西有奖章吗？应该有的。呵。",
+                "一口气把东西全背走，能拿徽章吗？应该能吧。嘿嘿。",
             },
             WANDA = {
                 "下次我要少装点。嗯，或者说上次。哪个先到算哪个。",
@@ -943,12 +943,12 @@ local S = {
             },
             WOLFGANG = {
                 "箱子不能同时做两种训练。已经很大了！",
-                "是已经长大的箱子。弹弹的东西被强大的木头弹开了。",
+                "箱子已经长大啦。木板结实得很，把弹弹的东西都弹飞了。",
                 "箱子已经很大了！就连沃尔夫冈也没法把弹弹的东西硬装上去。",
             },
             WENDY = {
                 "给我们的杂物换了口更宽的棺材。它拒绝再被拉伸。",
-                "它已经长大过了。没有什么能长两次，除了悲伤。",
+                "它已经长大了。能长两次的，只有悲伤。",
                 "它已经长大了，阿比盖尔。没有什么能再拉伸它了。",
             },
             WX78 = {
@@ -963,11 +963,11 @@ local S = {
             },
             WOODIE = {
                 "看见没，露西？加了木料，那弹簧玩意儿就装不上了。",
-                "加宽的木工活可不能像枫糖那样拉长，诶？随它去吧。",
+                "加宽的木箱又不是枫糖软糖，哪能再拉长，诶？就这么着吧。",
                 "木板还是弹簧，只能选一样。这个已经选了木板，诶？",
             },
             WAXWELL = {
-                "已经扩建过了，还是亲手干的。它容不下更多了。",
+                "已经加宽了，还是亲手做的。它可受不住再改一次。",
                 "这箱子已经变大了。它拒绝加演第二幕。",
                 "它已经被扩大过了。恐怕每个箱子只能做一笔交易。",
             },
@@ -978,7 +978,7 @@ local S = {
             },
             WEBBER = {
                 "我们八条腿一起用力也装不上去。箱子已经变大了！",
-                "就算是我们最有弹性的蛛网，也拉不动造得这么宽的箱子！",
+                "用我们最有弹性的蛛网，也没法把这么宽的箱子再拉大啦！",
                 "噢，装不上。这箱子已经变大了，跟我们一样！",
             },
             WINONA = {
@@ -992,13 +992,13 @@ local S = {
                 "它已经变宽了，不是吗？馅塞太多，酥皮会撑破的！",
             },
             WORTOX = {
-                "哼哼！木板钉子撑大了它，弹性恶作剧可挤不进啦！",
+                "哼哼！木板钉钉，箱子撑开；我的弹簧把戏挤不进来！",
                 "它吃了木板长了个头，瞧不上我这弹弹的小彩头！",
                 "长大啦，长大啦！两样可装不下。哼哼！",
             },
             WORMWOOD = {
                 "已经大大的！弹弹的东西在这扎不了根。",
-                "箱子朋友已经长宽了。树皮拉不长了。",
+                "箱子朋友长得够宽了。树皮伸不开了。",
                 "箱子朋友长大了。弹簧留给小朋友。",
             },
             WURT = {
@@ -1009,18 +1009,18 @@ local S = {
             WALTER = {
                 "手册上说每个箱子只能拉伸一次。大概吧。",
                 "哇，这箱子已经像沃比一样长大了！没法再拉伸了。",
-                "不行啊，沃比。这箱子已经长大过了，没法再拉伸了。",
+                "不行啊，沃比。箱子已经长大了，不能再拉伸了。",
             },
             WANDA = {
-                "就像发条上过头的怀表，加宽过的箱子容不下再多一根弹簧！",
+                "箱子加宽了，就像怀表的发条上过了头，哪还装得下一根弹簧！",
                 "它很久以前就变大了，还是说以后？反正拉伸不了了。",
                 "在这条时间线上我已经把它扩建过了。现在没法拉伸了！",
             },
         },
         WORTOX = {
             "小恶魔背个大包？这坨东西压着，我可没法跳！",
-            "凡人的背包沉甸甸，想跳也跳不远，真丢脸！",
-            "我的跳跃全被困在包里，谁来拿走点东西！",
+            "凡人的背包沉甸甸，想跳却跳不起来，真丢脸！",
+            "我的灵魂跳跃全锁在包里！谁来替我分点行李！",
         },
     },
     -- Traditional Chinese
@@ -1045,7 +1045,7 @@ local S = {
             },
             WILLOW = {
                 "啊，這包重死了。我能直接燒掉一半嗎？",
-                "要是這包著火了，誰都什麼也沒看見。",
+                "要是這包著了火，就當誰也沒看見。",
                 "好重。好慢。好無聊。噁心。",
             },
             WOLFGANG = {
@@ -1064,9 +1064,9 @@ local S = {
                 "警告：負載超出機體規格。移動性能下降",
             },
             WICKERBOTTOM = {
-                "哎呀。我把它塞得比壓彎的書架還過分。",
+                "哎呀，塞得太滿了。換成書架，早就壓彎了。",
                 "天啊，我簡直裝進了一整個參考書區。",
-                "質量乘以重力，親愛的。圖書管理員也不能例外。",
+                "質量乘以重力加速度，親愛的。圖書管理員也不能例外。",
             },
             WOODIE = {
                 "慢慢來穩穩走，誒？就像一月裡的樹液。",
@@ -1101,7 +1101,7 @@ local S = {
             WORTOX = {
                 "蹄子拖地尾巴垂，可這滿包寶貝真叫美！",
                 "沉呀沉，這一包贓物真夠重！好在我還能照樣跳動。",
-                "坎普斯的好東西全都有，他的力氣半點無。唔！",
+                "坎普斯的寶貝全到手，他的力氣可沒跟我走！唔！",
             },
             WORMWOOD = {
                 "包包朋友吃太多。現在慢",
@@ -1116,7 +1116,7 @@ local S = {
             WALTER = {
                 "手冊上說要輕裝上陣。我，呃，可能跳過了那一章。",
                 "嘿，沃比，要不要換一換？你背這個，我背你。呵。",
-                "一次搬走所有東西有獎章嗎？應該有的。呵。",
+                "一口氣把東西全背走，能拿徽章嗎？應該能吧。嘿嘿。",
             },
             WANDA = {
                 "下次我要少裝點。嗯，或者說上次。哪個先到算哪個。",
@@ -1147,12 +1147,12 @@ local S = {
             },
             WOLFGANG = {
                 "箱子不能同時做兩種訓練。已經很大了！",
-                "是已經長大的箱子。彈彈的東西被強大的木頭彈開了。",
+                "箱子已經長大啦。木板結實得很，把彈彈的東西都彈飛了。",
                 "箱子已經很大了！就連沃爾夫岡也沒法把彈彈的東西硬裝上去。",
             },
             WENDY = {
                 "給我們的雜物換了口更寬的棺材。它拒絕再被拉伸。",
-                "它已經長大過了。沒有什麼能長兩次，除了悲傷。",
+                "它已經長大了。能長兩次的，只有悲傷。",
                 "它已經長大了，阿比蓋爾。沒有什麼能再拉伸它了。",
             },
             WX78 = {
@@ -1167,11 +1167,11 @@ local S = {
             },
             WOODIE = {
                 "看見沒，露西？加了木料，那彈簧玩意兒就裝不上了。",
-                "加寬的木工活可不能像楓糖那樣拉長，誒？隨它去吧。",
+                "加寬的木箱又不是楓糖軟糖，哪能再拉長，欸？就這樣吧。",
                 "木板還是彈簧，只能選一樣。這個已經選了木板，誒？",
             },
             WAXWELL = {
-                "已經擴建過了，還是親手幹的。它容不下更多了。",
+                "已經加寬了，還是親手做的。它可受不住再改一次。",
                 "這箱子已經變大了。它拒絕加演第二幕。",
                 "它已經被擴大過了。恐怕每個箱子只能做一筆交易。",
             },
@@ -1182,7 +1182,7 @@ local S = {
             },
             WEBBER = {
                 "我們八條腿一起用力也裝不上去。箱子已經變大了！",
-                "就算是我們最有彈性的蛛網，也拉不動造得這麼寬的箱子！",
+                "用我們最有彈性的蛛網，也沒法把這麼寬的箱子再拉大啦！",
                 "噢，裝不上。這箱子已經變大了，跟我們一樣！",
             },
             WINONA = {
@@ -1196,13 +1196,13 @@ local S = {
                 "它已經變寬了，不是嗎？餡塞太多，酥皮會撐破的！",
             },
             WORTOX = {
-                "哼哼！木板釘子撐大了它，彈性惡作劇可擠不進啦！",
+                "哼哼！木板釘釘，箱子撐開；我的彈簧把戲擠不進來！",
                 "它吃了木板長了個頭，瞧不上我這彈彈的小彩頭！",
                 "長大啦，長大啦！兩樣可裝不下。哼哼！",
             },
             WORMWOOD = {
                 "已經大大的！彈彈的東西在這紮不了根。",
-                "箱子朋友已經長寬了。樹皮拉不長了。",
+                "箱子朋友長得夠寬了。樹皮伸不開了。",
                 "箱子朋友長大了。彈簧留給小朋友。",
             },
             WURT = {
@@ -1213,18 +1213,18 @@ local S = {
             WALTER = {
                 "手冊上說每個箱子只能拉伸一次。大概吧。",
                 "哇，這箱子已經像沃比一樣長大了！沒法再拉伸了。",
-                "不行啊，沃比。這箱子已經長大過了，沒法再拉伸了。",
+                "不行啊，沃比。箱子已經長大了，不能再拉伸了。",
             },
             WANDA = {
-                "就像發條上過頭的懷錶，加寬過的箱子容不下再多一根彈簧！",
+                "箱子加寬了，就像懷錶的發條上過了頭，哪還裝得下一根彈簧！",
                 "它很久以前就變大了，還是說以後？反正拉伸不了了。",
                 "在這條時間線上我已經把它擴建過了。現在沒法拉伸了！",
             },
         },
         WORTOX = {
             "小惡魔背個大包？這坨東西壓著，我可沒法跳！",
-            "凡人的背包沉甸甸，想跳也跳不遠，真丟臉！",
-            "我的跳躍全被困在包裡，誰來拿走點東西！",
+            "凡人的背包沉甸甸，想跳卻跳不起來，真丟臉！",
+            "我的靈魂跳躍全鎖在包裡！誰來替我分點行李！",
         },
     },
 }
