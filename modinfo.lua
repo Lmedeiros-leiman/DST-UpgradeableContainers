@@ -3,16 +3,20 @@ local function T(en, ptbr)
     return pt and ptbr or en
 end
 
-name = "Upgradeable Containers"
+name = "Frytura's Expandable Containers"
 description = T(
     "Grow chests and backpacks by filling them with materials.\n\n"
-        .. "Chests: one material in every border slot, close the lid, and the grid grows by a ring (3x3 to 5x5 and on). "
-        .. "Backpacks: fill the first page with the material and unequip to add a page.\n"
-        .. "A lone hammer inside undoes the last upgrade. Staff, hammer and fire return part of the upgrade materials.",
+        .. "Chests: material in every border slot, close the lid, and the grid grows by a ring (3x3 to 5x5 and on). "
+        .. "Backpacks: fill the first page with the material and unequip to add a page; every page weighs you down.\n"
+        .. "A lone hammer inside undoes the last upgrade. Staff, hammer and fire return part of the materials.\n\n"
+        .. "Inspired by \"Upgradeable Chest\", a great mod that gets overpowered in places. This is Frytura's take on keeping it interesting. "
+        .. "Every balance rule has an option to turn it off.",
     "Amplie baús e mochilas enchendo-os de materiais.\n\n"
-        .. "Baús: um material em cada slot da borda, feche a tampa e a grade cresce um anel (3x3 vira 5x5 e assim por diante). "
-        .. "Mochilas: encha a primeira página com o material e desequipe para ganhar uma página.\n"
-        .. "Um martelo sozinho dentro desfaz o último upgrade. Cajado, martelo e fogo devolvem parte dos materiais."
+        .. "Baús: material em cada slot da borda, feche a tampa e a grade cresce um anel (3x3 vira 5x5 e assim por diante). "
+        .. "Mochilas: encha a primeira página com o material e desequipe para ganhar uma página; cada página pesa.\n"
+        .. "Um martelo sozinho dentro desfaz o último upgrade. Cajado, martelo e fogo devolvem parte dos materiais.\n\n"
+        .. "Inspirado no \"Upgradeable Chest\", um ótimo mod que fica forte demais em alguns pontos. Esta é a visão do Frytura para mantê-lo interessante. "
+        .. "Toda regra de balanço tem uma opção para desligar."
 )
 author = "Frytura"
 version = "0.1.0"
@@ -86,6 +90,7 @@ configuration_options = {
             { description = "32", data = 32 },
             { description = "48", data = 48, hover = T("Backpack 6 pages, Spicepack 8, Piggyback 4, Krampus Sack 4 (56)", "Mochila 6 páginas, Spicepack 8, Piggyback 4, Saco do Krampus 4 (56)") },
             { description = "64", data = 64 },
+            { description = T("Max (110)", "Máximo (110)"), data = 110, hover = T("As many pages as fit in 110 slots. Unbalanced: pair it with a light or no slowdown at your own risk.", "Quantas páginas couberem em 110 slots. Desbalanceado: combine com lentidão leve ou desligada por sua conta.") },
         },
         default = 48,
     },
@@ -135,6 +140,7 @@ configuration_options = {
     percents("refund_staff", T("Staff refund", "Reembolso do cajado"), T("Share of the first upgrade's materials the Deconstruction Staff returns. Each earlier ring or page cuts that by 15% more, down to 40% of it; a column or row counts a quarter.", "Parte dos materiais do primeiro upgrade que o Cajado de Desconstrução devolve. Cada anel ou página anterior corta mais 15% disso, até 40% dele; coluna ou linha conta um quarto."), { 0, 25, 50, 60, 80, 100 }, 80),
     percents("refund_hammer", T("Hammer refund", "Reembolso do martelo"), T("Same, for hammering or blowing up the container.", "O mesmo, para martelar ou explodir o container."), { 0, 25, 50, 75, 100 }, 50),
     percents("refund_fire", T("Fire refund", "Reembolso do fogo"), T("Same, when the container burns.", "O mesmo, quando o container queima."), { 0, 10, 20, 30, 50 }, 20),
+    toggle("refund_decay", T("Later upgrades return less", "Upgrades seguintes devolvem menos"), T("On: each earlier ring or page cuts the refund by 15% more, down to 40%. Off: every upgrade returns the full rate.", "Ligado: cada anel ou página anterior corta o reembolso em mais 15%, até 40%. Desligado: todo upgrade devolve a taxa cheia.")),
     {
         name = "raw",
         label = T("Raw return", "Devolver ingredientes crus"),

@@ -1,4 +1,4 @@
-# Upgradeable Containers: spec
+# Frytura's Expandable Containers: spec
 
 A Don't Starve Together mod that lets players grow chests and backpacks by feeding them materials. The rules follow how the Workshop mod "Upgradeable Chest" (2484725102) plays. This mod is written from scratch: its behavior comes from that mod's Workshop page and from playing it, its code only from the DST game scripts. Taking a container apart returns part of the materials, depending on how it was taken apart.
 
@@ -54,7 +54,7 @@ While a container can still grow, each empty slot the next upgrade needs shows a
 | Krampus Sack (`krampus_sack`) | 14 | rope |
 
 - Fill all N slots of page 1 with at least one of the material each, then unequip the backpack. One item leaves each slot and the backpack gains a page.
-- Pages stop at a slot cap common to every backpack (option "Backpack slot cap": 32, 48 default, 64): `floor(cap / N)` pages. The Krampus Sack rounds up instead, so its last page may pass the cap: at 48 that's Backpack and Insulated Pack 6 pages, Spicepack 8, Piggyback 4, Krampus Sack 4 (56 slots).
+- Pages stop at a slot cap common to every backpack (option "Backpack slot cap": 32, 48 default, 64, or max: as many as fit in 110 slots): `floor(cap / N)` pages, never past 110 slots. The Krampus Sack rounds up instead (within 110), so its last page may pass the cap: at 48 that's Backpack and Insulated Pack 6 pages, Spicepack 8, Piggyback 4, Krampus Sack 4 (56 slots).
 - A page is N more real container slots: a backpack with p pages has `N * p` slots. Items on hidden pages behave exactly like items in a vanilla backpack (they spoil, count for crafting, and get picked up into the first empty slot).
 - The backpack's panel shows one page at a time. Two buttons (previous, next) and a "2/5" label sit above the panel. Switching pages is a client-only view change: the server is not asked, nothing moves.
 - With the integrated backpack (the inventory bar option, always on with a controller), the bar shows one page too, with the same buttons next to it.
@@ -102,7 +102,7 @@ Each upgrade returns
 
     rate = base * max(0.40, 1 - 0.15 * depth)
 
-of what it cost, where `depth` counts the upgrades before it: 1 per ring or page, 0.25 per column or row (a ring is four lines). So rings and pages return 100%, 85%, 70%, 55%, then 40% of `base`. `base` depends on how the container came apart:
+of what it cost, where `depth` counts the upgrades before it: 1 per ring or page, 0.25 per column or row (a ring is four lines). So rings and pages return 100%, 85%, 70%, 55%, then 40% of `base`. With "Later upgrades return less" off, every upgrade returns `base`. `base` depends on how the container came apart:
 
 | How | Option | Default base | Base container (vanilla) |
 |---|---|---|---|
@@ -176,7 +176,7 @@ The mod depends on no other mod and listens to no other mod's events. It only an
 | Upgrade Chest / Scaled Chest / Ice Box / Salt Box / Tin Fishbin / backpacks | on, off (one option each) | on |
 | Max chest size | 5x5, 7x7, 9x9 | 9x9 |
 | Upgrade mode | ring, row/column, both | ring |
-| Backpack slot cap | 32, 48, 64 | 48 |
+| Backpack slot cap | 32, 48, 64, max (110) | 48 |
 | Backpack slowdown | off, light, normal, heavy | normal |
 | Weight while riding or mighty | none, half, all | half |
 | Wimpy Wolfgang carries more | on, off | on |
@@ -191,6 +191,7 @@ The mod depends on no other mod and listens to no other mod's events. It only an
 | Staff refund | 0, 25, 50, 60, 80, 100% | 80% |
 | Hammer refund | 0, 25, 50, 75, 100% | 50% |
 | Fire refund | 0, 10, 20, 30, 50% | 20% |
+| Later upgrades return less (refund decay) | on, off | on |
 | Raw return | off, normal, high | normal |
 | Smoldering refund | 0, 10, 30, 50% | 30% |
 | Krampus Sack staff | on, off | on |

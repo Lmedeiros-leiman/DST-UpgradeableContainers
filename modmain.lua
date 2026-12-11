@@ -34,6 +34,7 @@ local cfg = {
         fire = GetModConfigData("refund_fire"),
     },
     raw = RAW[GetModConfigData("raw")] or RAW.normal,
+    refund_decay = GetModConfigData("refund_decay"),
     smolder = GetModConfigData("smolder"),
     krampus_staff = GetModConfigData("krampus_staff"),
     krampus_factor = GetModConfigData("krampus_factor"),

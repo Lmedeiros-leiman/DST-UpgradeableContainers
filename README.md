@@ -1,8 +1,24 @@
-# Upgradeable Containers
+# Frytura's Expandable Containers
 
 A Don't Starve Together mod that grows chests and backpacks when you fill them with materials. Taking an upgraded container apart gives back part of what the upgrades cost: more with the Deconstruction Staff, less with a hammer, little from fire.
 
-The rules follow how the Workshop mod "Upgradeable Chest" plays. This mod doesn't share its code: it was written from scratch, from that mod's Workshop page and the DST game scripts. Every number and rule is in [SPEC.md](SPEC.md).
+It started from the Workshop mod "Upgradeable Chest" (2484725102), a great mod that gets overpowered in places:
+
+- extra backpack pages cost a little rope and slow you down not at all;
+- Salt Box rings cost less than building more Salt Boxes;
+- a single dragon scale grows a Scaled Chest to 90 fireproof slots;
+- upgraded chests still take the Elastispacer, so 81 slots get infinite stacks.
+
+This is Frytura's take on keeping it interesting:
+
+- every backpack page weighs you down, the first ones the most, and pages stop at a slot cap;
+- the Salt Box takes 2 salt per slot and the Scaled Chest a scale per ring;
+- a chest takes rings or the Elastispacer, not both;
+- later upgrades return less when taken apart.
+
+Every one of those rules is a server option and can be turned off: no slowdown, a cap of 110 slots, refunds without decay, the Elastispacer on top of rings, the original costs.
+
+This mod doesn't share the original's code: it was written from scratch, from that mod's Workshop page and the DST game scripts. Every number and rule is in [SPEC.md](SPEC.md).
 
 ## How to play
 

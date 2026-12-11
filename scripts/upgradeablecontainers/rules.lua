@@ -41,17 +41,19 @@ M.RAW = {
     transistor = { goldnugget = 2, cutstone = 1 },
 }
 
--- Backpack slot caps the options offer.
-M.PACK_CAPS = { 32, 48, 64 }
-
--- Pages a backpack can reach under a slot cap, counting the first.
-function M.max_pages(def, cap)
-    return def.round_up and math.ceil(cap / def.n) or math.floor(cap / def.n)
-end
-
 -- Largest slot count anything can reach: the Tin Fishbin at 11 by 10. Clients
 -- and servers must agree on it, so it never depends on options.
 M.MAX_SLOTS = 110
+
+-- Backpack slot caps the options offer; the last one is "as many as fit".
+M.PACK_CAPS = { 32, 48, 64, M.MAX_SLOTS }
+
+-- Pages a backpack can reach under a slot cap, counting the first. Never past
+-- MAX_SLOTS, even when the Krampus Sack rounds up.
+function M.max_pages(def, cap)
+    local pages = def.round_up and math.ceil(cap / def.n) or math.floor(cap / def.n)
+    return math.min(pages, math.floor(M.MAX_SLOTS / def.n))
+end
 
 function M.slot(cols, r, c)
     return (r - 1) * cols + c
@@ -240,11 +242,11 @@ end
 
 -- Refund for steps first..#steps: { [prefab] = count }.
 -- base: refund rate of the first upgrade (0..1); raw: share of each lost unit's
--- recipe that comes back (0..1).
-function M.refund(def, steps, first, base, raw, rng)
+-- recipe that comes back (0..1); flat: every upgrade returns base (no decay).
+function M.refund(def, steps, first, base, raw, rng, flat)
     local expected, total = {}, {}
     for _, sc in ipairs(step_costs(def, steps, first)) do
-        local rate = base * M.decay(sc.depth)
+        local rate = flat and base or base * M.decay(sc.depth)
         for prefab, n in pairs(sc.cost) do
             expected[prefab] = (expected[prefab] or 0) + n * rate
             total[prefab] = (total[prefab] or 0) + n

@@ -183,7 +183,7 @@ function UpgradeableContainer:TryDowngrade()
         return false
     end
 
-    local refund = rules.refund(self.def, self.steps, #self.steps, Cfg().refund.hammer, Cfg().raw.hammer, math.random)
+    local refund = rules.refund(self.def, self.steps, #self.steps, Cfg().refund.hammer, Cfg().raw.hammer, math.random, not Cfg().refund_decay)
     local undone = table.remove(self.steps)
     self:ApplySize()
     only.components.finiteuses:Use(HAMMER_USES)
@@ -249,7 +249,7 @@ function UpgradeableContainer:RefundAll(way, pos)
     if way == "staff" and self.inst.prefab == "krampus_sack" then
         base = base * Cfg().krampus_factor
     end
-    local refund = rules.refund(self.def, self.steps, 1, base, Cfg().raw[way], math.random)
+    local refund = rules.refund(self.def, self.steps, 1, base, Cfg().raw[way], math.random, not Cfg().refund_decay)
     local lost = self.steps
     self.steps = {}
     SetNet(self.inst, 0, 0)

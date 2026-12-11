@@ -169,6 +169,9 @@ test("pages under the slot cap: the Krampus Sack rounds up", function()
     eq(R.max_pages(D.piggyback, 48), 4, "piggyback")
     eq(R.max_pages(D.krampus_sack, 48), 4, "krampus (56 slots)")
     eq(R.max_pages(D.krampus_sack, 32), 3, "krampus at 32 (42 slots)")
+    eq(R.max_pages(D.backpack, 110), 13, "max: backpack 104 slots")
+    eq(R.max_pages(D.spicepack, 110), 18, "max: spicepack 108 slots")
+    eq(R.max_pages(D.krampus_sack, 110), 7, "max: krampus can't round past 110")
 end)
 
 -- Refunds --------------------------------------------------------------------------
@@ -181,6 +184,11 @@ test("decay: 15 points per ring or page before, a quarter for lines, floor 0.40"
     near(R.decay(9), 0.40)
     -- A ring after four columns (7x3, 16 border slots) has depth 1: 16 * 0.85 = 13.6.
     same(R.refund(D.treasurechest, { "col", "col", "col", "col", "ring" }, 5, 1, 0, const(0.99)), { boards = 13 })
+end)
+
+test("refund decay off: every upgrade returns the base rate", function()
+    -- 48 boards at 50%: 24, no rounding left.
+    same(R.refund(D.treasurechest, { "ring", "ring", "ring" }, 1, 0.5, 0, const(0.5), true), { boards = 24 })
 end)
 
 test("random rounding", function()
