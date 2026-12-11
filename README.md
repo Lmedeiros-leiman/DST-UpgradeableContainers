@@ -95,6 +95,7 @@ When a hammer or an explosion removes the container, the refund comes after the 
 | Check the client by hand | [CHECKLIST.md](CHECKLIST.md) |
 | Build an upload | `tools/pack.sh`, upload `build/upgradeable-containers/`, then `tools/pack.sh --record test` (or `live`) |
 | Check uploads against Steam | `tools/status.sh` |
+| Rebuild the mod icon | `tools/icon.py "<DST install>/data/databundles/images.zip"` (needs Pillow and ImageMagick) |
 
 ## License
 
