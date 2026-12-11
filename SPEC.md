@@ -37,7 +37,7 @@ A chest at 9x9 has cost 3 + 8 + 16 + 24 = 51 boards in all. A Salt Box at 9x9 co
 
 ### Elastispacer
 
-The vanilla chest upgrade kit (Elastispacer, `chestupgrade_stacksize`: infinite stacks) and rings exclude each other (option "Elastispacer or rings", default on). A chest with rings loses the kit's upgrade tag (`chest_upgradeable`, through the `upgradeable` component's `canupgradefn`, so the client doesn't offer the action and the server's `CanUpgrade` refuses it); a kitted chest takes no rings. Undoing every ring brings the kit back. Chests that already had both keep them.
+The vanilla chest upgrade kit (Elastispacer, `chestupgrade_stacksize`: infinite stacks) and rings exclude each other (option "Elastispacer or rings", default on). Using the kit on a chest with rings does nothing: the mod wraps `ACTIONS.UPGRADE.fn` so that, when the vanilla checks would pass, it consumes nothing, leaves the chest as it is, returns success (no generic "can't do that"), and the player says one of their KIT lines (see below). The chest keeps the kit's tag, so the action stays on offer and the refusal can be heard. A kitted chest takes no rings. Undoing every ring lets the kit work again. Chests that already had both keep them.
 
 ### Material hints
 
@@ -88,7 +88,7 @@ Two vanilla rules skip equipment speed entirely: riding (any mount, Walter on Wo
 
 Wortox can wear any backpack, but while he wears one with extra pages, other than the Krampus Sack, he can't soul hop, on the ground or through the map (option "Wortox: no hops in a heavy pack", default on). The mod wraps his `CanSoulhop`, which both sides use to offer the hop and map hop actions, and his server-side `TryToPortalHop`. Putting such a pack on makes him say a line about it, whatever "Heavy backpack lines" says.
 
-Anyone who puts on an upgraded backpack that leaves them at least 20% slower than walking free (option "Heavy backpack lines": off, 10%, 20%, 30%) says a line about the weight, once, half a second later if the pack is still on; not when a player loads in already wearing it. The Piggyback's own 10% counts. Each character has 3 lines of their own (picked in a judged tournament from 5 written against their speech file), GENERIC covers characters from other mods, and mimes (Wes) get empty lines so the game plays his mime. Lines are spoken by index through the talker's chatter net vars (added to every player), so each client reads them in its own language; every language has the same keys and counts, and lines not translated yet fall back to English.
+Anyone who puts on an upgraded backpack that leaves them at least 20% slower than walking free (option "Heavy backpack lines": off, 10%, 20%, 30%) says a line about the weight, once, half a second later if the pack is still on; not when a player loads in already wearing it. The Piggyback's own 10% counts. Each character has 3 lines of their own (picked in a judged tournament from 5 written against their speech file), GENERIC covers characters from other mods, and mimes (Wes) get empty lines so the game plays his mime. The KIT lines (the Elastispacer refused, above) follow the same keys, picked by a blind council of three models that wrote 4 candidates each and ranked all 12. Lines are spoken by index through the talker's chatter net vars (added to every player), so each client reads them in its own language; every language has the same keys and counts, and lines not translated yet fall back to English.
 
 ## Taking upgrades back
 

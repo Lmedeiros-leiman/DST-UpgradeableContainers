@@ -348,11 +348,16 @@ end)
 test("every language has the same keys and number of spoken lines", function()
     local S = require("upgradeablecontainers/strings")
     for lang, t in pairs(S) do
-        for key, list in pairs(S.en.HEAVY) do
-            eq(t.HEAVY[key] ~= nil and #t.HEAVY[key], #list, lang .. " HEAVY." .. key)
+        for _, lists in ipairs({ "HEAVY", "KIT" }) do
+            for key, list in pairs(S.en[lists]) do
+                eq(t[lists][key] ~= nil and #t[lists][key], #list, lang .. " " .. lists .. "." .. key)
+            end
+            for key in pairs(t[lists]) do
+                eq(S.en[lists][key] ~= nil, true, lang .. " " .. lists .. "." .. key .. " exists in en")
+            end
         end
-        for key in pairs(t.HEAVY) do
-            eq(S.en.HEAVY[key] ~= nil, true, lang .. " HEAVY." .. key .. " exists in en")
+        for key in pairs(S.en.HEAVY) do
+            eq(S.en.KIT[key] ~= nil, true, "KIT has HEAVY's key " .. key)
         end
         eq(#t.WORTOX, #S.en.WORTOX, lang .. " WORTOX")
     end

@@ -185,20 +185,33 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
         eq(c.numslots, 30, "5 by 6")
     end)
 
-    check("Elastispacer and rings exclude each other", function()
+    check("Elastispacer and rings exclude each other; trying says why", function()
+        local wilson = spawn("wilson")
+        local function try(chest)
+            local kit = SpawnPrefab("chestupgrade_stacksize")
+            wilson.components.inventory:GiveItem(kit)
+            local ok = ACTIONS.UPGRADE.fn(BufferedAction(wilson, chest, ACTIONS.UPGRADE, kit))
+            return ok, kit:IsValid()
+        end
         local ringed = spawn("treasurechest")
         with_steps(ringed, { "ring" })
-        eq(ringed:HasTag("chest_upgradeable"), false, "a ringed chest takes no Elastispacer")
-        with_steps(ringed, {})
-        eq(ringed:HasTag("chest_upgradeable"), true, "back to base: it does again")
-        local kitted = spawn("treasurechest")
-        local c = kitted.components.container
-        kitted.components.upgradeable:Upgrade(SpawnPrefab("chestupgrade_stacksize"))
+        eq(ringed:HasTag("chest_upgradeable"), true, "the action is still offered")
+        local ok, kept = try(ringed)
+        eq(ok, true, "handled")
+        eq(kept, true, "kit not used")
+        eq(ringed.components.container.infinitestacksize, nil, "no infinite stacks")
+        eq(wilson.components.talker.chatter.strtbl:value(), "UPGRADEABLECONTAINERS.KIT.WILSON", "Wilson says why")
+        local plain = spawn("treasurechest")
+        local _, used = try(plain)
+        eq(used, false, "a plain chest takes the kit")
+        eq(plain.components.container.infinitestacksize, true, "infinite stacks")
+        local c = plain.components.container
         for slot = 1, 9 do
             if slot ~= 5 then put(c, slot, "boards") end
         end
-        close(kitted)
+        close(plain)
         eq(c.numslots, 9, "a kitted chest takes no rings")
+        wilson:Remove()
     end)
 
     check("Insulated Pack: only page 1 keeps food cold", function()

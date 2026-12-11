@@ -69,8 +69,6 @@ function UpgradeableContainer:ApplySize(remap)
     if self.def.kind == "pack" then
         self.inst:AddOrRemoveTag("uc_paged", #self.steps > 0)
         self:ApplySpeed()
-    else
-        self:SyncKitRule()
     end
     if container == nil then
         return
@@ -117,28 +115,6 @@ function UpgradeableContainer:ApplySpeed()
     local speed = rules.pack_speed(self.def, base, #self.steps, Cfg().slow_scale)
     equippable.walkspeedmult = speed ~= 1 and speed or self.basespeed
     self.inst:PushEvent("upgradeablecontainer_weightchanged")
-end
-
--- The chest upgrade kit (Elastispacer) and rings exclude each other (option):
--- an upgraded chest can't take the kit (its upgrade tag goes away), a kitted
--- chest takes no rings. upgradetype itself must stay: vanilla's upgradeable
--- builds the tag name from it when it loads.
-local function KitAllowed(inst)
-    local uc = inst.components.upgradeablecontainer
-    return uc == nil or #uc.steps == 0
-end
-
-function UpgradeableContainer:SyncKitRule()
-    local upgradeable = self.inst.components.upgradeable
-    if upgradeable == nil or not Cfg().kit_exclusive then
-        return
-    end
-    if upgradeable.canupgradefn == nil then
-        upgradeable:SetCanUpgradeFn(KitAllowed)
-    end
-    if upgradeable.upgradetype ~= nil then
-        self.inst:AddOrRemoveTag(upgradeable.upgradetype .. "_upgradeable", upgradeable:CanUpgrade())
-    end
 end
 
 function UpgradeableContainer:MaxPages()

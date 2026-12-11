@@ -11,7 +11,7 @@
 - [ ] Walk away from an upgraded chest (out of sight), come back, open it: right size.
 - [ ] Ice Box: you can place gears, blue gems and cut stone into it.
 - [ ] Empty chest: border slots show faded boards (Ice Box: gears, blue gem, cut stone; Scaled Chest: a scale in the center). Items put on them cover the picture; at 9x9 no picture shows.
-- [ ] Chest with a ring: the Elastispacer offers no action on it. Plain chest with the Elastispacer: no faded materials, and boards in the border don't grow it.
+- [ ] Chest with a ring, Elastispacer on it: nothing is used, your character says a line about the chest being grown already. Plain chest with the Elastispacer: no faded materials, and boards in the border don't grow it.
 
 ## Backpacks
 

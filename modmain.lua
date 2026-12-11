@@ -134,9 +134,9 @@ AddClassPostConstruct("widgets/inventorybar", pages.HookInventoryBar)
 
 -- Lines live in STRINGS in each client's language, the same keys and count
 -- per language; players speak them by index (talker chatter), so every client
--- reads them in its own language. HEAVY has one list per character (key: the
--- prefab in capitals) and GENERIC for characters from other mods.
-G.STRINGS.UPGRADEABLECONTAINERS = { HEAVY = Strings.HEAVY, WORTOX = Strings.WORTOX }
+-- reads them in its own language. HEAVY and KIT have one list per character
+-- (key: the prefab in capitals) and GENERIC for characters from other mods.
+G.STRINGS.UPGRADEABLECONTAINERS = { HEAVY = Strings.HEAVY, KIT = Strings.KIT, WORTOX = Strings.WORTOX }
 
 local function Chatter(player, path, list)
     local talker = player.components.talker
@@ -146,12 +146,31 @@ local function Chatter(player, path, list)
 end
 
 -- Mimes (Wes) get WES: empty lines, so the game plays his mime instead of text.
-local function HeavyKey(player)
+local function LineKey(player, lists)
     if player:HasTag("mime") then
         return "WES"
     end
     local key = string.upper(player.prefab or "")
-    return Strings.HEAVY[key] ~= nil and key or "GENERIC"
+    return lists[key] ~= nil and key or "GENERIC"
+end
+
+-- Elastispacer and rings exclude each other: on a chest that grew by rings
+-- the kit does nothing and the player says why. The chest keeps the kit's
+-- upgrade tag, so the action is still offered and the line can be heard.
+if cfg.kit_exclusive then
+    local Upgrade = G.ACTIONS.UPGRADE.fn
+    G.ACTIONS.UPGRADE.fn = function(act)
+        local target, kit, doer = act.target, act.invobject, act.doer
+        local uc = target ~= nil and target.components.upgradeablecontainer or nil
+        if uc ~= nil and #uc.steps > 0 and doer ~= nil and kit ~= nil
+            and kit.components.upgrader ~= nil and target.components.upgradeable ~= nil
+            and kit.components.upgrader:CanUpgrade(target, doer) then
+            local key = LineKey(doer, Strings.KIT)
+            Chatter(doer, "KIT." .. key, Strings.KIT[key])
+            return true -- handled: nothing consumed, no generic "can't do that"
+        end
+        return Upgrade(act)
+    end
 end
 
 -- A backpack with extra pages, except the Krampus Sack, weighs a Wortox down.
@@ -212,7 +231,7 @@ local function OnPackEquipped(inst, data)
         local equippable = inst.components.equippable
         if #inst.components.upgradeablecontainer.steps > 0
             and rules.feels_heavy(1, equippable.walkspeedmult or 1, cfg.heavy_lines) then
-            local key = HeavyKey(owner)
+            local key = LineKey(owner, Strings.HEAVY)
             path, list = "HEAVY." .. key, Strings.HEAVY[key]
         end
     end
