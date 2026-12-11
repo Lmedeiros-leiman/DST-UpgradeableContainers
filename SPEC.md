@@ -70,9 +70,9 @@ rounded to 0.01 (the only precision the game sends to clients), never below 0.15
 
 Equipment multipliers multiply each other (a cane at 1.25 with a 0.58 backpack walks at 0.73). Characters and buffs that soften slow equipment (the `vigorbuff` tag, WX-78's modules) soften this too, on purpose.
 
-Wortox can wear any backpack, but while he wears one with extra pages, other than the Krampus Sack, he can't soul hop, on the ground or through the map (option "Wortox: no hops in a heavy pack", default on). The mod wraps his `CanSoulhop`, which both sides use to offer the hop and map hop actions, and his server-side `TryToPortalHop`. Putting such a pack on makes him say a line about it.
+Wortox can wear any backpack, but while he wears one with extra pages, other than the Krampus Sack, he can't soul hop, on the ground or through the map (option "Wortox: no hops in a heavy pack", default on). The mod wraps his `CanSoulhop`, which both sides use to offer the hop and map hop actions, and his server-side `TryToPortalHop`. Putting such a pack on makes him say a line about it, whatever "Heavy backpack lines" says.
 
-Anyone who puts on an upgraded backpack that leaves them at least 20% slower than walking free (option "Heavy backpack lines": off, 10%, 20%, 30%) says a line about the weight, once, half a second later if the pack is still on. The Piggyback's own 10% counts. Lines are spoken by index through the talker's chatter net vars (added to every player), so each client reads them in its own language; English and Portuguese have the same number of lines.
+Anyone who puts on an upgraded backpack that leaves them at least 20% slower than walking free (option "Heavy backpack lines": off, 10%, 20%, 30%) says a line about the weight, once, half a second later if the pack is still on; not when a player loads in already wearing it. The Piggyback's own 10% counts. Lines are spoken by index through the talker's chatter net vars (added to every player), so each client reads them in its own language; English and Portuguese have the same number of lines.
 
 ## Taking upgrades back
 

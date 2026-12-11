@@ -113,7 +113,7 @@ configuration_options = {
         },
         default = 0.02,
     },
-    toggle("wortox_no_hop", T("Wortox: no hops in a heavy pack", "Wortox: sem saltos com mochila pesada"), T("Wortox can wear an upgraded backpack, but can't soul hop (or map hop) in one. The Krampus Sack is his own and doesn't count.", "O Wortox pode vestir mochila ampliada, mas não dá salto de alma (nem pelo mapa) com ela. O Saco do Krampus é dele e não conta.")),
+    toggle("wortox_no_hop", T("Wortox: no hops in a heavy pack", "Wortox: sem saltos com mochila pesada"), T("Wortox can wear an upgraded backpack, but can't soul hop (or map hop) in one, and says so when he puts it on. The Krampus Sack is his own and doesn't count.", "O Wortox pode vestir mochila ampliada, mas não dá salto de alma (nem pelo mapa) com ela, e avisa ao vestir. O Saco do Krampus é dele e não conta.")),
     {
         name = "heavy_lines",
         label = T("Heavy backpack lines", "Falas de mochila pesada"),

@@ -180,11 +180,7 @@ if cfg.wortox_no_hop then
         local TryToPortalHop = inst.TryToPortalHop
         if TryToPortalHop ~= nil then
             inst.TryToPortalHop = function(inst, ...)
-                if WearsHeavyPack(inst) then
-                    Chatter(inst, "WORTOX")
-                    return false
-                end
-                return TryToPortalHop(inst, ...)
+                return not WearsHeavyPack(inst) and TryToPortalHop(inst, ...)
             end
         end
     end)
@@ -193,7 +189,8 @@ end
 -- Said once, half a second after putting the pack on, if it's still on.
 local function OnPackEquipped(inst, data)
     local owner = data ~= nil and data.owner or nil
-    if owner == nil or not owner:HasTag("player") then
+    -- Not when a player loads in (login, shard migration) already wearing it.
+    if owner == nil or not owner:HasTag("player") or owner.components.inventory == nil or owner.components.inventory.isloading then
         return
     end
     local list
