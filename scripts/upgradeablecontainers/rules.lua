@@ -278,15 +278,23 @@ function M.page_turn(i, n, dx, page, pages)
     end
 end
 
+-- Slowest a backpack can make anyone: carrying a statue (TUNING.HEAVY_SPEED_MULT).
+M.MIN_SPEED = 0.15
+
 -- Walk speed of a backpack with `upgrades` extra pages. base: its vanilla
 -- multiplier (piggyback 0.9). The first upgrade costs `first`, each later one
--- `step`. Rounded to 0.01, the only precision the game replicates; never below 0.1.
+-- `step`. Rounded to 0.01, the only precision the game replicates; never below MIN_SPEED.
 function M.pack_speed(base, upgrades, first, step)
     if upgrades <= 0 or (first <= 0 and step <= 0) then
         return base
     end
     local v = base - first - step * (upgrades - 1)
-    return math.max(0.1, math.floor(v * 100 + 0.5) / 100)
+    return math.max(M.MIN_SPEED, math.floor(v * 100 + 0.5) / 100)
+end
+
+-- Pages slow the wearer by at least `threshold` (0 = off): time to complain.
+function M.feels_heavy(base, speed, threshold)
+    return threshold > 0 and base - speed >= threshold - 1e-9
 end
 
 return M

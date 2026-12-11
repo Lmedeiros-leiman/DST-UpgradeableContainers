@@ -47,7 +47,8 @@ local cfg = {
         pack = SLOW[GetModConfigData("pack_slow")] or SLOW.normal,
         piggyback = { first = piggyback_step, step = piggyback_step },
     },
-    wortox_krampus_only = GetModConfigData("wortox_krampus_only"),
+    wortox_no_hop = GetModConfigData("wortox_no_hop"),
+    heavy_lines = GetModConfigData("heavy_lines"),
 }
 G.TUNING.UPGRADEABLECONTAINERS = cfg
 
@@ -126,43 +127,93 @@ AddClassPostConstruct("widgets/containerwidget", pages.HookContainerWidget)
 AddClassPostConstruct("widgets/inventorybar", pages.HookInventoryBar)
 
 --------------------------------------------------------------------------
--- Wortox wears no upgraded backpack except the Krampus Sack
+-- Heavy backpacks: Wortox can't hop, everyone complains
 --------------------------------------------------------------------------
 
--- Wraps IsRestricted of an equippable or its replica: both sides ask it
--- (server to equip, client to offer the action). uc_paged replicates.
--- On load the server asks through IsRestricted_FromLoad: a Wortox who logged
--- out wearing one keeps it on until he takes it off, instead of the game
--- leaving it on the ground.
-local function KeepFromWortox(equippable, item)
-    local IsRestricted = equippable.IsRestricted
-    function equippable:IsRestricted(target)
-        return (not self._uc_loading and target ~= nil and target.prefab == "wortox" and item:HasTag("uc_paged"))
-            or IsRestricted(self, target)
+-- Lines live in STRINGS in each client's language, the same count per
+-- language; players speak them by index (talker chatter), so every client
+-- reads them in its own language.
+G.STRINGS.UPGRADEABLECONTAINERS = { HEAVY = Strings.HEAVY, WORTOX = Strings.WORTOX }
+
+local function Chatter(player, list)
+    local talker = player.components.talker
+    if talker ~= nil and talker.chatter ~= nil then
+        talker:Chatter("UPGRADEABLECONTAINERS." .. list, math.random(#Strings[list]))
     end
-    local IsRestricted_FromLoad = equippable.IsRestricted_FromLoad
-    if IsRestricted_FromLoad ~= nil then
-        function equippable:IsRestricted_FromLoad(target)
-            self._uc_loading = true
-            local restricted = IsRestricted_FromLoad(self, target)
-            self._uc_loading = nil
-            return restricted
+end
+
+-- A backpack with extra pages, except the Krampus Sack, weighs a Wortox down.
+local function WeighsWortoxDown(item)
+    return item ~= nil and item:HasTag("uc_paged") and item.prefab ~= "krampus_sack"
+end
+
+local function WearsHeavyPack(inst)
+    local inventory = inst.replica.inventory
+    if inventory == nil then
+        return false
+    end
+    for _, slot in pairs(G.EQUIPSLOTS) do
+        if WeighsWortoxDown(inventory:GetEquippedItem(slot)) then
+            return true
         end
     end
+    return false
 end
 
-local function WortoxBlockable(prefab)
-    local def = prefab ~= nil and rules.DEFS[prefab] or nil
-    return cfg.wortox_krampus_only and def ~= nil and def.kind == "pack" and prefab ~= "krampus_sack"
-end
-
--- Clients: the replica is built after the prefab name is set. On the server
--- it is built inside the prefab function (no name yet) and wrapped below.
-AddClassPostConstruct("components/equippable_replica", function(self)
-    if not G.TheWorld.ismastersim and WortoxBlockable(self.inst.prefab) then
-        KeepFromWortox(self, self.inst)
+-- Chatter needs its net vars on every player, on server and clients alike.
+AddPlayerPostInit(function(inst)
+    if inst.components.talker ~= nil then
+        inst.components.talker:MakeChatter()
     end
 end)
+
+if cfg.wortox_no_hop then
+    AddPrefabPostInit("wortox", function(inst)
+        -- CanSoulhop decides on both sides whether the hop (and map hop)
+        -- action shows up; TryToPortalHop is the server's last word.
+        local CanSoulhop = inst.CanSoulhop
+        if CanSoulhop ~= nil then
+            inst.CanSoulhop = function(inst, ...)
+                return not WearsHeavyPack(inst) and CanSoulhop(inst, ...)
+            end
+        end
+        local TryToPortalHop = inst.TryToPortalHop
+        if TryToPortalHop ~= nil then
+            inst.TryToPortalHop = function(inst, ...)
+                if WearsHeavyPack(inst) then
+                    Chatter(inst, "WORTOX")
+                    return false
+                end
+                return TryToPortalHop(inst, ...)
+            end
+        end
+    end)
+end
+
+-- Said once, half a second after putting the pack on, if it's still on.
+local function OnPackEquipped(inst, data)
+    local owner = data ~= nil and data.owner or nil
+    if owner == nil or not owner:HasTag("player") then
+        return
+    end
+    local list
+    if cfg.wortox_no_hop and owner.prefab == "wortox" and WeighsWortoxDown(inst) then
+        list = "WORTOX"
+    else
+        local equippable = inst.components.equippable
+        if #inst.components.upgradeablecontainer.steps > 0
+            and rules.feels_heavy(1, equippable.walkspeedmult or 1, cfg.heavy_lines) then
+            list = "HEAVY"
+        end
+    end
+    if list ~= nil then
+        owner:DoTaskInTime(0.5, function()
+            if inst.components.equippable:IsEquipped() and inst.components.inventoryitem.owner == owner then
+                Chatter(owner, list)
+            end
+        end)
+    end
+end
 
 --------------------------------------------------------------------------
 -- Server
@@ -220,9 +271,8 @@ for prefab, def in pairs(rules.DEFS) do
             return
         end
         inst:AddComponent("upgradeablecontainer")
-        if WortoxBlockable(prefab) then
-            KeepFromWortox(inst.components.equippable, inst)
-            KeepFromWortox(inst.replica.equippable, inst)
+        if def.kind == "pack" then
+            inst:ListenForEvent("equipped", OnPackEquipped)
         end
 
         local PreLoad = inst.OnPreLoad

@@ -57,7 +57,7 @@ Nothing comes free: every extra page slows whoever wears the backpack. With `k` 
 
     speed = base - first - step * (k - 1)        (k >= 1; base at k = 0)
 
-rounded to 0.01 (the only precision the game sends to clients), never below 0.1. `base` is the backpack's vanilla multiplier: 1, or 0.9 for the Piggyback.
+rounded to 0.01 (the only precision the game sends to clients), never below 0.15, the speed of carrying a statue (`TUNING.HEAVY_SPEED_MULT`). `base` is the backpack's vanilla multiplier: 1, or 0.9 for the Piggyback.
 
 | Pages | Backpack, Insulated Pack, Spicepack, Krampus Sack (normal: 10% + 4%) | Piggyback (2% per page) |
 |---|---|---|
@@ -70,7 +70,9 @@ rounded to 0.01 (the only precision the game sends to clients), never below 0.1.
 
 Equipment multipliers multiply each other (a cane at 1.25 with a 0.58 backpack walks at 0.73). Characters and buffs that soften slow equipment (the `vigorbuff` tag, WX-78's modules) soften this too, on purpose.
 
-Wortox can't wear a backpack with extra pages, except the Krampus Sack (option "Wortox: Krampus Sack only", default on). The check wraps `IsRestricted` on the equippable and its replica, so the client doesn't offer the action and the server refuses it. A Wortox who logged out wearing one (from before the option was on) keeps it on after loading, until he takes it off.
+Wortox can wear any backpack, but while he wears one with extra pages, other than the Krampus Sack, he can't soul hop, on the ground or through the map (option "Wortox: no hops in a heavy pack", default on). The mod wraps his `CanSoulhop`, which both sides use to offer the hop and map hop actions, and his server-side `TryToPortalHop`. Putting such a pack on makes him say a line about it.
+
+Anyone who puts on an upgraded backpack that leaves them at least 20% slower than walking free (option "Heavy backpack lines": off, 10%, 20%, 30%) says a line about the weight, once, half a second later if the pack is still on. The Piggyback's own 10% counts. Lines are spoken by index through the talker's chatter net vars (added to every player), so each client reads them in its own language; English and Portuguese have the same number of lines.
 
 ## Taking upgrades back
 
@@ -161,7 +163,8 @@ The mod depends on no other mod and listens to no other mod's events. It only an
 | Max backpack pages | 2 to 10 | 10 |
 | Backpack slowdown (first page, each later one) | off, light (5% + 2%), normal (10% + 4%), heavy (10% + 6%) | normal |
 | Piggyback slowdown per page | off, 1%, 2%, 3% | 2% |
-| Wortox: Krampus Sack only | on, off | on |
+| Wortox: no hops in a heavy pack | on, off | on |
+| Heavy backpack lines | off, 10%, 20%, 30% slower | 20% |
 | Hammer downgrade | on, off | on |
 | Staff refund | 0, 25, 50, 60, 80, 100% | 80% |
 | Hammer refund | 0, 25, 50, 75, 100% | 50% |

@@ -270,10 +270,24 @@ test("backpack speed: 10% then 4% per page, piggyback from 0.9 by 2%", function(
     near(R.pack_speed(0.9, 1, 0.02, 0.02), 0.88, "piggyback 2 pages")
     near(R.pack_speed(0.9, 9, 0.02, 0.02), 0.72, "piggyback 10 pages")
     near(R.pack_speed(1, 9, 0, 0), 1, "off")
-    near(R.pack_speed(1, 30, 0.10, 0.10), 0.1, "floor")
+    near(R.pack_speed(1, 30, 0.10, 0.10), 0.15, "floor: carrying a statue")
+    eq(R.feels_heavy(1, 0.82, 0.20), false, "18% slower: quiet")
+    eq(R.feels_heavy(1, 0.78, 0.20), true, "22% slower: complains")
+    eq(R.feels_heavy(1, 0.80, 0.20), true, "piggyback at 6 pages: 20% slower than walking free")
+    eq(R.feels_heavy(1, 0.80, 0.20), true, "exactly 20%")
+    eq(R.feels_heavy(1, 0.15, 0), false, "off")
     for k = 0, 9 do
         local v = R.pack_speed(1, k, 0.10, 0.06)
         eq(math.abs(v * 100 - math.floor(v * 100 + 0.5)) < 1e-6, true, "two decimals at " .. k)
+    end
+end)
+
+test("every language has the same number of spoken lines", function()
+    local S = require("upgradeablecontainers/strings")
+    for _, list in ipairs({ "HEAVY", "WORTOX" }) do
+        for lang, t in pairs(S) do
+            eq(#t[list], #S.en[list], lang .. " " .. list)
+        end
     end
 end)
 

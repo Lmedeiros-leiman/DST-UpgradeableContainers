@@ -176,24 +176,57 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
         eq(pack._uc_a:value(), 10, "net pages")
         eq(pack.components.equippable.walkspeedmult, 0.58, "10 pages: 10% + 8 x 4% slower")
         eq(pack.replica.inventoryitem.classified.walkspeedmult:value(), 58, "speed sent to clients")
-        local wortox = { prefab = "wortox", userid = "", HasTag = function() return true end, HasAnyTag = function() return true end }
-        local wilson = { prefab = "wilson", userid = "", HasTag = function() return true end, HasAnyTag = function() return true end }
-        eq(pack.components.equippable:IsRestricted(wortox), true, "Wortox can't wear it")
-        eq(pack.replica.equippable:IsRestricted(wortox), true, "Wortox can't wear it (replica)")
-        eq(pack.components.equippable:IsRestricted_FromLoad(wortox), false, "a Wortox loading in wearing it keeps it")
-        eq(pack.components.equippable:IsRestricted(wortox), true, "and the restriction is back after load")
-        eq(pack.components.equippable:IsRestricted(wilson), false, "Wilson can")
     end)
 
-    check("piggyback starts at 0.9 and loses 2% per page; unpaged backpack is free for Wortox", function()
+    check("piggyback starts at 0.9 and loses 2% per page", function()
         local pig = spawn("piggyback")
         eq(pig.components.equippable.walkspeedmult, 0.9, "vanilla")
         with_steps(pig, { "page", "page" })
         eq(pig.components.equippable.walkspeedmult, 0.86, "3 pages")
         with_steps(pig, {})
         eq(pig.components.equippable.walkspeedmult, 0.9, "back to vanilla")
-        local wortox = { prefab = "wortox", userid = "", HasTag = function() return true end, HasAnyTag = function() return true end }
-        eq(pig.components.equippable:IsRestricted(wortox), false, "no pages, no restriction")
+    end)
+
+    check("Wortox wears an upgraded backpack but can't hop in it; the Krampus Sack is fine", function()
+        local w = spawn("wortox")
+        w.components.inventory:GiveItem(SpawnPrefab("wortox_soul"))
+        eq(w:CanSoulhop(), true, "hops with nothing on")
+        local pack = spawn("backpack")
+        with_steps(pack, { "page", "page" })
+        w.components.inventory:Equip(pack)
+        eq(pack.components.equippable:IsEquipped(), true, "he wears it")
+        eq(w:CanSoulhop(), false, "no hop (nor map hop)")
+        eq(w:TryToPortalHop(1), false, "server refuses the hop too")
+        local sack = spawn("krampus_sack")
+        with_steps(sack, { "page", "page" })
+        w.components.inventory:Equip(sack)
+        eq(w:CanSoulhop(), true, "hops in a paged Krampus Sack")
+        w:Remove()
+    end)
+
+    check("putting on a heavy backpack makes players say a line", function()
+        local function spoken(prefab, steps)
+            local p = spawn(prefab)
+            local pack = spawn("backpack")
+            with_steps(pack, steps)
+            p.components.inventory:Equip(pack)
+            return p
+        end
+        local wilson = spoken("wilson", { "page", "page", "page", "page", "page" }) -- 0.74
+        local light = spoken("wendy", { "page" })                                     -- 0.90: quiet
+        local wortox = spoken("wortox", { "page" })                                   -- no hops
+        eq(wilson.components.talker.chatter ~= nil, true, "players have chatter")
+        wilson:DoTaskInTime(0.7, function()
+            report("heavy line", wilson.components.talker.chatter.strtbl:value() == "UPGRADEABLECONTAINERS.HEAVY",
+                wilson.components.talker.chatter.strtbl:value())
+            report("light pack: no line", light.components.talker.chatter.strtbl:value() == "",
+                light.components.talker.chatter.strtbl:value())
+            report("Wortox line", wortox.components.talker.chatter.strtbl:value() == "UPGRADEABLECONTAINERS.WORTOX",
+                wortox.components.talker.chatter.strtbl:value())
+            wilson:Remove()
+            light:Remove()
+            wortox:Remove()
+        end)
     end)
 
     check("hammer inside undoes the last ring", function()
@@ -305,8 +338,6 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
         sack:PushEvent("unequipped", {})
         sack:PushEvent("unequipped", {})
         eq(c.numslots, 42, "3 pages")
-        local wortox = { prefab = "wortox", userid = "", HasTag = function() return true end, HasAnyTag = function() return true end }
-        eq(sack.components.equippable:IsRestricted(wortox), false, "Wortox may wear a paged Krampus Sack")
         eq(sack.components.equippable.walkspeedmult, 0.86, "Krampus Sack, 3 pages")
         eq(sack:HasTag("uc_paged"), true, "tag")
         eq(AllRecipes.krampus_sack ~= nil, true, "deconstruct recipe")

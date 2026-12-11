@@ -24,7 +24,7 @@ The rules follow how the Workshop mod "Upgradeable Chest" plays. This mod doesn'
 | Spicepack | nitre |
 | Piggyback | pig skin |
 
-**Weight.** Every extra page slows you down: 10% for the first, 4% for each later one, so a 10-page backpack walks at 0.58. The Piggyback starts at its usual 0.90 and loses 2% per page. Wortox can't wear an upgraded backpack, except the Krampus Sack.
+**Weight.** Every extra page slows you down: 10% for the first, 4% for each later one, so a 10-page backpack walks at 0.58 (never slower than carrying a statue). The Piggyback starts at its usual 0.90 and loses 2% per page. Put on a heavy one and your character will let you know. Wortox can wear any backpack, but an upgraded one other than the Krampus Sack keeps him from soul hopping.
 
 **Undo.** Leave only a hammer inside and close the container (backpacks: unequip it). The last upgrade comes off, 5 hammer uses are spent, and part of its materials goes back into the container.
 
