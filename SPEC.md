@@ -7,9 +7,9 @@ A Don't Starve Together mod that lets players grow chests and backpacks by feedi
 | Container | Base grid | Ring upgrade: one item in each slot listed |
 |---|---|---|
 | Chest (`treasurechest`) | 3x3 | boards in every border slot |
-| Scaled Chest (`dragonflychest`) | 3 wide, 4 tall | boards in every border slot |
+| Scaled Chest (`dragonflychest`) | 3 wide, 4 tall | boards in every border slot, a dragon scale in the center slot (option "Scaled Chest: scale in the center", default on) |
 | Ice Box (`icebox`) | 3x3 | gears in every slot of the top row, blue gem in the center slot, cut stone in the other border slots |
-| Salt Box (`saltbox`) | 3x3 | salt crystals in every border slot, blue gem in the center slot |
+| Salt Box (`saltbox`) | 3x3 | 2 salt crystals in every border slot (option "Salt Box: 2 salt per slot", default on; off: 1), blue gem in the center slot |
 | Tin Fishbin (`fish_box`) | 5 wide, 4 tall | rope in every border slot |
 
 The center slot is the slot at row `ceil(rows / 2)`, column `ceil(cols / 2)`.
@@ -20,8 +20,8 @@ Slots count from the top left, row by row, like vanilla.
 
 Upgrades happen when the last player closes the container. The mod checks the slots and does at most one upgrade per close.
 
-- **Ring** (default mode): every border slot (and the center slot for Ice Box and Salt Box) holds at least one of its material. One item leaves each of those slots, and the grid grows by one slot on every side: 3x3 becomes 5x5. Every item keeps its place relative to the others, so an item at row r, column c moves to row r+1, column c+1.
-- **Row/column** mode: the right-most column all holding the material adds one column on the right. The bottom row all holding it adds one row at the bottom. Ice Box: gears in the first slot of that column or row, cut stone in the rest. Salt Box: blue gem in the first slot, salt crystals in the rest. Others: the ring material in every slot. When both the column and the row qualify, only the column grows.
+- **Ring** (default mode): every border slot (and the center slot for Ice Box, Salt Box and Scaled Chest) holds enough of its material. That many items leave each of those slots, and the grid grows by one slot on every side: 3x3 becomes 5x5. Every item keeps its place relative to the others, so an item at row r, column c moves to row r+1, column c+1.
+- **Row/column** mode: the right-most column all holding the material adds one column on the right. The bottom row all holding it adds one row at the bottom. Ice Box: gears in the first slot of that column or row, cut stone in the rest. Salt Box: blue gem in the first slot, salt crystals in the rest. Scaled Chest: a dragon scale in the first slot of a row, boards everywhere else. Others: the ring material in every slot. When both the column and the row qualify, only the column grows.
 - **Both**: the ring check runs first, then the column, then the row.
 
 A size limit applies per side: a container grows by at most 2, 4 or 6 slots in each direction (option "Max chest size": 5x5, 7x7 or 9x9 for a chest; the Scaled Chest then reaches 9 by 10 and the Tin Fishbin 11 by 10). An upgrade that would pass the limit doesn't happen, and nothing is consumed.
@@ -30,10 +30,18 @@ Each container remembers its upgrades in order (`ring`, `col`, `row`), so it can
 
 Cost of one step, for a grid of `cols` x `rows` before the step:
 
-- ring: `2*cols + 2*rows - 4` border slots (plus the center slot for Ice Box and Salt Box);
+- ring: `2*cols + 2*rows - 4` border slots (plus the center slot for Ice Box, Salt Box and Scaled Chest), times the items per slot;
 - column: `rows` slots; row: `cols` slots.
 
-A chest at 9x9 has cost 3 + 8 + 16 + 24 = 51 boards in all.
+A chest at 9x9 has cost 3 + 8 + 16 + 24 = 51 boards in all. A Salt Box at 9x9 costs 96 salt and 3 blue gems in upgrades; a Scaled Chest at 9 by 10, 54 boards and 3 dragon scales.
+
+### Elastispacer
+
+The vanilla chest upgrade kit (Elastispacer, `chestupgrade_stacksize`: infinite stacks) and rings exclude each other (option "Elastispacer or rings", default on). A chest with rings loses the kit's upgrade tag (`chest_upgradeable`, through the `upgradeable` component's `canupgradefn`, so the client doesn't offer the action and the server's `CanUpgrade` refuses it); a kitted chest takes no rings. Undoing every ring brings the kit back. Chests that already had both keep them.
+
+### Material hints
+
+While a container can still grow, each empty slot the next upgrade needs shows a faded picture of its material (40% opacity, the same `SetBGImage2` construction sites use), under any item put there (option "Show upgrade materials", default on). Row/column mode shows the right column and the bottom row; "both" shows the ring while it fits. Backpacks show it on page 1. Nothing shows at the size limit, with the container's upgrades off, or on a kitted chest. Client only.
 
 ## Backpack upgrades
 
@@ -45,34 +53,42 @@ A chest at 9x9 has cost 3 + 8 + 16 + 24 = 51 boards in all.
 | Piggyback (`piggyback`) | 12 | pig skin |
 | Krampus Sack (`krampus_sack`) | 14 | rope |
 
-- Fill all N slots of page 1 with at least one of the material each, then unequip the backpack. One item leaves each slot and the backpack gains a page. Up to 10 pages (option "Max backpack pages": 2 to 10, default 10).
+- Fill all N slots of page 1 with at least one of the material each, then unequip the backpack. One item leaves each slot and the backpack gains a page.
+- Pages stop at a slot cap common to every backpack (option "Backpack slot cap": 32, 48 default, 64): `floor(cap / N)` pages. The Krampus Sack rounds up instead, so its last page may pass the cap: at 48 that's Backpack and Insulated Pack 6 pages, Spicepack 8, Piggyback 4, Krampus Sack 4 (56 slots).
 - A page is N more real container slots: a backpack with p pages has `N * p` slots. Items on hidden pages behave exactly like items in a vanilla backpack (they spoil, count for crafting, and get picked up into the first empty slot).
 - The backpack's panel shows one page at a time. Two buttons (previous, next) and a "2/5" label sit above the panel. Switching pages is a client-only view change: the server is not asked, nothing moves.
 - With the integrated backpack (the inventory bar option, always on with a controller), the bar shows one page too, with the same buttons next to it.
 - With a controller, in the open inventory: moving the cursor right from the last backpack slot turns to the next page and puts the cursor on its first slot; moving left from the first slot goes back a page, to its last slot. On the last (or first) page the cursor moves as in vanilla. No button is added, so nothing clashes with the game's controller bindings.
 
+### Insulated Pack
+
+Only page 1 keeps food cold (option "Insulated Pack: page 1 is cold", default on): the pack gets a `preserver` whose rate is the fridge's (`PERISH_FRIDGE_MULT`, 0.5) for slots 1..8 and 1 past them; the preserver takes precedence over the pack's `fridge` tag. Like vanilla, the pack doesn't cool thermal stones or freeze food (`nocool`). Its page-1 slots are tinted blue on every client, in the panel and in the integrated bar. Big food stores stay the job of the Ice Box, Salt Box and Polar Bearger Bin.
+
 ### Weight
 
-Nothing comes free: every extra page slows whoever wears the backpack. With `k` extra pages,
+Nothing comes free: every extra page slows whoever wears the backpack, and the first pages cost the most. With `k` extra pages,
 
-    speed = base - first - step * (k - 1)        (k >= 1; base at k = 0)
+    curve = full + (base - full) * r^k
+    speed = base - scale * (base - curve)
 
-rounded to 0.01 (the only precision the game sends to clients), never below 0.15, the speed of carrying a statue (`TUNING.HEAVY_SPEED_MULT`). `base` is the backpack's vanilla multiplier: 1, or 0.9 for the Piggyback.
+rounded to 0.01 (the only precision the game sends to clients), never below 0.15, the speed of carrying a statue (`TUNING.HEAVY_SPEED_MULT`). `base` is the backpack's vanilla multiplier (1; 0.9 for the Piggyback). `scale` is the option "Backpack slowdown": off 0, light 0.5, normal 1, heavy 1.3.
 
-| Pages | Backpack, Insulated Pack, Spicepack, Krampus Sack (normal: 10% + 4%) | Piggyback (2% per page) |
-|---|---|---|
-| 1 | 1.00 | 0.90 |
-| 2 | 0.90 | 0.88 |
-| 4 | 0.82 | 0.84 |
-| 6 | 0.74 | 0.80 |
-| 8 | 0.66 | 0.76 |
-| 10 | 0.58 | 0.72 |
+| Backpack (full, r) | Speed by page (normal) |
+|---|---|
+| Backpack, Insulated Pack (0.50, 0.72) | 1.00 · 0.86 · 0.76 · 0.69 · 0.63 · 0.60 |
+| Spicepack (0.46, 0.78) | 1.00 · 0.88 · 0.79 · 0.72 · 0.66 · 0.62 · 0.58 · 0.55 |
+| Piggyback (0.66, 0.63) | 0.90 · 0.81 · 0.76 · 0.72 |
+| Krampus Sack (0.58, 0.60) | 1.00 · 0.83 · 0.73 · 0.67 |
 
-Equipment multipliers multiply each other (a cane at 1.25 with a 0.58 backpack walks at 0.73). Characters and buffs that soften slow equipment (the `vigorbuff` tag, WX-78's modules) soften this too, on purpose.
+At equal slots the Krampus Sack is lightest, then the Piggyback, then the Backpack, then the Spicepack; a 16-slot Backpack (0.86) walks slower than a vanilla Piggyback (12 slots, 0.90). At the cap the Krampus Sack holds more than the Piggyback but is heavier.
+
+Equipment multipliers multiply each other (a cane at 1.25 with a 0.60 backpack walks at 0.75). The weight is the backpack's own `walkspeedmult`, so what softens slow gear in vanilla softens it too, on purpose: the `vigorbuff` tag (+0.25 per slow item), WX-78's circuit skill, Woodie's were-forms (the inventory closes). Speed boosts stack normally (cane, Wormwood's bloom, Wurt on marsh, Webber on webs).
+
+Two vanilla rules skip equipment speed entirely: riding (any mount, Walter on Woby) and mighty Wolfgang. There the mod puts an external speed multiplier on the wearer (`locomotor:SetExternalSpeedMultiplier(pack, "uc_weight", m)`) charging part of the page weight, `m = 1 - share * (1 - speed / base)`, with `share` the option "Weight while riding or mighty" (none 0, half 0.5 default, all 1). The Piggyback's own vanilla 0.9 stays bypassed there, as in vanilla. Wimpy Wolfgang feels a quarter more of the page weight the same way (option "Wimpy Wolfgang carries more", default on). The multiplier is recomputed on equip and unequip, `mounted`, `dismounted` and `mightiness_statechange`; it goes away with the pack.
 
 Wortox can wear any backpack, but while he wears one with extra pages, other than the Krampus Sack, he can't soul hop, on the ground or through the map (option "Wortox: no hops in a heavy pack", default on). The mod wraps his `CanSoulhop`, which both sides use to offer the hop and map hop actions, and his server-side `TryToPortalHop`. Putting such a pack on makes him say a line about it, whatever "Heavy backpack lines" says.
 
-Anyone who puts on an upgraded backpack that leaves them at least 20% slower than walking free (option "Heavy backpack lines": off, 10%, 20%, 30%) says a line about the weight, once, half a second later if the pack is still on; not when a player loads in already wearing it. The Piggyback's own 10% counts. Lines are spoken by index through the talker's chatter net vars (added to every player), so each client reads them in its own language; English and Portuguese have the same number of lines.
+Anyone who puts on an upgraded backpack that leaves them at least 20% slower than walking free (option "Heavy backpack lines": off, 10%, 20%, 30%) says a line about the weight, once, half a second later if the pack is still on; not when a player loads in already wearing it. The Piggyback's own 10% counts. Each character has 3 lines of their own (picked in a judged tournament from 5 written against their speech file), GENERIC covers characters from other mods, and mimes (Wes) get empty lines so the game plays his mime. Lines are spoken by index through the talker's chatter net vars (added to every player), so each client reads them in its own language; every language has the same keys and counts, and lines not translated yet fall back to English.
 
 ## Taking upgrades back
 
@@ -82,11 +98,11 @@ A chest with the vanilla chest upgrade kit can collapse into a pile instead of b
 
 ### Refund rate per upgrade
 
-Upgrade number `i` (counting from the first) returns
+Each upgrade returns
 
-    rate(i) = base * max(0.5, 1 - 0.0625 * (i - 1))
+    rate = base * max(0.40, 1 - 0.15 * depth)
 
-of what it cost. `base` depends on how the container came apart:
+of what it cost, where `depth` counts the upgrades before it: 1 per ring or page, 0.25 per column or row (a ring is four lines). So rings and pages return 100%, 85%, 70%, 55%, then 40% of `base`. `base` depends on how the container came apart:
 
 | How | Option | Default base | Base container (vanilla) |
 |---|---|---|---|
@@ -134,14 +150,14 @@ Chest at 9x9 (48 boards in upgrades), expected values:
 
 | How | Upgrades return | Base chest |
 |---|---|---|
-| Staff | ~35 boards, ~13 logs | 3 boards |
-| Hammer | ~22 boards, ~26 logs | 2 boards |
-| Fire | ~9 boards, ~16 logs | nothing |
+| Staff | ~31 boards, ~17 logs | 3 boards |
+| Hammer | ~19 boards, ~29 logs | 2 boards |
+| Fire | ~8 boards, ~16 logs | nothing |
 
 ## Network and client layout
 
 - Each upgradeable prefab gets two `net_smallbyte` values: extra columns and extra rows (chests), or pages (backpacks). Clients rebuild the container's widget data from them before the container's classified attaches, so the client's slot count always matches the server's.
-- `containers.MAXITEMSLOTS` goes up to 140 (Krampus Sack, 10 pages). It doesn't depend on options, so clients and servers always agree. Each container entity keeps that many slot net vars; only slots that change send anything.
+- `containers.MAXITEMSLOTS` goes up to 110 (the Tin Fishbin at 11 by 10; every backpack cap fits under it). It doesn't depend on options, so clients and servers always agree. Each container entity keeps that many slot net vars; only slots that change send anything.
 - Upgraded chest panels use the vanilla background scaled to the grid. Slots shrink when the grid passes 600 widget units tall or 900 wide, and the top edge stays where the vanilla panel's top is.
 - Ice Box, Salt Box and Tin Fishbin also accept their upgrade materials in any slot, and hammers while "Hammer downgrade" is on.
 
@@ -160,9 +176,15 @@ The mod depends on no other mod and listens to no other mod's events. It only an
 | Upgrade Chest / Scaled Chest / Ice Box / Salt Box / Tin Fishbin / backpacks | on, off (one option each) | on |
 | Max chest size | 5x5, 7x7, 9x9 | 9x9 |
 | Upgrade mode | ring, row/column, both | ring |
-| Max backpack pages | 2 to 10 | 10 |
-| Backpack slowdown (first page, each later one) | off, light (5% + 2%), normal (10% + 4%), heavy (10% + 6%) | normal |
-| Piggyback slowdown per page | off, 1%, 2%, 3% | 2% |
+| Backpack slot cap | 32, 48, 64 | 48 |
+| Backpack slowdown | off, light, normal, heavy | normal |
+| Weight while riding or mighty | none, half, all | half |
+| Wimpy Wolfgang carries more | on, off | on |
+| Insulated Pack: page 1 is cold | on, off | on |
+| Elastispacer or rings | on, off | on |
+| Salt Box: 2 salt per slot | on, off | on |
+| Scaled Chest: scale in the center | on, off | on |
+| Show upgrade materials | on, off | on |
 | Wortox: no hops in a heavy pack | on, off | on |
 | Heavy backpack lines | off, 10%, 20%, 30% slower | 20% |
 | Hammer downgrade | on, off | on |
@@ -178,7 +200,7 @@ Turning a container's upgrades off stops new upgrades on it; containers already 
 
 ## Strings
 
-English and Brazilian Portuguese, picked from the client's language: option names and hovers, the page label, button hovers.
+English and Brazilian Portuguese, picked from the client's language: option names and hovers, the page label, button hovers, spoken lines (per-character lines are English only for now; Portuguese falls back to them).
 
 ## CPU
 
@@ -205,6 +227,6 @@ Nothing runs per tick or on a timer. Code runs when a container closes, a backpa
 
 ## Testing
 
-- **Outside the game (`lua5.1 tests/run.lua`):** border and center slots for every container and size, ring/column/row checks and their limits, step costs (51 boards to 9x9), slot remapping, refund rates and decay, random rounding with a fixed random source, raw returns, grid positions and scale, page math.
-- **In game, server side (`tests/ingame.lua`):** ring growth and remapping to 9x9, a wrong border slot, Ice Box materials, backpack pages to 10, hammer inside, hammer, staff, Krampus Sack staff, fire, and sizes and slots after save and reload.
+- **Outside the game (`lua5.1 tests/run.lua`):** border and center slots for every container and size, ring/column/row checks and their limits, step costs (51 boards to 9x9, salt and scales), slot remapping, refund rates and decay, random rounding with a fixed random source, raw returns, grid positions and scale, page math and caps, weight curves and the riding/mighty/wimpy multiplier, hints, string keys per language.
+- **In game, server side (`tests/ingame.lua`):** ring growth and remapping to 9x9, a wrong border slot, Ice Box, Salt Box (2 per slot) and Scaled Chest (scale) upgrades, the Elastispacer rule both ways, the Insulated Pack's cold page, backpack pages to the cap and their speed, Wolfgang mighty and wimpy, per-character lines and Wes's mime, Wortox's hops, hammer inside, hammer, staff, Krampus Sack staff, fire, collapse, and sizes and slots after save and reload.
 - **In game, client side:** `CHECKLIST.md`, by hand.

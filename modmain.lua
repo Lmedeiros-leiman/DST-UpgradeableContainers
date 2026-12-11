@@ -11,14 +11,8 @@ local RAW = {
     high = { staff = 0.50, hammer = 0.50, fire = 0.20 },
 }
 
--- Backpack slowdown per page: first upgrade, each later one.
-local SLOW = {
-    off = { first = 0, step = 0 },
-    light = { first = 0.05, step = 0.02 },
-    normal = { first = 0.10, step = 0.04 },
-    heavy = { first = 0.10, step = 0.06 },
-}
-local piggyback_step = GetModConfigData("piggyback_slow")
+-- Backpack slowdown option: how much of the page weight curve applies.
+local SLOW_SCALE = { off = 0, light = 0.5, normal = 1, heavy = 1.3 }
 
 local packs = GetModConfigData("packs")
 local cfg = {
@@ -32,7 +26,7 @@ local cfg = {
     },
     max_extra = GetModConfigData("max_size"),
     mode = GetModConfigData("mode"),
-    max_pages = GetModConfigData("max_pages"),
+    pack_cap = GetModConfigData("pack_cap"),
     hammer_downgrade = GetModConfigData("hammer_downgrade"),
     refund = {
         staff = GetModConfigData("refund_staff"),
@@ -43,13 +37,21 @@ local cfg = {
     smolder = GetModConfigData("smolder"),
     krampus_staff = GetModConfigData("krampus_staff"),
     krampus_factor = GetModConfigData("krampus_factor"),
-    slow = {
-        pack = SLOW[GetModConfigData("pack_slow")] or SLOW.normal,
-        piggyback = { first = piggyback_step, step = piggyback_step },
-    },
+    slow_scale = SLOW_SCALE[GetModConfigData("pack_slow")] or SLOW_SCALE.normal,
+    mount_share = GetModConfigData("mount_weight"),
+    wimpy_extra = GetModConfigData("wimpy_wolfgang") and 0.25 or 0,
+    insulated_first_page = GetModConfigData("insulated_first_page"),
+    kit_exclusive = GetModConfigData("kit_exclusive"),
+    hints = GetModConfigData("hints"),
     wortox_no_hop = GetModConfigData("wortox_no_hop"),
     heavy_lines = GetModConfigData("heavy_lines"),
 }
+if GetModConfigData("salt_two_per_slot") then
+    rules.salt_two_per_slot(rules.DEFS)
+end
+if GetModConfigData("scale_in_center") then
+    rules.scale_in_center(rules.DEFS)
+end
 G.TUNING.UPGRADEABLECONTAINERS = cfg
 
 local Strings = AllStrings[G.LOC.GetLocaleCode()] or AllStrings.en
@@ -66,7 +68,7 @@ for prefab, def in pairs(rules.DEFS) do
     if def.kind == "chest" and params.itemtestfn ~= nil and (cfg.enabled[prefab] or cfg.hammer_downgrade) then
         local materials = {}
         if cfg.enabled[prefab] then
-            for _, key in ipairs({ "border", "top", "center", "line_first" }) do
+            for _, key in ipairs({ "border", "top", "center", "line_first", "col_first", "row_first" }) do
                 if def[key] ~= nil then
                     materials[def[key]] = true
                 end
@@ -130,16 +132,26 @@ AddClassPostConstruct("widgets/inventorybar", pages.HookInventoryBar)
 -- Heavy backpacks: Wortox can't hop, everyone complains
 --------------------------------------------------------------------------
 
--- Lines live in STRINGS in each client's language, the same count per
--- language; players speak them by index (talker chatter), so every client
--- reads them in its own language.
+-- Lines live in STRINGS in each client's language, the same keys and count
+-- per language; players speak them by index (talker chatter), so every client
+-- reads them in its own language. HEAVY has one list per character (key: the
+-- prefab in capitals) and GENERIC for characters from other mods.
 G.STRINGS.UPGRADEABLECONTAINERS = { HEAVY = Strings.HEAVY, WORTOX = Strings.WORTOX }
 
-local function Chatter(player, list)
+local function Chatter(player, path, list)
     local talker = player.components.talker
     if talker ~= nil and talker.chatter ~= nil then
-        talker:Chatter("UPGRADEABLECONTAINERS." .. list, math.random(#Strings[list]))
+        talker:Chatter("UPGRADEABLECONTAINERS." .. path, math.random(#list))
     end
+end
+
+-- Mimes (Wes) get WES: empty lines, so the game plays his mime instead of text.
+local function HeavyKey(player)
+    if player:HasTag("mime") then
+        return "WES"
+    end
+    local key = string.upper(player.prefab or "")
+    return Strings.HEAVY[key] ~= nil and key or "GENERIC"
 end
 
 -- A backpack with extra pages, except the Krampus Sack, weighs a Wortox down.
@@ -193,23 +205,80 @@ local function OnPackEquipped(inst, data)
     if owner == nil or not owner:HasTag("player") or owner.components.inventory.isloading then
         return
     end
-    local list
+    local path, list
     if cfg.wortox_no_hop and owner.prefab == "wortox" and WeighsWortoxDown(inst) then
-        list = "WORTOX"
+        path, list = "WORTOX", Strings.WORTOX
     else
         local equippable = inst.components.equippable
         if #inst.components.upgradeablecontainer.steps > 0
             and rules.feels_heavy(1, equippable.walkspeedmult or 1, cfg.heavy_lines) then
-            list = "HEAVY"
+            local key = HeavyKey(owner)
+            path, list = "HEAVY." .. key, Strings.HEAVY[key]
         end
     end
     if list ~= nil then
         owner:DoTaskInTime(0.5, function()
             if inst.components.equippable:IsEquipped() and inst.components.inventoryitem.owner == owner then
-                Chatter(owner, list)
+                Chatter(owner, path, list)
             end
         end)
     end
+end
+
+-- Riding skips equipment speed and mighty Wolfgang ignores slow gear, so there
+-- an external multiplier on the wearer charges part of the page weight
+-- (option "Weight while riding or mighty"); wimpy Wolfgang pays extra.
+local function WeightState(owner)
+    if owner.components.rider ~= nil and owner.components.rider:IsRiding() then
+        return "riding"
+    end
+    local mightiness = owner.components.mightiness
+    return mightiness ~= nil and mightiness:GetState() or nil
+end
+
+local function UpdateWeight(pack)
+    local owner = pack._uc_wearer
+    local locomotor = owner ~= nil and owner:IsValid() and owner.components.locomotor or nil
+    if locomotor == nil then
+        return
+    end
+    local base = pack.components.upgradeablecontainer.basespeed or 1
+    local speed = pack.components.equippable.walkspeedmult or base
+    local m = rules.weight_multiplier(base, speed, WeightState(owner), cfg.mount_share, cfg.wimpy_extra)
+    if m < 1 then
+        locomotor:SetExternalSpeedMultiplier(pack, "uc_weight", m)
+    else
+        locomotor:RemoveExternalSpeedMultiplier(pack, "uc_weight")
+    end
+end
+
+local WEARER_EVENTS = { "mounted", "dismounted", "mightiness_statechange" }
+
+local function OnPackWorn(pack, data)
+    local owner = data ~= nil and data.owner or nil
+    if owner == nil or owner.components.locomotor == nil then
+        return
+    end
+    pack._uc_wearer = owner
+    pack._uc_onwearer = pack._uc_onwearer or function() UpdateWeight(pack) end
+    for _, event in ipairs(WEARER_EVENTS) do
+        pack:ListenForEvent(event, pack._uc_onwearer, owner)
+    end
+    UpdateWeight(pack)
+end
+
+local function OnPackOff(pack)
+    local owner = pack._uc_wearer
+    if owner == nil then
+        return
+    end
+    for _, event in ipairs(WEARER_EVENTS) do
+        pack:RemoveEventCallback(event, pack._uc_onwearer, owner)
+    end
+    if owner:IsValid() and owner.components.locomotor ~= nil then
+        owner.components.locomotor:RemoveExternalSpeedMultiplier(pack, "uc_weight")
+    end
+    pack._uc_wearer = nil
 end
 
 --------------------------------------------------------------------------
@@ -270,6 +339,19 @@ for prefab, def in pairs(rules.DEFS) do
         inst:AddComponent("upgradeablecontainer")
         if def.kind == "pack" then
             inst:ListenForEvent("equipped", OnPackEquipped)
+            inst:ListenForEvent("equipped", OnPackWorn)
+            inst:ListenForEvent("unequipped", OnPackOff)
+            inst:ListenForEvent("upgradeablecontainer_weightchanged", UpdateWeight)
+        end
+        if prefab == "icepack" and cfg.insulated_first_page then
+            -- Only page 1 keeps food cold; extra pages are plain storage. The
+            -- preserver takes precedence over the pack's fridge tag (perishable.lua).
+            local n = def.n
+            inst:AddComponent("preserver")
+            inst.components.preserver:SetPerishRateMultiplier(function(pack, item)
+                local slot = pack.components.container ~= nil and pack.components.container:GetItemSlot(item) or nil
+                return (slot ~= nil and slot > n) and 1 or G.TUNING.PERISH_FRIDGE_MULT
+            end)
         end
 
         local PreLoad = inst.OnPreLoad

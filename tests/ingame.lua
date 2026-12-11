@@ -47,8 +47,8 @@ do
     local portal = c_findnext("multiplayer_portal")
     local px, _, pz = portal.Transform:GetWorldPosition()
     local map = TheWorld.Map
-    for r = 20, 200, 20 do
-        for a = 0, 330, 30 do
+    for r = 20, 400, 16 do
+        for a = 0, 345, 15 do
             local x, z = px + r * math.cos(math.rad(a)), pz + r * math.sin(math.rad(a))
             local ok = true
             for dx = -8, 8, 4 do
@@ -59,7 +59,7 @@ do
             if ok then
                 local far = true
                 for _, s in ipairs(spots) do
-                    far = far and (s.x - x) ^ 2 + (s.z - z) ^ 2 > 30 * 30
+                    far = far and (s.x - x) ^ 2 + (s.z - z) ^ 2 > 26 * 26
                 end
                 if far then spots[#spots + 1] = { x = x, z = z } end
             end
@@ -154,15 +154,65 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
         eq(c:IsEmpty(), true, "all consumed")
     end)
 
-    check("salt box and fishbin accept their materials", function()
-        local salt = spawn("saltbox").components.container
-        put(salt, 1, "saltrock")
-        put(salt, 5, "bluegem")
+    check("salt box takes 2 salt per border slot", function()
+        local box = spawn("saltbox")
+        local c = box.components.container
+        for slot = 1, 9 do
+            if slot == 5 then put(c, 5, "bluegem") else put(c, slot, "saltrock", 1) end
+        end
+        close(box)
+        eq(c.numslots, 9, "one salt per slot is not enough")
+        for slot = 1, 9 do
+            if slot ~= 5 then c.slots[slot].components.stackable:SetStackSize(2) end
+        end
+        close(box)
+        eq(c.numslots, 25, "two per slot: 5x5")
+        eq(c:IsEmpty(), true, "all consumed")
         local fish = spawn("fish_box").components.container
         put(fish, 1, "rope")
     end)
 
-    check("backpack pages up to 10, items on page 2 stay", function()
+    check("scaled chest needs a dragon scale in the center", function()
+        local chest = spawn("dragonflychest")
+        local c = chest.components.container
+        for slot = 1, 12 do
+            if slot ~= 5 and slot ~= 8 then put(c, slot, "boards") end
+        end
+        close(chest)
+        eq(c.numslots, 12, "boards alone are not enough")
+        put(c, 5, "dragon_scales")
+        close(chest)
+        eq(c.numslots, 30, "5 by 6")
+    end)
+
+    check("Elastispacer and rings exclude each other", function()
+        local ringed = spawn("treasurechest")
+        with_steps(ringed, { "ring" })
+        eq(ringed:HasTag("chest_upgradeable"), false, "a ringed chest takes no Elastispacer")
+        with_steps(ringed, {})
+        eq(ringed:HasTag("chest_upgradeable"), true, "back to base: it does again")
+        local kitted = spawn("treasurechest")
+        local c = kitted.components.container
+        kitted.components.upgradeable:Upgrade(SpawnPrefab("chestupgrade_stacksize"))
+        for slot = 1, 9 do
+            if slot ~= 5 then put(c, slot, "boards") end
+        end
+        close(kitted)
+        eq(c.numslots, 9, "a kitted chest takes no rings")
+    end)
+
+    check("Insulated Pack: only page 1 keeps food cold", function()
+        local pack = spawn("icepack")
+        local c = pack.components.container
+        with_steps(pack, { "page" })
+        put(c, 1, "meat")
+        put(c, 9, "meat")
+        local preserver = pack.components.preserver
+        eq(preserver:GetPerishRateMultiplier(c.slots[1]), TUNING.PERISH_FRIDGE_MULT, "page 1")
+        eq(preserver:GetPerishRateMultiplier(c.slots[9]), 1, "page 2")
+    end)
+
+    check("backpack pages up to the 48-slot cap, items on page 2 stay", function()
         local pack = spawn("backpack")
         local c = pack.components.container
         for slot = 1, 8 do put(c, slot, "rope", 10) end
@@ -170,19 +220,39 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
         eq(c.numslots, 16, "2 pages")
         put(c, 12, "flint")
         for _ = 2, 10 do pack:PushEvent("unequipped", {}) end
-        eq(c.numslots, 80, "10 pages")
+        eq(c.numslots, 48, "6 pages")
         eq(select(1, at(c, 12)), "flint", "page 2 item")
-        eq(select(2, at(c, 1)), 1, "one rope left per slot")
-        eq(pack._uc_a:value(), 10, "net pages")
-        eq(pack.components.equippable.walkspeedmult, 0.58, "10 pages: 10% + 8 x 4% slower")
-        eq(pack.replica.inventoryitem.classified.walkspeedmult:value(), 58, "speed sent to clients")
+        eq(select(2, at(c, 1)), 5, "one rope per slot per page, no more past the cap")
+        eq(pack._uc_a:value(), 6, "net pages")
+        eq(pack.components.equippable.walkspeedmult, 0.6, "6 pages")
+        eq(pack.replica.inventoryitem.classified.walkspeedmult:value(), 60, "speed sent to clients")
+    end)
+
+    check("Wolfgang: mighty carries half the page weight, wimpy a quarter more", function()
+        local wolf = spawn("wolfgang")
+        local pack = spawn("backpack")
+        with_steps(pack, { "page", "page", "page", "page", "page" }) -- 0.60
+        wolf.components.inventory:Equip(pack)
+        local loco = wolf.components.locomotor
+        wolf.components.mightiness:SetPercent(1)
+        eq(wolf.components.mightiness:GetState(), "mighty", "mighty")
+        eq(loco:ExternalSpeedMultiplier(), 0.8, "mighty: half of 40%")
+        wolf.components.mightiness:SetPercent(0)
+        eq(wolf.components.mightiness:GetState(), "wimpy", "wimpy")
+        eq(loco:ExternalSpeedMultiplier(), 0.9, "wimpy: a quarter of 40% on top")
+        wolf.components.mightiness:SetPercent(0.5)
+        eq(loco:ExternalSpeedMultiplier(), 1, "normal")
+        wolf.components.inventory:Unequip(EQUIPSLOTS.BODY)
+        wolf.components.mightiness:SetPercent(1)
+        eq(loco:ExternalSpeedMultiplier(), 1, "pack off: nothing")
+        wolf:Remove()
     end)
 
     check("piggyback starts at 0.9 and loses 2% per page", function()
         local pig = spawn("piggyback")
         eq(pig.components.equippable.walkspeedmult, 0.9, "vanilla")
         with_steps(pig, { "page", "page" })
-        eq(pig.components.equippable.walkspeedmult, 0.86, "3 pages")
+        eq(pig.components.equippable.walkspeedmult, 0.76, "3 pages")
         with_steps(pig, {})
         eq(pig.components.equippable.walkspeedmult, 0.9, "back to vanilla")
     end)
@@ -212,18 +282,20 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
             p.components.inventory:Equip(pack)
             return p
         end
-        local wilson = spoken("wilson", { "page", "page", "page", "page", "page" }) -- 0.74
-        local light = spoken("wendy", { "page" })                                     -- 0.90: quiet
+        local five = { "page", "page", "page", "page", "page" }                       -- 0.60
+        local wilson = spoken("wilson", five)
+        local wes = spoken("wes", five)
+        local light = spoken("wendy", { "page" })                                     -- 0.86: quiet
         local wortox = spoken("wortox", { "page" })                                   -- no hops
         eq(wilson.components.talker.chatter ~= nil, true, "players have chatter")
         wilson:DoTaskInTime(0.7, function()
-            report("heavy line", wilson.components.talker.chatter.strtbl:value() == "UPGRADEABLECONTAINERS.HEAVY",
-                wilson.components.talker.chatter.strtbl:value())
-            report("light pack: no line", light.components.talker.chatter.strtbl:value() == "",
-                light.components.talker.chatter.strtbl:value())
-            report("Wortox line", wortox.components.talker.chatter.strtbl:value() == "UPGRADEABLECONTAINERS.WORTOX",
-                wortox.components.talker.chatter.strtbl:value())
+            local function said(p) return p.components.talker.chatter.strtbl:value() end
+            report("Wilson's own line", said(wilson) == "UPGRADEABLECONTAINERS.HEAVY.WILSON", said(wilson))
+            report("Wes mimes", said(wes) == "UPGRADEABLECONTAINERS.HEAVY.WES", said(wes))
+            report("light pack: no line", said(light) == "", said(light))
+            report("Wortox line", said(wortox) == "UPGRADEABLECONTAINERS.WORTOX", said(wortox))
             wilson:Remove()
+            wes:Remove()
             light:Remove()
             wortox:Remove()
         end)
@@ -311,8 +383,8 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
         chest.components.workable:Destroy(TheWorld)
         eq(chest:IsValid(), false, "removed")
         local g = ground(x, z)
-        eq(g.boards, 2 + 22, "vanilla 2 + 22")
-        eq(g.log, 26, "logs")
+        within(g.boards, 2 + 19, 2 + 20, "vanilla 2 + 19.2")
+        within(g.log, 28, 29, "logs")
         eq(last_event().name, "upgradeablecontainer_refunded", "event")
         eq(last_event().data.way, "hammer", "event way")
         eq(#last_event().data.lost, 3, "event lost steps")
@@ -326,8 +398,8 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
         staff.components.spellcaster.spell(staff, chest)
         eq(chest:IsValid(), false, "removed")
         local g = ground(x, z)
-        within(g.boards, 3 + 35, 3 + 36, "boards")
-        within(g.log, 12, 14, "logs")
+        within(g.boards, 3 + 30, 3 + 31, "boards")
+        within(g.log, 16, 18, "logs")
         staff:Remove()
     end)
 
@@ -338,7 +410,7 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
         sack:PushEvent("unequipped", {})
         sack:PushEvent("unequipped", {})
         eq(c.numslots, 42, "3 pages")
-        eq(sack.components.equippable.walkspeedmult, 0.86, "Krampus Sack, 3 pages")
+        eq(sack.components.equippable.walkspeedmult, 0.73, "Krampus Sack, 3 pages")
         eq(sack:HasTag("uc_paged"), true, "tag")
         eq(AllRecipes.krampus_sack ~= nil, true, "deconstruct recipe")
         eq(FunctionOrValue(AllRecipes.krampus_sack.no_deconstruction, sack), false, "staff may target")
@@ -362,7 +434,7 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
         with_steps(chest, { "ring", "ring", "ring" })
         chest:ListenForEvent("onburnt", function()
             local g = ground(x, z)
-            report("fire refund amounts", (g.boards or 0) >= 8 and (g.boards or 0) <= 9 and (g.log or 0) >= 15 and (g.log or 0) <= 17,
+            report("fire refund amounts", (g.boards or 0) >= 7 and (g.boards or 0) <= 8 and (g.log or 0) >= 16 and (g.log or 0) <= 17,
                 "boards " .. tostring(g.boards) .. ", log " .. tostring(g.log))
             chest:DoTaskInTime(0, function()
                 report("burnt chest keeps no upgrades", #chest.components.upgradeablecontainer.steps == 0 and chest._uc_a:value() == 0

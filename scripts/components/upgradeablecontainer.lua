@@ -69,6 +69,8 @@ function UpgradeableContainer:ApplySize(remap)
     if self.def.kind == "pack" then
         self.inst:AddOrRemoveTag("uc_paged", #self.steps > 0)
         self:ApplySpeed()
+    else
+        self:SyncKitRule()
     end
     if container == nil then
         return
@@ -105,15 +107,42 @@ function UpgradeableContainer:ApplySize(remap)
     container.ignoreoverstacked = ignore
 end
 
--- Each page slows the wearer (options "Backpack slowdown" and "Piggyback slowdown").
+-- Each page slows the wearer (option "Backpack slowdown").
 function UpgradeableContainer:ApplySpeed()
     local equippable = self.inst.components.equippable
     if equippable == nil then
         return
     end
-    local slow = Cfg().slow[self.inst.prefab == "piggyback" and "piggyback" or "pack"]
-    local speed = rules.pack_speed(self.basespeed or 1, #self.steps, slow.first, slow.step)
+    local base = self.basespeed or 1
+    local speed = rules.pack_speed(self.def, base, #self.steps, Cfg().slow_scale)
     equippable.walkspeedmult = speed ~= 1 and speed or self.basespeed
+    self.inst:PushEvent("upgradeablecontainer_weightchanged")
+end
+
+-- The chest upgrade kit (Elastispacer) and rings exclude each other (option):
+-- an upgraded chest can't take the kit (its upgrade tag goes away), a kitted
+-- chest takes no rings. upgradetype itself must stay: vanilla's upgradeable
+-- builds the tag name from it when it loads.
+local function KitAllowed(inst)
+    local uc = inst.components.upgradeablecontainer
+    return uc == nil or #uc.steps == 0
+end
+
+function UpgradeableContainer:SyncKitRule()
+    local upgradeable = self.inst.components.upgradeable
+    if upgradeable == nil or not Cfg().kit_exclusive then
+        return
+    end
+    if upgradeable.canupgradefn == nil then
+        upgradeable:SetCanUpgradeFn(KitAllowed)
+    end
+    if upgradeable.upgradetype ~= nil then
+        self.inst:AddOrRemoveTag(upgradeable.upgradetype .. "_upgradeable", upgradeable:CanUpgrade())
+    end
+end
+
+function UpgradeableContainer:MaxPages()
+    return rules.max_pages(self.def, Cfg().pack_cap)
 end
 
 -- Upgrade and downgrade ---------------------------------------------------------
@@ -134,19 +163,29 @@ function UpgradeableContainer:TryUpgrade()
         return
     end
 
+    if self.def.kind == "chest" and Cfg().kit_exclusive and container.infinitestacksize then
+        return
+    end
+
     local a, b = self:Size()
-    local kind = rules.find_upgrade(self.def, Cfg().mode, a, b, Cfg().max_extra, Cfg().max_pages, function(slot)
+    local max_pages = self.def.kind == "pack" and self:MaxPages() or nil
+    local kind = rules.find_upgrade(self.def, Cfg().mode, a, b, Cfg().max_extra, max_pages, function(slot)
         local item = container.slots[slot]
-        return item ~= nil and item.prefab or nil
+        if item == nil then
+            return nil
+        end
+        return item.prefab, item.components.stackable ~= nil and item.components.stackable:StackSize() or 1
     end)
     if kind == nil then
         return
     end
 
-    for slot in pairs(rules.required(self.def, kind, a, b)) do
-        local one = container:RemoveItem(container.slots[slot], false)
-        if one ~= nil then
-            one:Remove()
+    for slot, prefab in pairs(rules.required(self.def, kind, a, b)) do
+        for _ = 1, rules.count(self.def, prefab) do
+            local one = container.slots[slot] ~= nil and container:RemoveItem(container.slots[slot], false) or nil
+            if one ~= nil then
+                one:Remove()
+            end
         end
     end
     table.insert(self.steps, kind)
@@ -279,6 +318,12 @@ function UpgradeableContainer:SetSteps(steps)
     for _, s in ipairs(steps) do
         if valid[s] then
             table.insert(self.steps, s)
+            -- Never past the slot count every client's containers can hold.
+            local a, b = self:Size()
+            if (self.def.kind == "pack" and a * self.def.n or a * b) > rules.MAX_SLOTS then
+                table.remove(self.steps)
+                break
+            end
         end
     end
     self:ApplySize()

@@ -10,7 +10,8 @@
 - [ ] Two players open the same upgraded chest: both see the same grid. The upgrade happens only after the second one closes.
 - [ ] Walk away from an upgraded chest (out of sight), come back, open it: right size.
 - [ ] Ice Box: you can place gears, blue gems and cut stone into it.
-- [ ] Vanilla chest upgrade kit (infinite stacks) on an upgraded chest: still opens at the right size with the upgraded background.
+- [ ] Empty chest: border slots show faded boards (Ice Box: gears, blue gem, cut stone; Scaled Chest: a scale in the center). Items put on them cover the picture; at 9x9 no picture shows.
+- [ ] Chest with a ring: the Elastispacer offers no action on it. Plain chest with the Elastispacer: no faded materials, and boards in the border don't grow it.
 
 ## Backpacks
 
@@ -21,6 +22,9 @@
 - [ ] With a controller, inventory open, backpack with 3 pages: right from the last backpack slot shows page 2 with the cursor on its first slot; left from there goes back to page 1, cursor on the last slot; right on page 3's last slot and left on page 1's first slot move the cursor as in vanilla.
 - [ ] Rejoin while wearing an upgraded backpack: every page shows its items.
 - [ ] Crafting uses materials from a page that isn't on view.
+- [ ] Insulated Pack with 2 pages: page 1 slots are blue, page 2 slots are not; in the integrated bar too.
+- [ ] Backpack with pages: page 1 empty slots show faded rope; at the cap they don't.
+- [ ] Put on a 6-page Backpack as Wilson, Wolfgang and Wes: each says their own line in a speech bubble (Wes mimes).
 
 ## Refunds
 

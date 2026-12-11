@@ -38,6 +38,48 @@ local function Controls(parent, onstep)
     return root
 end
 
+-- Slot looks: a faded "ghost" of the material the next upgrade needs in each
+-- empty slot it needs (option "Show upgrade materials"), and a cold blue tint
+-- on the Insulated Pack's page 1, the only page that keeps food cold.
+-- slots: { [container slot] = slot widget }.
+local GHOST_TINT = { 1, 1, 1, 0.4 }
+local COLD_TINT = { 0.62, 0.82, 1, 1 }
+local PLAIN_TINT = { 1, 1, 1, 1 }
+
+function M.Decorate(slots, inst)
+    local cfg = TUNING.UPGRADEABLECONTAINERS
+    local def = inst ~= nil and rules.DEFS[inst.prefab] or nil
+    if def == nil or cfg == nil or inst._uc_a == nil then
+        return
+    end
+    local need
+    if cfg.hints and cfg.enabled[inst.prefab] then
+        if def.kind == "pack" then
+            need = rules.hint(def, cfg.mode, math.max(1, inst._uc_a:value()), nil, cfg.max_extra, rules.max_pages(def, cfg.pack_cap))
+        else
+            local replica = inst.replica.container
+            if not (cfg.kit_exclusive and replica ~= nil and replica:IsInfiniteStackSize()) then
+                need = rules.hint(def, cfg.mode, def.cols + inst._uc_a:value(), def.rows + inst._uc_b:value(), cfg.max_extra)
+            end
+        end
+    end
+    local cold = inst.prefab == "icepack" and cfg.insulated_first_page
+    for k, slot in pairs(slots) do
+        local prefab = need ~= nil and need[k] or nil
+        if prefab ~= nil then
+            local image = prefab .. ".tex"
+            slot:SetBGImage2(GetInventoryItemAtlas(image), image, GHOST_TINT)
+            slot._uc_ghost = true
+        elseif slot._uc_ghost then
+            slot:SetBGImage2(nil)
+            slot._uc_ghost = nil
+        end
+        if cold and slot.bgimage ~= nil then
+            slot.bgimage:SetTint(unpack(k <= def.n and COLD_TINT or PLAIN_TINT))
+        end
+    end
+end
+
 -- Backpack panel (ContainerWidget) -------------------------------------------------
 
 local function SetPanelPage(w, page)
@@ -52,6 +94,7 @@ local function SetPanelPage(w, page)
     end
     w.inv = inv
     w:Refresh()
+    M.Decorate(inv, uc.container)
     uc.ctl:Set(page, uc.pages)
 end
 
@@ -82,6 +125,9 @@ function M.HookContainerWidget(w)
     function w:Open(container, doer)
         Open(self, container, doer)
         AttachPanel(self, container)
+        if self._uc == nil then
+            M.Decorate(self.inv, container)
+        end
     end
     function w:Close()
         if self._uc ~= nil then
@@ -113,6 +159,7 @@ local function SetBarPage(bar, page)
         inv[k] = slot
     end
     bar:RefreshIntegratedContainer()
+    M.Decorate(inv, uc.inst)
     uc.ctl:Set(page, uc.pages)
 end
 
@@ -127,7 +174,11 @@ function M.HookInventoryBar(bar)
         local overflow = inventory ~= nil and inventory:GetOverflowContainer() or nil
         local pages, def = M.Pages(overflow ~= nil and overflow.inst or nil)
         if pages <= 1 then
-            return Rebuild(self, ...)
+            local result = Rebuild(self, ...)
+            if def ~= nil and next(self.backpackinv) ~= nil then
+                M.Decorate(self.backpackinv, overflow.inst)
+            end
+            return result
         end
         -- Build one page of slots: the bar asks the backpack how many it has.
         overflow.GetNumSlots = function() return def.n end

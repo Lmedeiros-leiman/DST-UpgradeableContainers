@@ -6,16 +6,19 @@ The rules follow how the Workshop mod "Upgradeable Chest" plays. This mod doesn'
 
 ## How to play
 
-**Chests.** Put one material in every border slot and close the lid. The grid grows by a ring: 3x3, 5x5, 7x7, 9x9.
+**Chests.** Put the material in every border slot and close the lid. The grid grows by a ring: 3x3, 5x5, 7x7, 9x9. Empty slots show a faded picture of what the next upgrade needs.
 
 | Container | Material |
 |---|---|
-| Chest, Scaled Chest | boards |
+| Chest | boards |
+| Scaled Chest | boards, a dragon scale in the center slot |
 | Ice Box | gears along the top row, a blue gem in the center slot, cut stone in the other border slots |
-| Salt Box | salt crystals, a blue gem in the center slot |
+| Salt Box | 2 salt crystals in each border slot, a blue gem in the center slot |
 | Tin Fishbin | rope |
 
-**Backpacks.** Fill page 1 with the material (one in each slot) and unequip the backpack: it gains a page, up to 10. Arrows above the backpack switch pages. With a controller, open the inventory and push the cursor past the last backpack slot (or before the first) to turn the page.
+A chest takes either rings or the Elastispacer, not both.
+
+**Backpacks.** Fill page 1 with the material (one in each slot) and unequip the backpack: it gains a page, up to 48 slots (Backpack 6 pages, Spicepack 8, Piggyback 4, Krampus Sack 4). Arrows above the backpack switch pages. With a controller, open the inventory and push the cursor past the last backpack slot (or before the first) to turn the page.
 
 | Backpack | Material |
 |---|---|
@@ -24,17 +27,19 @@ The rules follow how the Workshop mod "Upgradeable Chest" plays. This mod doesn'
 | Spicepack | nitre |
 | Piggyback | pig skin |
 
-**Weight.** Every extra page slows you down: 10% for the first, 4% for each later one, so a 10-page backpack walks at 0.58 (never slower than carrying a statue). The Piggyback starts at its usual 0.90 and loses 2% per page. Put on a heavy one and your character will let you know. Wortox can wear any backpack, but an upgraded one other than the Krampus Sack keeps him from soul hopping.
+Only the Insulated Pack's first page keeps food cold; its slots are tinted blue.
+
+**Weight.** Every extra page slows you down, the first ones the most: a full Backpack walks at 0.60, a full Piggyback at 0.72, a full Krampus Sack at 0.67 (never slower than carrying a statue). Riding and mighty Wolfgang, who ignore slow gear in vanilla, still feel half of it; wimpy Wolfgang feels a quarter more. Put on a heavy one and your character will let you know, in their own words. Wortox can wear any backpack, but an upgraded one other than the Krampus Sack keeps him from soul hopping.
 
 **Undo.** Leave only a hammer inside and close the container (backpacks: unequip it). The last upgrade comes off, 5 hammer uses are spent, and part of its materials goes back into the container.
 
-**Taking it apart.** With default options, the first upgrade returns 80% of its materials with the Deconstruction Staff, 50% with a hammer or an explosion, and 20% when the container burns. Each later upgrade returns a bit less, down to half of that. Part of what's lost comes back as raw ingredients (logs for boards, cut grass for rope). Stacks dropped by fire may already be smoldering.
+**Taking it apart.** With default options, the first upgrade returns 80% of its materials with the Deconstruction Staff, 50% with a hammer or an explosion, and 20% when the container burns. Each later ring or page returns 15 points less, down to 40% of that. Part of what's lost comes back as raw ingredients (logs for boards, cut grass for rope). Stacks dropped by fire may already be smoldering.
 
 The staff can also take the extra pages off a Krampus Sack lying on the ground. The sack stays, back at one page.
 
 ## Options
 
-All server options; see `modinfo.lua`. Each container type can be turned off, along with each refund, the max size, the upgrade mode (ring, row/column, both), max backpack pages, the hammer undo and the Krampus Sack staff.
+All server options; see `modinfo.lua`. Each container type can be turned off, along with each refund, the max size, the upgrade mode (ring, row/column, both), the backpack slot cap, the weight and who feels it, the Insulated Pack's cold page, the Elastispacer rule, the Salt Box and Scaled Chest costs, the material hints, the hammer undo and the Krampus Sack staff.
 
 ## For other mods
 
@@ -57,7 +62,7 @@ A container that burns or comes apart loses its steps right after its refund dro
 
 When a hammer or an explosion removes the container, the refund comes after the removal, so only `TheWorld` listeners get `upgradeablecontainer_refunded`; listen there for refunds. When the container survives (a Krampus Sack, a chest collapsed into a pile), it still has its old slot count during the event and shrinks right after.
 
-**Other changes.** `containers.MAXITEMSLOTS` is raised to 140 (a Krampus Sack with 10 pages). Upgraded containers get their own copy of `containers.params[prefab]`, so mods that change those params should do it at load.
+**Other changes.** `containers.MAXITEMSLOTS` is raised to 110 (a Tin Fishbin at 11 by 10). Upgraded containers get their own copy of `containers.params[prefab]`, so mods that change those params should do it at load.
 
 ## Development
 

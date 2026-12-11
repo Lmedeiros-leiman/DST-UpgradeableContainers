@@ -153,21 +153,34 @@ end)
 
 test("every reachable size fits MAX_SLOTS", function()
     local most = 0
+    local biggest_cap = R.PACK_CAPS[#R.PACK_CAPS]
     for _, def in pairs(D) do
-        local n = def.kind == "pack" and def.n * R.MAX_PAGES or (def.cols + 6) * (def.rows + 6)
+        local n = def.kind == "pack" and def.n * R.max_pages(def, biggest_cap) or (def.cols + 6) * (def.rows + 6)
         most = math.max(most, n)
     end
     eq(most <= R.MAX_SLOTS, true, "max " .. most)
-    eq(R.MAX_SLOTS, 140, "Krampus Sack, 10 pages")
+    eq(R.MAX_SLOTS, 110, "Tin Fishbin, 11 by 10")
+end)
+
+test("pages under the slot cap: the Krampus Sack rounds up", function()
+    eq(R.max_pages(D.backpack, 48), 6, "backpack")
+    eq(R.max_pages(D.icepack, 48), 6, "insulated")
+    eq(R.max_pages(D.spicepack, 48), 8, "spicepack")
+    eq(R.max_pages(D.piggyback, 48), 4, "piggyback")
+    eq(R.max_pages(D.krampus_sack, 48), 4, "krampus (56 slots)")
+    eq(R.max_pages(D.krampus_sack, 32), 3, "krampus at 32 (42 slots)")
 end)
 
 -- Refunds --------------------------------------------------------------------------
 
-test("decay steps down to half", function()
-    near(R.decay(1), 1)
-    near(R.decay(2), 0.9375)
-    near(R.decay(9), 0.5)
-    near(R.decay(12), 0.5)
+test("decay: 15 points per ring or page before, a quarter for lines, floor 0.40", function()
+    near(R.decay(0), 1)
+    near(R.decay(1), 0.85)
+    near(R.decay(2), 0.70)
+    near(R.decay(4), 0.40)
+    near(R.decay(9), 0.40)
+    -- A ring after four columns (7x3, 16 border slots) has depth 1: 16 * 0.85 = 13.6.
+    same(R.refund(D.treasurechest, { "col", "col", "col", "col", "ring" }, 5, 1, 0, const(0.99)), { boards = 13 })
 end)
 
 test("random rounding", function()
@@ -179,20 +192,23 @@ end)
 local NINE = { "ring", "ring", "ring" }
 
 test("9x9 chest, staff", function()
-    same(R.refund(D.treasurechest, NINE, 1, 0.8, 0.25, const(0.5)), { boards = 35, log = 13 })
+    -- 8*0.8 + 16*0.8*0.85 + 24*0.8*0.70 = 30.72
+    same(R.refund(D.treasurechest, NINE, 1, 0.8, 0.25, const(0.5)), { boards = 31, log = 17 })
 end)
 
 test("9x9 chest, hammer", function()
-    same(R.refund(D.treasurechest, NINE, 1, 0.5, 0.25, const(0.5)), { boards = 22, log = 26 })
+    -- 4 + 6.8 + 8.4 = 19.2; 29 lost give 29 logs
+    same(R.refund(D.treasurechest, NINE, 1, 0.5, 0.25, const(0.5)), { boards = 19, log = 29 })
 end)
 
 test("9x9 chest, fire", function()
-    same(R.refund(D.treasurechest, NINE, 1, 0.2, 0.10, const(0.5)), { boards = 9, log = 16 })
+    -- 1.6 + 2.72 + 3.36 = 7.68; 40 lost at 10% of 4 logs = 16
+    same(R.refund(D.treasurechest, NINE, 1, 0.2, 0.10, const(0.5)), { boards = 8, log = 16 })
 end)
 
 test("hammer inside returns only the last ring", function()
-    -- 24 boards at 50% * 0.875 = 10.5, rounded down by rng 0.5; 14 lost give 14 logs.
-    same(R.refund(D.treasurechest, NINE, 3, 0.5, 0.25, const(0.5)), { boards = 10, log = 14 })
+    -- 24 boards at 50% * 0.70 = 8.4; 16 lost give 16 logs.
+    same(R.refund(D.treasurechest, NINE, 3, 0.5, 0.25, const(0.5)), { boards = 8, log = 16 })
 end)
 
 test("ice box ring refund rounds single items", function()
@@ -201,7 +217,7 @@ test("ice box ring refund rounds single items", function()
 end)
 
 test("no raw return when off", function()
-    same(R.refund(D.treasurechest, NINE, 1, 0.5, 0, const(0.5)), { boards = 22 })
+    same(R.refund(D.treasurechest, NINE, 1, 0.5, 0, const(0.5)), { boards = 19 })
 end)
 
 test("doodads come back as gold and cut stone", function()
@@ -261,34 +277,87 @@ test("controller turns pages only past the ends of the row", function()
     eq(R.page_turn(8, 8, 0, 1, 3), nil, "up or down")
 end)
 
-test("backpack speed: 10% then 4% per page, piggyback from 0.9 by 2%", function()
-    near(R.pack_speed(1, 0, 0.10, 0.04), 1, "no pages")
-    near(R.pack_speed(1, 1, 0.10, 0.04), 0.90, "2 pages")
-    near(R.pack_speed(1, 5, 0.10, 0.04), 0.74, "6 pages")
-    near(R.pack_speed(1, 9, 0.10, 0.04), 0.58, "10 pages")
-    near(R.pack_speed(0.9, 0, 0.02, 0.02), 0.9, "piggyback base")
-    near(R.pack_speed(0.9, 1, 0.02, 0.02), 0.88, "piggyback 2 pages")
-    near(R.pack_speed(0.9, 9, 0.02, 0.02), 0.72, "piggyback 10 pages")
-    near(R.pack_speed(1, 9, 0, 0), 1, "off")
-    near(R.pack_speed(1, 30, 0.10, 0.10), 0.15, "floor: carrying a statue")
-    eq(R.feels_heavy(1, 0.82, 0.20), false, "18% slower: quiet")
-    eq(R.feels_heavy(1, 0.78, 0.20), true, "22% slower: complains")
-    eq(R.feels_heavy(1, 0.80, 0.20), true, "piggyback at 6 pages: 20% slower than walking free")
-    eq(R.feels_heavy(1, 0.80, 0.20), true, "exactly 20%")
-    eq(R.feels_heavy(1, 0.15, 0), false, "off")
-    for k = 0, 9 do
-        local v = R.pack_speed(1, k, 0.10, 0.06)
-        eq(math.abs(v * 100 - math.floor(v * 100 + 0.5)) < 1e-6, true, "two decimals at " .. k)
+test("backpack weight: first pages cost the most, per-pack curves", function()
+    local function speeds(def, base, pages)
+        local out = {}
+        for k = 0, pages - 1 do out[#out + 1] = R.pack_speed(def, base, k, 1) end
+        return table.concat(out, " ")
     end
-end)
-
-test("every language has the same number of spoken lines", function()
-    local S = require("upgradeablecontainers/strings")
-    for _, list in ipairs({ "HEAVY", "WORTOX" }) do
-        for lang, t in pairs(S) do
-            eq(#t[list], #S.en[list], lang .. " " .. list)
+    eq(speeds(D.backpack, 1, 6), "1 0.86 0.76 0.69 0.63 0.6", "backpack")
+    eq(speeds(D.spicepack, 1, 8), "1 0.88 0.79 0.72 0.66 0.62 0.58 0.55", "spicepack")
+    eq(speeds(D.piggyback, 0.9, 4), "0.9 0.81 0.76 0.72", "piggyback")
+    eq(speeds(D.krampus_sack, 1, 4), "1 0.83 0.73 0.67", "krampus")
+    near(R.pack_speed(D.backpack, 1, 5, 0), 1, "off")
+    near(R.pack_speed(D.backpack, 1, 1, 0.5), 0.93, "light: half the drop")
+    near(R.pack_speed(D.backpack, 1, 5, 20), 0.15, "floor: carrying a statue")
+    for _, scale in ipairs({ 0.5, 1, 1.3 }) do
+        for k = 0, 9 do
+            local v = R.pack_speed(D.spicepack, 1, k, scale)
+            eq(math.abs(v * 100 - math.floor(v * 100 + 0.5)) < 1e-6, true, "two decimals at " .. k)
         end
     end
+    eq(R.feels_heavy(1, 0.82, 0.20), false, "18% slower: quiet")
+    eq(R.feels_heavy(1, 0.76, 0.20), true, "24% slower: complains")
+    eq(R.feels_heavy(1, 0.80, 0.20), true, "exactly 20%")
+    eq(R.feels_heavy(1, 0.15, 0), false, "off")
+end)
+
+test("riding and mighty carry part of the page weight; wimpy carries more", function()
+    near(R.weight_multiplier(1, 0.60, "riding", 0.5, 0.25), 0.80, "riding, half")
+    near(R.weight_multiplier(1, 0.60, "mighty", 0.5, 0.25), 0.80, "mighty, half")
+    near(R.weight_multiplier(1, 0.60, "mighty", 0, 0.25), 1, "option none")
+    near(R.weight_multiplier(0.9, 0.72, "mighty", 0.5, 0.25), 0.90, "piggyback: its vanilla 0.9 stays bypassed")
+    near(R.weight_multiplier(1, 0.60, "wimpy", 0.5, 0.25), 0.90, "wimpy: 25% more")
+    near(R.weight_multiplier(1, 0.60, "normal", 0.5, 0.25), 1, "normal Wolfgang")
+    near(R.weight_multiplier(1, 1, "riding", 0.5, 0.25), 1, "no pages")
+end)
+
+test("salt box at 2 salt per slot; scaled chest with a scale in the center", function()
+    local defs = { saltbox = {}, dragonflychest = {} }
+    for k, v in pairs(D.saltbox) do defs.saltbox[k] = v end
+    for k, v in pairs(D.dragonflychest) do defs.dragonflychest[k] = v end
+    R.salt_two_per_slot(defs)
+    R.scale_in_center(defs)
+    same(R.cost(defs.saltbox, "ring", 3, 3), { saltrock = 16, bluegem = 1 })
+    same(R.total_cost(defs.saltbox, { "ring", "ring", "ring" }), { saltrock = 96, bluegem = 3 })
+    same(R.cost(defs.dragonflychest, "ring", 3, 4), { boards = 10, dragon_scales = 1 })
+    eq(R.required(defs.dragonflychest, "ring", 3, 4)[5], "dragon_scales", "center of 3x4")
+    eq(R.required(defs.dragonflychest, "row", 3, 4)[10], "dragon_scales", "row first slot")
+    eq(R.required(defs.dragonflychest, "col", 3, 4)[3], "boards", "column first slot stays boards")
+    -- one salt in a slot is not enough
+    local need = R.required(defs.saltbox, "ring", 3, 3)
+    local function at(n) return function(slot) return need[slot], need[slot] == "saltrock" and n or 1 end end
+    eq(R.find_upgrade(defs.saltbox, "ring", 3, 3, 6, nil, at(1)), nil, "1 salt per slot")
+    eq(R.find_upgrade(defs.saltbox, "ring", 3, 3, 6, nil, at(2)), "ring", "2 salt per slot")
+end)
+
+test("hints: the next upgrade's slots, nothing at the limit", function()
+    same(R.hint(D.treasurechest, "ring", 3, 3, 6), R.required(D.treasurechest, "ring", 3, 3), "ring")
+    eq(R.hint(D.treasurechest, "ring", 9, 9, 6), nil, "at 9x9")
+    local h = R.hint(D.treasurechest, "rowcol", 3, 3, 6)
+    eq(h[3] and h[7] and h[9] and true, true, "right column and bottom row")
+    eq(h[1], nil, "not the top left")
+    local both = R.hint(D.treasurechest, "both", 3, 3, 6)
+    eq(both[1], "boards", "both: the ring while it fits")
+    local late = R.hint(D.treasurechest, "both", 9, 8, 6)
+    eq(late ~= nil and late[9 * 8] ~= nil, true, "both: a row once rings stop fitting")
+    same(R.hint(D.backpack, "ring", 1, nil, 6, 6), R.required(D.backpack, "page"), "page 1")
+    eq(R.hint(D.backpack, "ring", 6, nil, 6, 6), nil, "at the cap")
+end)
+
+test("every language has the same keys and number of spoken lines", function()
+    local S = require("upgradeablecontainers/strings")
+    for lang, t in pairs(S) do
+        for key, list in pairs(S.en.HEAVY) do
+            eq(t.HEAVY[key] ~= nil and #t.HEAVY[key], #list, lang .. " HEAVY." .. key)
+        end
+        for key in pairs(t.HEAVY) do
+            eq(S.en.HEAVY[key] ~= nil, true, lang .. " HEAVY." .. key .. " exists in en")
+        end
+        eq(#t.WORTOX, #S.en.WORTOX, lang .. " WORTOX")
+    end
+    eq(#S.en.HEAVY.WILSON, 3, "three lines per character")
+    eq(S.en.HEAVY.WES[1], "", "Wes mimes")
 end)
 
 -- Widget params -------------------------------------------------------------------

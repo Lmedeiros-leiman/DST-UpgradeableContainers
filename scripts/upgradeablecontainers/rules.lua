@@ -5,20 +5,33 @@ local M = {}
 -- kind "chest": base grid, spacing between slot centers (widget units), materials.
 --   border: material for border slots; top: overrides border on the top row (ring);
 --   center: one extra slot in the middle (ring); line_first: first slot of a
---   column or row in row/column mode (the rest take border).
--- kind "pack": n slots per page, material for each of them.
+--   column or row in row/column mode (the rest take border); col_first and
+--   row_first override it per direction; counts: items per slot by material (1 if absent).
+-- kind "pack": n slots per page, material for each of them; weight curve:
+--   speed approaches `full` by a factor `r` per extra page (see pack_speed);
+--   round_up: the last page may pass the slot cap (Krampus Sack).
 M.DEFS = {
     treasurechest  = { kind = "chest", cols = 3, rows = 3, spacing = 80, border = "boards" },
     dragonflychest = { kind = "chest", cols = 3, rows = 4, spacing = 75, border = "boards" },
     icebox         = { kind = "chest", cols = 3, rows = 3, spacing = 80, border = "cutstone", top = "gears", center = "bluegem", line_first = "gears" },
     saltbox        = { kind = "chest", cols = 3, rows = 3, spacing = 80, border = "saltrock", center = "bluegem", line_first = "bluegem" },
     fish_box       = { kind = "chest", cols = 5, rows = 4, spacing = 75, border = "rope" },
-    backpack       = { kind = "pack", n = 8, material = "rope" },
-    icepack        = { kind = "pack", n = 8, material = "transistor" },
-    spicepack      = { kind = "pack", n = 6, material = "nitre" },
-    piggyback      = { kind = "pack", n = 12, material = "pigskin" },
-    krampus_sack   = { kind = "pack", n = 14, material = "rope" },
+    backpack       = { kind = "pack", n = 8, material = "rope", full = 0.50, r = 0.72 },
+    icepack        = { kind = "pack", n = 8, material = "transistor", full = 0.50, r = 0.72 },
+    spicepack      = { kind = "pack", n = 6, material = "nitre", full = 0.46, r = 0.78 },
+    piggyback      = { kind = "pack", n = 12, material = "pigskin", full = 0.66, r = 0.63 },
+    krampus_sack   = { kind = "pack", n = 14, material = "rope", full = 0.58, r = 0.60, round_up = true },
 }
+
+-- Server options that make two chests dearer (modmain applies them to DEFS at load,
+-- on server and clients alike).
+function M.salt_two_per_slot(defs)
+    defs.saltbox.counts = { saltrock = 2 }
+end
+function M.scale_in_center(defs)
+    defs.dragonflychest.center = "dragon_scales"
+    defs.dragonflychest.row_first = "dragon_scales"
+end
 
 -- One level of each material's recipe, for raw returns.
 M.RAW = {
@@ -28,10 +41,17 @@ M.RAW = {
     transistor = { goldnugget = 2, cutstone = 1 },
 }
 
-M.MAX_PAGES = 10
--- Largest slot count any option can reach: Krampus Sack at 10 pages.
--- Clients and servers must agree on it, so it never depends on options.
-M.MAX_SLOTS = 14 * 10
+-- Backpack slot caps the options offer.
+M.PACK_CAPS = { 32, 48, 64 }
+
+-- Pages a backpack can reach under a slot cap, counting the first.
+function M.max_pages(def, cap)
+    return def.round_up and math.ceil(cap / def.n) or math.floor(cap / def.n)
+end
+
+-- Largest slot count anything can reach: the Tin Fishbin at 11 by 10. Clients
+-- and servers must agree on it, so it never depends on options.
+M.MAX_SLOTS = 110
 
 function M.slot(cols, r, c)
     return (r - 1) * cols + c
@@ -61,7 +81,7 @@ function M.size(def, steps)
 end
 
 -- Slots a step needs filled, as { [slot] = prefab }, for a grid of cols x rows
--- before the step. Packs ignore cols/rows.
+-- before the step. Packs ignore cols/rows. How many of each: M.count.
 function M.required(def, kind, cols, rows)
     local need = {}
     if kind == "page" then
@@ -81,21 +101,28 @@ function M.required(def, kind, cols, rows)
             need[M.slot(cols, r, c)] = def.center
         end
     elseif kind == "col" then
+        local first = def.col_first or def.line_first
         for r = 1, rows do
-            need[M.slot(cols, r, cols)] = (r == 1 and def.line_first) or def.border
+            need[M.slot(cols, r, cols)] = (r == 1 and first) or def.border
         end
     elseif kind == "row" then
+        local first = def.row_first or def.line_first
         for c = 1, cols do
-            need[M.slot(cols, rows, c)] = (c == 1 and def.line_first) or def.border
+            need[M.slot(cols, rows, c)] = (c == 1 and first) or def.border
         end
     end
     return need
 end
 
+-- Items of `prefab` one slot needs.
+function M.count(def, prefab)
+    return def.counts ~= nil and def.counts[prefab] or 1
+end
+
 function M.cost(def, kind, cols, rows)
     local cost = {}
     for _, prefab in pairs(M.required(def, kind, cols, rows)) do
-        cost[prefab] = (cost[prefab] or 0) + 1
+        cost[prefab] = (cost[prefab] or 0) + M.count(def, prefab)
     end
     return cost
 end
@@ -116,8 +143,8 @@ local MODE_STEPS = {
     both = { "ring", "col", "row" },
 }
 
--- The step whose slots all hold their material, or nil.
--- prefab_at(slot) returns the prefab in that slot, or nil.
+-- The step whose slots all hold enough of their material, or nil.
+-- prefab_at(slot) returns the prefab in that slot and its stack size, or nil.
 -- Chests: a = cols, b = rows. Packs: a = pages.
 function M.find_upgrade(def, mode, a, b, max_extra, max_pages, prefab_at)
     local kinds = def.kind == "pack" and { "page" } or MODE_STEPS[mode]
@@ -125,7 +152,8 @@ function M.find_upgrade(def, mode, a, b, max_extra, max_pages, prefab_at)
         if M.fits(def, kind, a, b, max_extra, max_pages) then
             local ok = true
             for slot, prefab in pairs(M.required(def, kind, a, b)) do
-                if prefab_at(slot) ~= prefab then
+                local have, n = prefab_at(slot)
+                if have ~= prefab or (n or 1) < M.count(def, prefab) then
                     ok = false
                     break
                 end
@@ -135,6 +163,25 @@ function M.find_upgrade(def, mode, a, b, max_extra, max_pages, prefab_at)
             end
         end
     end
+end
+
+-- Slots the next upgrade would need, for the client's material hints: the
+-- union of every step the mode allows that still fits, or nil when none fits.
+function M.hint(def, mode, a, b, max_extra, max_pages)
+    local kinds = def.kind == "pack" and { "page" } or MODE_STEPS[mode]
+    local need
+    for _, kind in ipairs(kinds) do
+        if M.fits(def, kind, a, b, max_extra, max_pages) then
+            need = need or {}
+            for slot, prefab in pairs(M.required(def, kind, a, b)) do
+                need[slot] = need[slot] or prefab
+            end
+            if kind == "ring" then
+                break -- in "both", columns and rows only matter once rings stop fitting
+            end
+        end
+    end
+    return need
 end
 
 -- Where an item in old slot `slot` goes after a chest step grows the grid.
@@ -151,8 +198,12 @@ end
 
 -- Refunds ---------------------------------------------------------------------
 
-function M.decay(i)
-    return math.max(0.5, 1 - 0.0625 * (i - 1))
+-- Refund rate factor of each step: 15 points less per ring or page before it
+-- (a column or row counts a quarter of a ring), never below 0.40.
+M.STEP_WEIGHT = { ring = 1, page = 1, col = 0.25, row = 0.25 }
+
+function M.decay(depth)
+    return math.max(0.40, 1 - 0.15 * depth)
 end
 
 -- 4.3 gives 4, or 5 with 30% chance. rng() returns [0, 1).
@@ -161,16 +212,18 @@ function M.round(x, rng)
     return whole + ((rng() < x - whole) and 1 or 0)
 end
 
--- What steps first..#steps cost, each step's cost with its index.
+-- What steps first..#steps cost, each with the depth of the steps before it.
 local function step_costs(def, steps, first)
     local out = {}
     local work = {}
+    local depth = 0
     for i, kind in ipairs(steps) do
         local a, b = M.size(def, work)
         if i >= first then
-            out[#out + 1] = { i = i, cost = M.cost(def, kind, a, b) }
+            out[#out + 1] = { depth = depth, cost = M.cost(def, kind, a, b) }
         end
         work[#work + 1] = kind
+        depth = depth + (M.STEP_WEIGHT[kind] or 1)
     end
     return out
 end
@@ -191,7 +244,7 @@ end
 function M.refund(def, steps, first, base, raw, rng)
     local expected, total = {}, {}
     for _, sc in ipairs(step_costs(def, steps, first)) do
-        local rate = base * M.decay(sc.i)
+        local rate = base * M.decay(sc.depth)
         for prefab, n in pairs(sc.cost) do
             expected[prefab] = (expected[prefab] or 0) + n * rate
             total[prefab] = (total[prefab] or 0) + n
@@ -281,15 +334,39 @@ end
 -- Slowest a backpack can make anyone: carrying a statue (TUNING.HEAVY_SPEED_MULT).
 M.MIN_SPEED = 0.15
 
+local function round2(v)
+    return math.floor(v * 100 + 0.5) / 100
+end
+
 -- Walk speed of a backpack with `upgrades` extra pages. base: its vanilla
--- multiplier (piggyback 0.9). The first upgrade costs `first`, each later one
--- `step`. Rounded to 0.01, the only precision the game replicates; never below MIN_SPEED.
-function M.pack_speed(base, upgrades, first, step)
-    if upgrades <= 0 or (first <= 0 and step <= 0) then
+-- multiplier (piggyback 0.9). The first extra pages cost the most: speed
+-- approaches def.full, closing a share (1 - def.r) of the gap per page.
+-- scale stretches the page penalty (option: off 0, light 0.5, normal 1,
+-- heavy 1.3). Rounded to 0.01, the only precision the game replicates; never
+-- below MIN_SPEED.
+function M.pack_speed(def, base, upgrades, scale)
+    if upgrades <= 0 or scale <= 0 then
         return base
     end
-    local v = base - first - step * (upgrades - 1)
-    return math.max(M.MIN_SPEED, math.floor(v * 100 + 0.5) / 100)
+    local curve = def.full + (base - def.full) * def.r ^ upgrades
+    return math.max(M.MIN_SPEED, round2(base - scale * (base - curve)))
+end
+
+-- Extra speed multiplier on the wearer, on top of the backpack's own, by
+-- state. Riding and mighty Wolfgang skip equipment speed entirely in vanilla,
+-- so there it charges `share` of the page weight; wimpy Wolfgang pays `wimpy`
+-- more of it. 1 means nothing to add.
+function M.weight_multiplier(base, speed, state, share, wimpy)
+    local weight = 1 - speed / base -- page weight, as a fraction of the pack's vanilla speed
+    if weight <= 0 then
+        return 1
+    end
+    if state == "riding" or state == "mighty" then
+        return round2(1 - share * weight)
+    elseif state == "wimpy" then
+        return round2(1 - wimpy * weight)
+    end
+    return 1
 end
 
 -- Pages slow the wearer by at least `threshold` (0 = off): time to complain.
