@@ -220,9 +220,9 @@ local function TooHeavyToHop(inst)
     return HopPenalty(inst) > rules.HOP_LIMIT
 end
 
--- The penalty on his reach, eased by how much of the map he has explored
+-- The penalty on his reach, shaped by how much of the map he has explored
 -- (option). Vanilla reads the same share on both sides for Capricious
--- Movement; until his classified arrives it counts as nothing explored.
+-- Movement; until his classified arrives (client, briefly) the plain penalty.
 local function RangePenalty(inst)
     local penalty = HopPenalty(inst)
     if penalty <= 1 or not cfg.wortox_explore or inst.player_classified == nil or inst.GetSeeableTilePercent == nil then

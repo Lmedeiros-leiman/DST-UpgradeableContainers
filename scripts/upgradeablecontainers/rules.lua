@@ -383,7 +383,7 @@ function M.hop_penalty(base, speed)
     return base / speed
 end
 
--- Exploring the map eases the range penalty (not the HOP_LIMIT cut), like
+-- Exploring the map shapes the range penalty (not the HOP_LIMIT cut), like
 -- vanilla's Capricious Movement eases map hop cost. Unexplored, the weight
 -- counts HOP_START_SHARE times; it falls fast at first (squared) down to
 -- HOP_MIN_SHARE at the whole map explored. explored: 0..1.
