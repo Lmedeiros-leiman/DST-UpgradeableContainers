@@ -111,10 +111,13 @@ def outline(img, rgb, width):
 def build(atlases):
     chest, boards = atlases.find("treasurechest.tex"), atlases.find("boards.tex")
     slot = atlases.element("hud", "inv_slot.tex")
-    icon = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
-    d = ImageDraw.Draw(icon)
-    d.rounded_rectangle((2, 2, SIZE - 3, SIZE - 3), 14, fill=(46, 36, 28, 255), outline=(20, 14, 10, 255), width=3)
-    d.rounded_rectangle((6, 6, SIZE - 7, SIZE - 7), 11, outline=(122, 92, 60, 255), width=2)
+    # Panel drawn at 4x and scaled down, so its rounded corners are smooth.
+    k = 4
+    big = Image.new("RGBA", (SIZE * k, SIZE * k), (0, 0, 0, 0))
+    d = ImageDraw.Draw(big)
+    d.rounded_rectangle((2 * k, 2 * k, (SIZE - 2) * k - 1, (SIZE - 2) * k - 1), 14 * k, fill=(46, 36, 28, 255), outline=(20, 14, 10, 255), width=3 * k)
+    d.rounded_rectangle((6 * k, 6 * k, (SIZE - 6) * k - 1, (SIZE - 6) * k - 1), 11 * k, outline=(122, 92, 60, 255), width=2 * k)
+    icon = big.resize((SIZE, SIZE), Image.LANCZOS)
     step = 37
     for i in range(3):
         for j in range(3):
@@ -122,7 +125,19 @@ def build(atlases):
             put(icon, slot, 36, x, y)
             if (i, j) != (1, 1):
                 put(icon, boards, 30, x, y)
-    put(icon, outline(chest, (20, 14, 10), 1), 50, SIZE // 2, SIZE // 2)
+    # The chest is the subject: larger than a cell, on a pale halo so it
+    # reads at list size against the cream slots around it.
+    size = 60
+    chest = outline(chest.resize((size, size), Image.LANCZOS), (20, 14, 10), 1)
+    pad = 8
+    alpha = Image.new("L", (size + 2 * pad, size + 2 * pad), 0)
+    alpha.paste(chest.getchannel("A"), (pad, pad))
+    rim = alpha.filter(ImageFilter.GaussianBlur(3)).point(lambda v: 255 if v > 40 else 0)
+    halo = Image.new("RGBA", alpha.size, (238, 212, 170, 255))
+    halo.putalpha(rim.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(3)).point(lambda v: v * 4 // 5))
+    corner = (SIZE // 2 - size // 2, SIZE // 2 - size // 2)
+    icon.alpha_composite(halo, (corner[0] - pad, corner[1] - pad))
+    icon.alpha_composite(chest, corner)
     return icon
 
 
