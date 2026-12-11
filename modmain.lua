@@ -190,7 +190,7 @@ end
 local function OnPackEquipped(inst, data)
     local owner = data ~= nil and data.owner or nil
     -- Not when a player loads in (login, shard migration) already wearing it.
-    if owner == nil or not owner:HasTag("player") or owner.components.inventory == nil or owner.components.inventory.isloading then
+    if owner == nil or not owner:HasTag("player") or owner.components.inventory.isloading then
         return
     end
     local list
