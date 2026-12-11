@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
 """Build the mod icon and the Workshop preview from the game's own art.
 
-The chest and the boards are rendered from the game's anim files (build.bin,
-anim.bin, atlas) the way the game composes them: the chest in its "closed"
-pose (its own ground shadow left out), a pile of boards in front of it
-with the shadow its art carries. Nothing else is drawn.
+The vanilla wooden chest frame surrounds a 3x3 grid of HUD slots, with boards
+around a chest in the center. The center chest is rendered in its "closed"
+pose from the game's animation files.
 
 Writes, in the mod root:
     modicon.tex, modicon.xml   128x128 DXT5 with mipmaps, premultiplied alpha
@@ -19,6 +18,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import xml.etree.ElementTree as ET
 import zipfile
 
 from PIL import Image
@@ -181,6 +181,16 @@ def render(anim_zip, anim_name, scale, hide=()):
 
 # Icon ------------------------------------------------------------------------
 
+def atlas_element(archive, atlas_name, element_name):
+    atlas = ET.fromstring(archive.read(f"images/{atlas_name}.xml"))
+    texture = atlas.find("Texture").attrib["filename"]
+    img = read_ktex(archive.read(f"images/{texture}"))
+    element = atlas.find(f"Elements/Element[@name='{element_name}']")
+    u1, u2, v1, v2 = (float(element.attrib[key]) for key in ("u1", "u2", "v1", "v2"))
+    return img.crop((round(u1 * img.width), round((1 - v2) * img.height),
+                     round(u2 * img.width), round((1 - v1) * img.height)))
+
+
 def put(canvas, img, width, cx, cy):
     img = img.resize((width, round(img.height * width / img.width)), Image.LANCZOS)
     canvas.alpha_composite(img, (round(cx - img.width / 2), round(cy - img.height / 2)))
@@ -189,10 +199,30 @@ def put(canvas, img, width, cx, cy):
 def build(data_dir):
     anim = os.path.join(data_dir, "anim")
     chest = render(os.path.join(anim, "treasure_chest.zip"), "closed", 2, hide=("sparkle", "chest_shadow"))
-    boards = render(os.path.join(anim, "boards.zip"), "idle", 2)
-    img = Image.new("RGBA", (PREVIEW, PREVIEW), (0, 0, 0, 0))
-    put(img, chest, 400, 248, 212)
-    put(img, boards, 300, 330, 400)
+    with zipfile.ZipFile(os.path.join(anim, "ui_chest_3x3.zip")) as archive:
+        frame = read_ktex(archive.read("atlas-0.tex"))
+    frame = frame.crop(frame.getbbox())
+    with zipfile.ZipFile(os.path.join(data_dir, "databundles", "images.zip")) as archive:
+        slot = atlas_element(archive, "hud", "inv_slot.tex")
+        boards = atlas_element(archive, "inventoryimages1", "boards.tex")
+
+    img = Image.new("RGBA", (PREVIEW, PREVIEW))
+    # The slot grid spans (26, 42) to (284, 290) within the 309x336 frame art.
+    scale = PREVIEW / frame.height
+    frame_width = round(frame.width * scale)
+    put(img, frame, frame_width, PREVIEW / 2, PREVIEW / 2)
+    left = (PREVIEW - frame_width) / 2 + 26 * scale
+    top = 42 * scale
+    step_x, step_y = (284 - 26) * scale / 3, (290 - 42) * scale / 3
+    for row in range(3):
+        for col in range(3):
+            x = left + (col + 0.5) * step_x
+            y = top + (row + 0.5) * step_y
+            put(img, slot, round(step_x - PREVIEW / ICON), x, y)
+            if (row, col) == (1, 1):
+                put(img, chest, round(step_x * 0.92), x, y)
+            else:
+                put(img, boards, round(step_x * 0.82), x, y)
     return img
 
 
