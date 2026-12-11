@@ -261,6 +261,22 @@ test("controller turns pages only past the ends of the row", function()
     eq(R.page_turn(8, 8, 0, 1, 3), nil, "up or down")
 end)
 
+test("backpack speed: 10% then 4% per page, piggyback from 0.9 by 2%", function()
+    near(R.pack_speed(1, 0, 0.10, 0.04), 1, "no pages")
+    near(R.pack_speed(1, 1, 0.10, 0.04), 0.90, "2 pages")
+    near(R.pack_speed(1, 5, 0.10, 0.04), 0.74, "6 pages")
+    near(R.pack_speed(1, 9, 0.10, 0.04), 0.58, "10 pages")
+    near(R.pack_speed(0.9, 0, 0.02, 0.02), 0.9, "piggyback base")
+    near(R.pack_speed(0.9, 1, 0.02, 0.02), 0.88, "piggyback 2 pages")
+    near(R.pack_speed(0.9, 9, 0.02, 0.02), 0.72, "piggyback 10 pages")
+    near(R.pack_speed(1, 9, 0, 0), 1, "off")
+    near(R.pack_speed(1, 30, 0.10, 0.10), 0.1, "floor")
+    for k = 0, 9 do
+        local v = R.pack_speed(1, k, 0.10, 0.06)
+        eq(math.abs(v * 100 - math.floor(v * 100 + 0.5)) < 1e-6, true, "two decimals at " .. k)
+    end
+end)
+
 -- Widget params -------------------------------------------------------------------
 
 Vector3 = function(x, y, z) return { x = x, y = y, z = z } end

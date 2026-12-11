@@ -51,6 +51,27 @@ A chest at 9x9 has cost 3 + 8 + 16 + 24 = 51 boards in all.
 - With the integrated backpack (the inventory bar option, always on with a controller), the bar shows one page too, with the same buttons next to it.
 - With a controller, in the open inventory: moving the cursor right from the last backpack slot turns to the next page and puts the cursor on its first slot; moving left from the first slot goes back a page, to its last slot. On the last (or first) page the cursor moves as in vanilla. No button is added, so nothing clashes with the game's controller bindings.
 
+### Weight
+
+Nothing comes free: every extra page slows whoever wears the backpack. With `k` extra pages,
+
+    speed = base - first - step * (k - 1)        (k >= 1; base at k = 0)
+
+rounded to 0.01 (the only precision the game sends to clients), never below 0.1. `base` is the backpack's vanilla multiplier: 1, or 0.9 for the Piggyback.
+
+| Pages | Backpack, Insulated Pack, Spicepack, Krampus Sack (normal: 10% + 4%) | Piggyback (2% per page) |
+|---|---|---|
+| 1 | 1.00 | 0.90 |
+| 2 | 0.90 | 0.88 |
+| 4 | 0.82 | 0.84 |
+| 6 | 0.74 | 0.80 |
+| 8 | 0.66 | 0.76 |
+| 10 | 0.58 | 0.72 |
+
+Equipment multipliers multiply each other (a cane at 1.25 with a 0.58 backpack walks at 0.73). Characters and buffs that soften slow equipment (the `vigorbuff` tag, WX-78's modules) soften this too, on purpose.
+
+Wortox can't wear a backpack with extra pages, except the Krampus Sack (option "Wortox: Krampus Sack only", default on). The check wraps `IsRestricted` on the equippable and its replica, so the client doesn't offer the action and the server refuses it; a Wortox who loads in wearing one finds it in his inventory instead.
+
 ## Taking upgrades back
 
 Each way a container comes apart returns part of the upgrade materials. The base container itself follows vanilla.
@@ -138,6 +159,9 @@ The mod depends on no other mod and listens to no other mod's events. It only an
 | Max chest size | 5x5, 7x7, 9x9 | 9x9 |
 | Upgrade mode | ring, row/column, both | ring |
 | Max backpack pages | 2 to 10 | 10 |
+| Backpack slowdown (first page, each later one) | off, light (5% + 2%), normal (10% + 4%), heavy (10% + 6%) | normal |
+| Piggyback slowdown per page | off, 1%, 2%, 3% | 2% |
+| Wortox: Krampus Sack only | on, off | on |
 | Hammer downgrade | on, off | on |
 | Staff refund | 0, 25, 50, 60, 80, 100% | 80% |
 | Hammer refund | 0, 25, 50, 75, 100% | 50% |

@@ -174,6 +174,24 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
         eq(select(1, at(c, 12)), "flint", "page 2 item")
         eq(select(2, at(c, 1)), 1, "one rope left per slot")
         eq(pack._uc_a:value(), 10, "net pages")
+        eq(pack.components.equippable.walkspeedmult, 0.58, "10 pages: 10% + 8 x 4% slower")
+        eq(pack.replica.inventoryitem.classified.walkspeedmult:value(), 58, "speed sent to clients")
+        local wortox = { prefab = "wortox", userid = "", HasTag = function() return true end, HasAnyTag = function() return true end }
+        local wilson = { prefab = "wilson", userid = "", HasTag = function() return true end, HasAnyTag = function() return true end }
+        eq(pack.components.equippable:IsRestricted(wortox), true, "Wortox can't wear it")
+        eq(pack.replica.equippable:IsRestricted(wortox), true, "Wortox can't wear it (replica)")
+        eq(pack.components.equippable:IsRestricted(wilson), false, "Wilson can")
+    end)
+
+    check("piggyback starts at 0.9 and loses 2% per page; unpaged backpack is free for Wortox", function()
+        local pig = spawn("piggyback")
+        eq(pig.components.equippable.walkspeedmult, 0.9, "vanilla")
+        with_steps(pig, { "page", "page" })
+        eq(pig.components.equippable.walkspeedmult, 0.86, "3 pages")
+        with_steps(pig, {})
+        eq(pig.components.equippable.walkspeedmult, 0.9, "back to vanilla")
+        local wortox = { prefab = "wortox", userid = "", HasTag = function() return true end, HasAnyTag = function() return true end }
+        eq(pig.components.equippable:IsRestricted(wortox), false, "no pages, no restriction")
     end)
 
     check("hammer inside undoes the last ring", function()
@@ -285,6 +303,9 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
         sack:PushEvent("unequipped", {})
         sack:PushEvent("unequipped", {})
         eq(c.numslots, 42, "3 pages")
+        local wortox = { prefab = "wortox", userid = "", HasTag = function() return true end, HasAnyTag = function() return true end }
+        eq(sack.components.equippable:IsRestricted(wortox), false, "Wortox may wear a paged Krampus Sack")
+        eq(sack.components.equippable.walkspeedmult, 0.86, "Krampus Sack, 3 pages")
         eq(sack:HasTag("uc_paged"), true, "tag")
         eq(AllRecipes.krampus_sack ~= nil, true, "deconstruct recipe")
         eq(FunctionOrValue(AllRecipes.krampus_sack.no_deconstruction, sack), false, "staff may target")

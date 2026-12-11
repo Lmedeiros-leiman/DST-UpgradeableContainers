@@ -11,6 +11,15 @@ local RAW = {
     high = { staff = 0.50, hammer = 0.50, fire = 0.20 },
 }
 
+-- Backpack slowdown per page: first upgrade, each later one.
+local SLOW = {
+    off = { first = 0, step = 0 },
+    light = { first = 0.05, step = 0.02 },
+    normal = { first = 0.10, step = 0.04 },
+    heavy = { first = 0.10, step = 0.06 },
+}
+local piggyback_step = GetModConfigData("piggyback_slow")
+
 local packs = GetModConfigData("packs")
 local cfg = {
     enabled = {
@@ -34,6 +43,11 @@ local cfg = {
     smolder = GetModConfigData("smolder"),
     krampus_staff = GetModConfigData("krampus_staff"),
     krampus_factor = GetModConfigData("krampus_factor"),
+    slow = {
+        pack = SLOW[GetModConfigData("pack_slow")] or SLOW.normal,
+        piggyback = { first = piggyback_step, step = piggyback_step },
+    },
+    wortox_krampus_only = GetModConfigData("wortox_krampus_only"),
 }
 G.TUNING.UPGRADEABLECONTAINERS = cfg
 
@@ -112,6 +126,32 @@ AddClassPostConstruct("widgets/containerwidget", pages.HookContainerWidget)
 AddClassPostConstruct("widgets/inventorybar", pages.HookInventoryBar)
 
 --------------------------------------------------------------------------
+-- Wortox wears no upgraded backpack except the Krampus Sack
+--------------------------------------------------------------------------
+
+-- Wraps IsRestricted of an equippable or its replica: both sides ask it
+-- (server to equip, client to offer the action). uc_paged replicates.
+local function KeepFromWortox(equippable, item)
+    local IsRestricted = equippable.IsRestricted
+    function equippable:IsRestricted(target)
+        return (target ~= nil and target.prefab == "wortox" and item:HasTag("uc_paged")) or IsRestricted(self, target)
+    end
+end
+
+local function WortoxBlockable(prefab)
+    local def = prefab ~= nil and rules.DEFS[prefab] or nil
+    return cfg.wortox_krampus_only and def ~= nil and def.kind == "pack" and prefab ~= "krampus_sack"
+end
+
+-- Clients: the replica is built after the prefab name is set. On the server
+-- it is built inside the prefab function (no name yet) and wrapped below.
+AddClassPostConstruct("components/equippable_replica", function(self)
+    if not G.TheWorld.ismastersim and WortoxBlockable(self.inst.prefab) then
+        KeepFromWortox(self, self.inst)
+    end
+end)
+
+--------------------------------------------------------------------------
 -- Server
 --------------------------------------------------------------------------
 
@@ -167,6 +207,10 @@ for prefab, def in pairs(rules.DEFS) do
             return
         end
         inst:AddComponent("upgradeablecontainer")
+        if WortoxBlockable(prefab) then
+            KeepFromWortox(inst.components.equippable, inst)
+            KeepFromWortox(inst.replica.equippable, inst)
+        end
 
         local PreLoad = inst.OnPreLoad
         inst.OnPreLoad = function(inst, data, newents)

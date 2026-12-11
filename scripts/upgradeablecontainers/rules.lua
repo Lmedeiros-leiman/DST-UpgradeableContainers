@@ -278,4 +278,15 @@ function M.page_turn(i, n, dx, page, pages)
     end
 end
 
+-- Walk speed of a backpack with `upgrades` extra pages. base: its vanilla
+-- multiplier (piggyback 0.9). The first upgrade costs `first`, each later one
+-- `step`. Rounded to 0.01, the only precision the game replicates; never below 0.1.
+function M.pack_speed(base, upgrades, first, step)
+    if upgrades <= 0 or (first <= 0 and step <= 0) then
+        return base
+    end
+    local v = base - first - step * (upgrades - 1)
+    return math.max(0.1, math.floor(v * 100 + 0.5) / 100)
+end
+
 return M

@@ -19,6 +19,9 @@ local UpgradeableContainer = Class(function(self, inst)
     self.inst = inst
     self.def = rules.DEFS[inst.prefab]
     self.steps = {}
+    -- Vanilla walk speed of a backpack (piggyback 0.9), before pages slow it.
+    local equippable = inst.components.equippable
+    self.basespeed = equippable ~= nil and equippable.walkspeedmult or nil
 end)
 
 -- Size ---------------------------------------------------------------------------
@@ -65,6 +68,7 @@ function UpgradeableContainer:ApplySize(remap)
     SetNet(self.inst, a, b)
     if self.def.kind == "pack" then
         self.inst:AddOrRemoveTag("uc_paged", #self.steps > 0)
+        self:ApplySpeed()
     end
     if container == nil then
         return
@@ -99,6 +103,17 @@ function UpgradeableContainer:ApplySize(remap)
         end
     end
     container.ignoreoverstacked = ignore
+end
+
+-- Each page slows the wearer (options "Backpack slowdown" and "Piggyback slowdown").
+function UpgradeableContainer:ApplySpeed()
+    local equippable = self.inst.components.equippable
+    if equippable == nil then
+        return
+    end
+    local slow = Cfg().slow[self.inst.prefab == "piggyback" and "piggyback" or "pack"]
+    local speed = rules.pack_speed(self.basespeed or 1, #self.steps, slow.first, slow.step)
+    equippable.walkspeedmult = speed ~= 1 and speed or self.basespeed
 end
 
 -- Upgrade and downgrade ---------------------------------------------------------

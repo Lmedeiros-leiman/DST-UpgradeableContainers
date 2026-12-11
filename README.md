@@ -24,6 +24,8 @@ The rules follow how the Workshop mod "Upgradeable Chest" plays. This mod doesn'
 | Spicepack | nitre |
 | Piggyback | pig skin |
 
+**Weight.** Every extra page slows you down: 10% for the first, 4% for each later one, so a 10-page backpack walks at 0.58. The Piggyback starts at its usual 0.90 and loses 2% per page. Wortox can't wear an upgraded backpack, except the Krampus Sack.
+
 **Undo.** Leave only a hammer inside and close the container (backpacks: unequip it). The last upgrade comes off, 5 hammer uses are spent, and part of its materials goes back into the container.
 
 **Taking it apart.** With default options, the first upgrade returns 80% of its materials with the Deconstruction Staff, 50% with a hammer or an explosion, and 20% when the container burns. Each later upgrade returns a bit less, down to half of that. Part of what's lost comes back as raw ingredients (logs for boards, cut grass for rope). Stacks dropped by fire may already be smoldering.
