@@ -376,6 +376,10 @@ end
 -- can't hop at all.
 M.HOP_LIMIT = 1.5
 
+-- Seconds a player keeps quiet after a backpack line (HEAVY or WORTOX), so
+-- swapping packs back and forth doesn't repeat it every time.
+M.PACK_LINE_COOLDOWN = 30
+
 function M.hop_penalty(base, speed)
     if speed <= 0 or speed >= base then
         return 1
