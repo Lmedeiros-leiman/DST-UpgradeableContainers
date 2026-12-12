@@ -25,6 +25,7 @@
 - [ ] Insulated Pack with 2 pages: page 1 slots are blue, page 2 slots are not; in the integrated bar too.
 - [ ] Backpack with pages: page 1 empty slots show faded rope; at the cap they don't.
 - [ ] Put on a 6-page Backpack as Wilson, Wolfgang and Wes: each says their own line in a speech bubble (Wes mimes).
+- [ ] As Wilson, take the 6-page Backpack off and put it back on right away: no second line. Wait 30 seconds and put it on again: he speaks.
 - [ ] Wortox in a Backpack with 2 extra pages: a right-click hop on a far spot makes him walk closer than without the pack before hopping; the map hop shows more souls for the same spot. With 4 extra pages: no hop on right-click or map, and he says why when he puts it on.
 
 ## Refunds
