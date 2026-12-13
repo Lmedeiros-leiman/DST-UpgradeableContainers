@@ -55,7 +55,7 @@ The staff can also take the extra pages off a Krampus Sack lying on the ground. 
 
 ## Options
 
-All server options; see `modinfo.lua`. Each container type can be turned off, along with each refund, the max size, the upgrade mode (ring, row/column, both), the backpack slot cap, the weight and who feels it, the Insulated Pack's cold page, the Elastispacer rule, the Salt Box and Scaled Chest costs, refund decay, the material hints, the hammer undo and the Krampus Sack staff.
+All server options; see `modinfo.lua`. Each container type can be turned off, along with upgrades registered by other mods, each refund, the max size, the upgrade mode (ring, row/column, both), the backpack slot cap, the weight and who feels it, the Insulated Pack's cold page, the Elastispacer rule, the Salt Box and Scaled Chest costs, refund decay, the material hints, the hammer undo and the Krampus Sack staff.
 
 **Languages.** Speech and page buttons in English, Portuguese, Spanish, Russian and Chinese (simplified and traditional), each written after the game's own translation of that character. Options in English and Portuguese.
 
@@ -67,7 +67,24 @@ All server options; see `modinfo.lua`. Each container type can be turned off, al
 
 Nothing here depends on another mod. Any mod can read the state and listen to the events; this one doesn't know who does.
 
-**State.** The component `upgradeablecontainer` (server only) holds the upgrades as a list of steps, oldest first: `"ring"`, `"col"` or `"row"` for chests, `"page"` for backpacks. It saves them as `{ steps = { ... } }` and applies them on load before the container loads its items.
+To make a container upgradeable, add its rule to the shared registry at top level in your `modmain.lua`, on both server and client:
+
+```lua
+local G = GLOBAL
+local defs = G.rawget(G, "UPGRADEABLECONTAINERS_DEFS") or {}
+G.rawset(G, "UPGRADEABLECONTAINERS_DEFS", defs)
+defs.my_chest = { kind = "chest", border = "boards" }
+defs.my_pack  = { kind = "pack", material = "rope", full = 0.50, r = 0.72 }
+defs.some_vanilla_prefab = false -- opt out
+```
+
+Set `all_clients_require_mod = true` so every client registers the same rule. Chests need `border`; optional material fields are `top`, `center`, `line_first`, `col_first` and `row_first`, with per-material `counts`. Packs need `material` and `full`; `r` defaults to the Backpack curve, and `round_up` lets the last page pass the configured cap. Either kind can set `params` to a widget params table or to the name of an entry in `containers.params`.
+
+The mod reads chest columns, rows and spacing from the real row-major slot positions. It reads pack page size from the real slot count. It never changes shared `containers.params` entries. A registry rule replaces the built-in rule for that prefab; `false` opts out. The `Containers registered by other mods` option controls these rules, and a registered vanilla prefab also needs its built-in option enabled.
+
+Unsupported layouts are skipped with one log line per prefab. This includes specific-item slots, dynamic slot positions or scale, non-grid chest positions, mismatched chest slot counts, malformed rules, and packs whose second page would exceed 110 slots. A client that cannot resolve an upgraded layout uses a centered plain grid or its local pack slot count so the slots remain reachable.
+
+**State.** The component `upgradeablecontainer` (server only) holds the upgrades as a list of steps, oldest first: `"ring"`, `"col"` or `"row"` for chests, `"page"` for backpacks. It saves them with the resolved base geometry as `{ steps = { ... }, base = { ... } }` and applies them on load before the container loads its items. Saves from 0.1.x that only contain `steps` use the built-in declared base.
 
 - `GetSteps()` returns a copy of the list.
 - `SetSteps(steps)` sets the list and resizes the container, with no cost and no refund. Call it while the container is closed. Items whose slot no longer exists move to a free slot or drop.
@@ -84,7 +101,7 @@ A container that burns or comes apart loses its steps right after its refund dro
 
 When a hammer or an explosion removes the container, the refund comes after the removal, so only `TheWorld` listeners get `upgradeablecontainer_refunded`; listen there for refunds. When the container survives (a Krampus Sack, a chest collapsed into a pile), it still has its old slot count during the event and shrinks right after.
 
-**Other changes.** `containers.MAXITEMSLOTS` is raised to 110 (a Tin Fishbin at 11 by 10). Upgraded containers get their own copy of `containers.params[prefab]`, so mods that change those params should do it at load.
+**Other changes.** `containers.MAXITEMSLOTS` is raised to at least 110 (a Tin Fishbin at 11 by 10). Each instance receives its own widget params data; shared `containers.params` tables are not changed. Register a rule before prefab registration so the hook can be installed.
 
 ## Development
 

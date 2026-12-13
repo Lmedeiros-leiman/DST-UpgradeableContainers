@@ -19,7 +19,7 @@ description = T(
         .. "Toda regra de balanço tem uma opção para desligar ou afrouxar."
 )
 author = "Frytura"
-version = "0.1.0"
+version = "0.2.0"
 
 api_version = 10
 icon_atlas = "modicon.xml"
@@ -62,6 +62,7 @@ configuration_options = {
     toggle("saltbox", T("Upgrade Salt Box", "Ampliar Caixa de Sal"), T("Salt crystals in every border slot, a blue gem in the center.", "Cristais de sal na borda, gema azul no centro.")),
     toggle("fish_box", T("Upgrade Tin Fishbin", "Ampliar Peixeira"), T("Rope in every border slot.", "Corda em cada slot da borda.")),
     toggle("packs", T("Upgrade backpacks", "Ampliar mochilas"), T("Fill page 1 with the material and unequip: rope, electrical doodads, nitre, pig skin.", "Encha a página 1 com o material e desequipe: corda, doodad elétrico, salitre, pele de porco.")),
+    toggle("other_mods", T("Containers registered by other mods", "Containers registrados por outros mods"), T("Allow upgrades for containers declared in UPGRADEABLECONTAINERS_DEFS.", "Permite ampliar containers declarados em UPGRADEABLECONTAINERS_DEFS.")),
     {
         name = "max_size",
         label = T("Max chest size", "Tamanho máximo do baú"),

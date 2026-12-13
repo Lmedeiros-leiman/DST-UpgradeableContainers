@@ -5,6 +5,12 @@ local widgets = G.require("upgradeablecontainers/widgets")
 local pages = G.require("upgradeablecontainers/pages")
 local AllStrings = G.require("upgradeablecontainers/strings")
 
+local builtin_defs = {}
+for prefab, def in pairs(rules.DEFS) do
+    builtin_defs[prefab] = def
+end
+local builtin_enabled = {}
+
 local RAW = {
     off = { staff = 0, hammer = 0, fire = 0 },
     normal = { staff = 0.25, hammer = 0.25, fire = 0.10 },
@@ -24,6 +30,7 @@ local cfg = {
         fish_box = GetModConfigData("fish_box"),
         backpack = packs, icepack = packs, spicepack = packs, piggyback = packs, krampus_sack = packs,
     },
+    other_mods = GetModConfigData("other_mods") ~= false,
     max_extra = GetModConfigData("max_size"),
     mode = GetModConfigData("mode"),
     pack_cap = GetModConfigData("pack_cap"),
@@ -54,7 +61,226 @@ end
 if GetModConfigData("scale_in_center") then
     rules.scale_in_center(rules.DEFS)
 end
+for prefab, enabled in pairs(cfg.enabled) do
+    builtin_enabled[prefab] = enabled
+end
 G.TUNING.UPGRADEABLECONTAINERS = cfg
+
+local registry = G.rawget(G, "UPGRADEABLECONTAINERS_DEFS")
+if type(registry) ~= "table" then
+    registry = {}
+    G.rawset(G, "UPGRADEABLECONTAINERS_DEFS", registry)
+end
+local registered = {}
+local hooked = {}
+local resolved = {}
+
+local function EffectiveEnabled(prefab)
+    if registered[prefab] then
+        local entry = G.rawget(registry, prefab)
+        return entry ~= nil and entry ~= false and cfg.other_mods
+            and (builtin_defs[prefab] == nil or builtin_enabled[prefab] == true)
+    end
+    return builtin_enabled[prefab] == true
+end
+
+cfg.enabled_for = EffectiveEnabled
+widgets.set_options(EffectiveEnabled, cfg.hammer_downgrade)
+
+local function ParamsFor(prefab, def)
+    local params = def.params
+    if type(params) == "table" then
+        return params
+    elseif type(params) == "string" then
+        return containers.params[params]
+    end
+    return containers.params[prefab]
+end
+
+local function CurrentDefinition(prefab)
+    local entry = G.rawget(registry, prefab)
+    if entry ~= nil then
+        return entry == false and nil or entry
+    end
+    return builtin_defs[prefab]
+end
+
+local function ResolvePrefab(prefab)
+    if resolved[prefab] ~= nil then
+        return resolved[prefab] ~= false and resolved[prefab] or nil
+    end
+    local def = CurrentDefinition(prefab)
+    if type(def) ~= "table" then
+        rules.DEFS[prefab] = nil
+        resolved[prefab] = false
+        return nil
+    end
+
+    local base = ParamsFor(prefab, def)
+    if base == nil or base.widget == nil then
+        -- No params: the mod that owns this prefab isn't loaded.
+        rules.DEFS[prefab] = nil
+        resolved[prefab] = false
+        return nil
+    end
+
+    local widget = base.widget
+    local positions = widget.slotpos or {}
+    local slots = widget.numslots or #positions
+    local layout = {
+        positions = positions,
+        numslots = slots,
+        specific = base.usespecificslotsforitems == true or widget.usespecificslotsforitems == true,
+        dynamic = base.slotposfn ~= nil or base.slotscalefn ~= nil
+            or widget.slotposfn ~= nil or widget.slotscalefn ~= nil,
+    }
+    local adopted, reason = rules.resolve(def, layout)
+    if adopted == nil then
+        rules.DEFS[prefab] = nil
+        widgets.set_unresolved(prefab, def.kind, base)
+        widgets.disable(prefab, reason or "unsupported container layout")
+        resolved[prefab] = false
+        return nil
+    end
+    rules.DEFS[prefab] = adopted
+    resolved[prefab] = adopted
+    return adopted
+end
+
+widgets.set_resolver(ResolvePrefab)
+
+local OnSizeDirty, OnPackEquipped, OnPackWorn, OnPackOff, OnPackClose, UpdateWeight
+local OnClose, OnBurnt, OnDeconstruct, WrapFinish
+
+local function HookPrefab(prefab)
+    if type(prefab) ~= "string" or hooked[prefab] then
+        return
+    end
+    hooked[prefab] = true
+    AddPrefabPostInit(prefab, function(inst)
+        -- Every hooked entity gets the same network schema, even if local
+        -- geometry validation or options turn upgrades off.
+        inst._uc_a = G.net_byte(inst.GUID, "upgradeablecontainers._a", "upgradeablecontainers_dirty")
+        inst._uc_b = G.net_byte(inst.GUID, "upgradeablecontainers._b", "upgradeablecontainers_dirty")
+        if not G.TheWorld.ismastersim then
+            inst:ListenForEvent("upgradeablecontainers_dirty", OnSizeDirty)
+            return
+        end
+        local def = ResolvePrefab(prefab)
+        if def == nil then
+            return
+        end
+        local container = inst.components.container
+        if container == nil then
+            inst:DoTaskInTime(0, function()
+                if inst:IsValid() and inst.components.container ~= nil then
+                    widgets.disable(prefab, "container was added after prefab initialization")
+                end
+            end)
+            return
+        end
+
+        local data = widgets.params(prefab, 0, 0)
+        local expected = widgets.expected_slots(data)
+        if data == nil then
+            return
+        end
+        local oldnumslots, oldwidget = container.numslots, container.widget
+        local key = widgets.key(prefab)
+        G.removesetter(container, "numslots")
+        container.numslots = 0
+        local ok = G.pcall(container.WidgetSetup, container, key, data)
+        if not ok or container.widget ~= data.widget or container.numslots ~= expected then
+            G.removesetter(container, "numslots")
+            container.numslots = oldnumslots
+            G.removesetter(container, "widget")
+            container.widget = oldwidget
+            G.makereadonly(container, "numslots")
+            G.makereadonly(container, "widget")
+            widgets.disable(prefab, "base widget setup did not produce the expected slot count")
+            return
+        end
+
+        inst:AddComponent("upgradeablecontainer")
+        inst.components.upgradeablecontainer._widgetdata = data
+        inst.components.upgradeablecontainer._widgetkey = key
+        if def.kind == "pack" then
+            inst:ListenForEvent("equipped", OnPackEquipped)
+            inst:ListenForEvent("equipped", OnPackWorn)
+            inst:ListenForEvent("unequipped", OnPackOff)
+            inst:ListenForEvent("onremove", OnPackOff)
+            inst:ListenForEvent("upgradeablecontainer_weightchanged", UpdateWeight)
+        end
+        if prefab == "icepack" and cfg.insulated_first_page then
+            local n = def.n
+            inst:AddComponent("preserver")
+            inst.components.preserver:SetPerishRateMultiplier(function(pack, item)
+                local slot = pack.components.container ~= nil and pack.components.container:GetItemSlot(item) or nil
+                return (slot ~= nil and slot > n) and 1 or G.TUNING.PERISH_FRIDGE_MULT
+            end)
+        end
+
+        local PreLoad = inst.OnPreLoad
+        inst.OnPreLoad = function(inst, data, newents)
+            if PreLoad ~= nil then
+                PreLoad(inst, data, newents)
+            end
+            local uc = inst.components.upgradeablecontainer
+            if uc ~= nil then
+                uc:PreLoad(data ~= nil and data.upgradeablecontainer or nil, data, newents)
+            end
+        end
+
+        inst:ListenForEvent("onclose", def.kind == "pack" and OnPackClose or OnClose)
+        if def.kind == "pack" then
+            inst:ListenForEvent("unequipped", OnClose)
+        end
+        inst:ListenForEvent("onburnt", OnBurnt)
+        inst:ListenForEvent("burntup", OnBurnt)
+        inst:ListenForEvent("ondeconstructstructure", OnDeconstruct)
+
+        local workable = inst.components.workable
+        if workable ~= nil then
+            workable.onfinish = WrapFinish(workable.onfinish)
+            local SetOnFinishCallback = workable.SetOnFinishCallback
+            function workable:SetOnFinishCallback(fn)
+                SetOnFinishCallback(self, WrapFinish(fn))
+            end
+        end
+        if prefab == "krampus_sack" and cfg.krampus_staff then
+            inst.no_delete_on_deconstruct = true
+        end
+    end)
+end
+
+local function RegisterDefinition(prefab, value)
+    registered[prefab] = true
+    resolved[prefab] = nil
+    if value == false then
+        rules.DEFS[prefab] = nil
+    elseif type(value) == "table" then
+        rules.DEFS[prefab] = value
+    end
+    cfg.enabled[prefab] = EffectiveEnabled(prefab)
+    HookPrefab(prefab)
+end
+
+for prefab in pairs(builtin_defs) do
+    HookPrefab(prefab)
+end
+for prefab, def in pairs(registry) do
+    RegisterDefinition(prefab, def)
+end
+
+-- Mods loaded after this one add their entries later, still before prefabs
+-- register: hook those as they come. (__newindex only fires for new keys; a
+-- later overwrite is read lazily by CurrentDefinition.)
+G.setmetatable(registry, {
+    __newindex = function(t, prefab, value)
+        G.rawset(t, prefab, value)
+        RegisterDefinition(prefab, value)
+    end,
+})
 
 -- The client's language: a language pack's code (LanguageTranslator.defaultlang,
 -- set by LoadPOFile; the game's own languages set it too), else the game's locale.
@@ -83,34 +309,16 @@ AddGamePostInit(UseLanguage)
 -- The count is fixed, so server and clients agree whatever the options say.
 containers.MAXITEMSLOTS = math.max(containers.MAXITEMSLOTS, rules.MAX_SLOTS)
 
--- Ice Box, Salt Box and Tin Fishbin refuse their upgrade materials, and the
--- hammer that undoes an upgrade, in vanilla.
-for prefab, def in pairs(rules.DEFS) do
-    local params = containers.params[prefab]
-    if def.kind == "chest" and params.itemtestfn ~= nil and (cfg.enabled[prefab] or cfg.hammer_downgrade) then
-        local materials = {}
-        if cfg.enabled[prefab] then
-            for _, key in ipairs({ "border", "top", "center", "line_first", "col_first", "row_first" }) do
-                if def[key] ~= nil then
-                    materials[def[key]] = true
-                end
-            end
-        end
-        local hammer = cfg.hammer_downgrade
-        local itemtestfn = params.itemtestfn
-        params.itemtestfn = function(container, item, slot)
-            return materials[item.prefab] == true or (hammer and item:HasTag("HAMMER_tool")) or itemtestfn(container, item, slot)
-        end
-    end
-end
-
 --------------------------------------------------------------------------
 -- Client: build the container's size from the net values
 --------------------------------------------------------------------------
 
 local function ApplyClientSize(replica)
     local inst = replica.inst
-    containers.widgetsetup(replica, inst.prefab, widgets.params(inst.prefab, inst._uc_a:value(), inst._uc_b:value()))
+    local data = widgets.params(inst.prefab, inst._uc_a:value(), inst._uc_b:value())
+    if data ~= nil then
+        containers.widgetsetup(replica, widgets.key(inst.prefab), data)
+    end
 end
 
 -- A classified's slot count is fixed once its net listeners start, the frame
@@ -133,7 +341,7 @@ AddClassPostConstruct("components/container_replica", function(self)
     end
 end)
 
-local function OnSizeDirty(inst)
+OnSizeDirty = function(inst)
     local replica = inst.replica.container
     if replica == nil then
         return
@@ -184,6 +392,7 @@ if cfg.kit_exclusive then
         local target, kit, doer = act.target, act.invobject, act.doer
         local uc = target ~= nil and target.components.upgradeablecontainer or nil
         if uc ~= nil and #uc.steps > 0 and doer ~= nil and kit ~= nil
+            and kit.prefab == "chestupgrade_stacksize"
             and kit.components.upgrader ~= nil and target.components.upgradeable ~= nil
             and kit.components.upgrader:CanUpgrade(target, doer) and target.components.upgradeable:CanUpgrade() then
             local key = LineKey(doer, Strings.KIT)
@@ -195,14 +404,21 @@ if cfg.kit_exclusive then
 end
 
 -- A backpack with extra pages, except the Krampus Sack, weighs a Wortox down:
--- his hop penalty is the pack's vanilla speed over its speed now. Both sides
--- know it (the walk speed replicates), so they agree on the hop range.
+-- his hop penalty is the pack's vanilla speed over its speed with its pages.
+-- Both sides know the page count (net var), so they agree on the hop range.
 local function PackHopPenalty(item)
-    if item == nil or not item:HasTag("uc_paged") or item.prefab == "krampus_sack" then
+    if item == nil or item._uc_a == nil or item.prefab == "krampus_sack" then
         return 1
     end
+    local def = widgets.definition(item.prefab)
+    if def == nil or def.kind ~= "pack" then
+        return 1
+    end
+    local pages_count = item._uc_a:value()
+    pages_count = pages_count > 0 and pages_count or 1
     local base = item.prefab == "piggyback" and G.TUNING.PIGGYBACK_SPEED_MULT or 1
-    return rules.hop_penalty(base, item.replica.inventoryitem:GetWalkSpeedMult())
+    local speed = rules.pack_speed(def, base, pages_count - 1, cfg.slow_scale)
+    return rules.hop_penalty(base, speed)
 end
 
 local function HopPenalty(inst)
@@ -308,7 +524,7 @@ if cfg.wortox_no_hop then
 end
 
 -- Said once, half a second after putting the pack on, if it's still on.
-local function OnPackEquipped(inst, data)
+OnPackEquipped = function(inst, data)
     local owner = data ~= nil and data.owner or nil
     -- Not when a player loads in (login, shard migration) already wearing it.
     if owner == nil or not owner:HasTag("player") or owner.components.inventory.isloading then
@@ -318,16 +534,18 @@ local function OnPackEquipped(inst, data)
     if cfg.wortox_no_hop and owner.prefab == "wortox" and PackHopPenalty(inst) > rules.HOP_LIMIT then
         path, list = "WORTOX", Strings.WORTOX
     else
-        local equippable = inst.components.equippable
-        if #inst.components.upgradeablecontainer.steps > 0
-            and rules.feels_heavy(1, equippable.walkspeedmult or 1, cfg.heavy_lines) then
+        local uc = inst.components.upgradeablecontainer
+        local base = uc.basespeed or 1
+        local speed = rules.pack_speed(uc.def, base, #uc.steps, cfg.slow_scale)
+        if #uc.steps > 0 and rules.feels_heavy(1, speed, cfg.heavy_lines) then
             local key = LineKey(owner, Strings.HEAVY)
             path, list = "HEAVY." .. key, Strings.HEAVY[key]
         end
     end
     if list ~= nil then
         owner:DoTaskInTime(0.5, function()
-            if inst.components.equippable:IsEquipped() and inst.components.inventoryitem.owner == owner then
+            if inst.components.equippable ~= nil and inst.components.equippable:IsEquipped()
+                and inst.components.inventoryitem.owner == owner then
                 Chatter(owner, path, list)
             end
         end)
@@ -345,14 +563,20 @@ local function WeightState(owner)
     return mightiness ~= nil and mightiness:GetState() or nil
 end
 
-local function UpdateWeight(pack)
+UpdateWeight = function(pack)
     local owner = pack._uc_wearer
     local locomotor = owner ~= nil and owner:IsValid() and owner.components.locomotor or nil
     if locomotor == nil then
         return
     end
-    local base = pack.components.upgradeablecontainer.basespeed or 1
-    local speed = pack.components.equippable.walkspeedmult or base
+    local equippable = pack.components.equippable
+    if equippable == nil then
+        locomotor:RemoveExternalSpeedMultiplier(pack, "uc_weight")
+        return
+    end
+    local uc = pack.components.upgradeablecontainer
+    local base = uc.basespeed or 1
+    local speed = rules.pack_speed(uc.def, base, #uc.steps, cfg.slow_scale)
     local m = rules.weight_multiplier(base, speed, WeightState(owner), cfg.mount_share, cfg.wimpy_extra)
     if m < 1 then
         locomotor:SetExternalSpeedMultiplier(pack, "uc_weight", m)
@@ -363,7 +587,7 @@ end
 
 local WEARER_EVENTS = { "mounted", "dismounted", "mightiness_statechange" }
 
-local function OnPackWorn(pack, data)
+OnPackWorn = function(pack, data)
     local owner = data ~= nil and data.owner or nil
     if owner == nil or owner.components.locomotor == nil then
         return
@@ -376,7 +600,7 @@ local function OnPackWorn(pack, data)
     UpdateWeight(pack)
 end
 
-local function OnPackOff(pack)
+OnPackOff = function(pack)
     local owner = pack._uc_wearer
     if owner == nil then
         return
@@ -394,15 +618,21 @@ end
 -- Server
 --------------------------------------------------------------------------
 
-local function OnClose(inst)
+OnClose = function(inst)
     inst.components.upgradeablecontainer:TryUpgrade()
 end
 
-local function OnBurnt(inst)
+OnPackClose = function(inst)
+    if inst.components.equippable == nil then
+        inst.components.upgradeablecontainer:TryUpgrade()
+    end
+end
+
+OnBurnt = function(inst)
     inst.components.upgradeablecontainer:RefundAll("fire")
 end
 
-local function OnDeconstruct(inst)
+OnDeconstruct = function(inst)
     local uc = inst.components.upgradeablecontainer
     uc:RefundAll("staff")
     if inst.prefab == "krampus_sack" then
@@ -413,7 +643,7 @@ end
 
 -- Hammer and explosions both finish `workable`. Upgraded chests swap the
 -- callback later (chest upgrade kit), so every callback set gets wrapped.
-local function WrapFinish(fn)
+WrapFinish = function(fn)
     if fn == nil then
         return nil
     end
@@ -426,69 +656,6 @@ local function WrapFinish(fn)
             uc:RefundAll("hammer", pos)
         end
     end
-end
-
-local function OnPreLoad(inst, data)
-    if data ~= nil and data.upgradeablecontainer ~= nil then
-        inst.components.upgradeablecontainer:PreLoad(data.upgradeablecontainer)
-    end
-end
-
-for prefab, def in pairs(rules.DEFS) do
-    AddPrefabPostInit(prefab, function(inst)
-        inst._uc_a = G.net_smallbyte(inst.GUID, "upgradeablecontainers._a", "upgradeablecontainers_dirty")
-        inst._uc_b = G.net_smallbyte(inst.GUID, "upgradeablecontainers._b", "upgradeablecontainers_dirty")
-        if not G.TheWorld.ismastersim then
-            inst:ListenForEvent("upgradeablecontainers_dirty", OnSizeDirty)
-            return
-        end
-        if inst.components.container == nil then
-            return
-        end
-        inst:AddComponent("upgradeablecontainer")
-        if def.kind == "pack" then
-            inst:ListenForEvent("equipped", OnPackEquipped)
-            inst:ListenForEvent("equipped", OnPackWorn)
-            inst:ListenForEvent("unequipped", OnPackOff)
-            inst:ListenForEvent("upgradeablecontainer_weightchanged", UpdateWeight)
-        end
-        if prefab == "icepack" and cfg.insulated_first_page then
-            -- Only page 1 keeps food cold; extra pages are plain storage. The
-            -- preserver takes precedence over the pack's fridge tag (perishable.lua).
-            local n = def.n
-            inst:AddComponent("preserver")
-            inst.components.preserver:SetPerishRateMultiplier(function(pack, item)
-                local slot = pack.components.container ~= nil and pack.components.container:GetItemSlot(item) or nil
-                return (slot ~= nil and slot > n) and 1 or G.TUNING.PERISH_FRIDGE_MULT
-            end)
-        end
-
-        local PreLoad = inst.OnPreLoad
-        inst.OnPreLoad = function(inst, data, newents)
-            if PreLoad ~= nil then
-                PreLoad(inst, data, newents)
-            end
-            OnPreLoad(inst, data)
-        end
-
-        inst:ListenForEvent(def.kind == "pack" and "unequipped" or "onclose", OnClose)
-        inst:ListenForEvent("onburnt", OnBurnt)
-        inst:ListenForEvent("burntup", OnBurnt) -- also on load, for a chest saved while burning
-        inst:ListenForEvent("ondeconstructstructure", OnDeconstruct)
-
-        local workable = inst.components.workable
-        if workable ~= nil then
-            workable.onfinish = WrapFinish(workable.onfinish)
-            local SetOnFinishCallback = workable.SetOnFinishCallback
-            function workable:SetOnFinishCallback(fn)
-                SetOnFinishCallback(self, WrapFinish(fn))
-            end
-        end
-
-        if prefab == "krampus_sack" and cfg.krampus_staff then
-            inst.no_delete_on_deconstruct = true
-        end
-    end)
 end
 
 --------------------------------------------------------------------------

@@ -171,14 +171,31 @@ Chest at 9x9 (48 boards in upgrades), expected values:
 
 ## Network and client layout
 
-- Each upgradeable prefab gets two `net_smallbyte` values: extra columns and extra rows (chests), or pages (backpacks). Clients rebuild the container's widget data from them before the container's classified attaches, so the client's slot count always matches the server's.
-- `containers.MAXITEMSLOTS` goes up to 110 (the Tin Fishbin at 11 by 10; every backpack cap fits under it). It doesn't depend on options, so clients and servers always agree. Each container entity keeps that many slot net vars; only slots that change send anything.
+- Each hooked prefab gets two `net_byte` values, allocated on the server and client even when local layout resolution or options disable upgrades. Chests send absolute total columns and rows (zeroes mean the base layout); packs send absolute total pages (zero means the base page). Clients never add server-provided extras to their own base size.
+- Client widget data is applied before the container's classified attaches, so its slot count matches the server. If a client's definition is unsupported, it builds a centered plain chest grid at the base spacing or a pack page layout using its available base slot count.
+- `containers.MAXITEMSLOTS` is raised to at least 110 (the Tin Fishbin at 11 by 10; every backpack cap fits under it). It doesn't depend on options, so clients and servers always agree. Each container entity keeps that many slot net vars; only slots that change send anything.
 - Upgraded chest panels use the vanilla background scaled to the grid. Slots shrink when the grid passes 600 widget units tall or 900 wide, and the top edge stays where the vanilla panel's top is.
 - Ice Box, Salt Box and Tin Fishbin also accept their upgrade materials in any slot, and hammers while "Hammer downgrade" is on.
 
+## Compatibility phase 1
+
+Geometry is resolved lazily, once per prefab, on each side. The source is `def.params` (a table or a `containers.params` key) when supplied, otherwise `containers.params[prefab]`. Chest columns, rows, equal slot spacing and center offset come from a regular row-major position list. Pack page size comes from its slot count. The hardcoded built-in dimensions remain in `def.declared` for old saves.
+
+Missing params skip the prefab silently. Unsupported layouts disable upgrades for that prefab for the session and print one line. Reasons include a non-grid or incomplete chest layout, mismatched chest slot count, `usespecificslotsforitems`, `slotposfn` or `slotscalefn`, unknown kinds, missing required materials, invalid pack weight values, and a pack whose second page would exceed `MAX_SLOTS`. `posfn` is retained and left alone.
+
+`rules.fits` checks both the configured per-side chest limit and the shared 110-slot ceiling. This prevents a 5x5 base from taking three rings to 11x11. Row and column upgrades can still reach 11x10 when the total is 110.
+
+The public registry is `GLOBAL.UPGRADEABLECONTAINERS_DEFS`. Other mods can add chest or pack definitions before prefab registration; a registry entry replaces a built-in entry, and `false` opts out. The `other_mods` option controls registered containers; a registered vanilla prefab also observes its built-in toggle. The mod copies params per instance, never replaces a shared params table, and uses the neutral widget key `upgradeablecontainers` when a definition supplies `params`.
+
+After server widget setup, the mod checks that the instance received the expected widget and slot count. A swallowed or mismatched resize leaves the old layout and items in place, consumes no material, records no step, and disables further upgrades for that prefab. Upgrade materials are wrapped into an existing item filter per instance, including filters on packs.
+
+Packs without an `equippable` component can gain pages on `onclose`; a pack with `equippable` only upgrades when unequipped. Page weight is an external multiplier on the wearer’s locomotor and does not rewrite the pack’s own `walkspeedmult`.
+
 ## Save data
 
-Component `upgradeablecontainer`, saved as `{ steps = { "ring", "col", ... } }` (backpacks: `"page"`). The mod applies the saved size in the entity's `OnPreLoad`, before the container loads its items, so items in upgraded slots load in place.
+Component `upgradeablecontainer`, saved as `{ steps = { "ring", "col", ... }, base = { cols = ..., rows = ... } }` for chests or `{ steps = { "page", ... }, base = { n = ... } }` for packs. Base data is saved even when there are no steps. Older saves with only `steps` use `def.declared`. If a saved base differs from the resolved base, the steps are retained only while their target size fits; excess steps are clamped without inventing new steps.
+
+The entity's `OnPreLoad` applies the saved size before the container loads items. Records whose slots exceed the new size are copied into a fresh item table, first preserving valid slots and then filling free valid slots without overwriting records. Remaining records are spawned on the next tick and given to the container's grand owner, or dropped at the owner's or container's position.
 
 ## Hooks for other mods
 
@@ -189,6 +206,7 @@ The mod depends on no other mod and listens to no other mod's events. It only an
 | Option | Values | Default |
 |---|---|---|
 | Upgrade Chest / Scaled Chest / Ice Box / Salt Box / Tin Fishbin / backpacks | on, off (one option each) | on |
+| Containers registered by other mods (`other_mods`) | on, off | on |
 | Max chest size | 5x5, 7x7, 9x9 | 9x9 |
 | Upgrade mode | ring, row/column, both | ring |
 | Backpack slot cap | 32, 48, 64, max (110) | 48 |

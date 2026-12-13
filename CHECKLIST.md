@@ -33,6 +33,14 @@
 - [ ] Deconstruction Staff on an upgraded chest, on a Krampus Sack with pages (sack stays, one page), and on a Krampus Sack with one page (staff can't target it).
 - [ ] Set fire to an upgraded chest: materials drop as it burns, some smoldering.
 
+## Other mods
+
+- [ ] With the Scaled Chest buff on: 5x5 grows to 7x7, then 9x9; the frame wraps the slots; a third ring is refused without consuming materials.
+- [ ] Spicepack accepts nitre; closing it adds a page; the pager is visible; controller navigation turns pages.
+- [ ] Piggyback page weight still applies when another mod recalculates its own walkspeed multiplier as items move in and out.
+- [ ] Toggle the Scaled Chest buff while upgraded chests are saved: items remain in valid slots.
+- [ ] Connect a client with a container registered by a test mod and confirm it builds the same slot layout.
+
 ## Strings
 
 - [ ] Mods screen: the icon shows a chest in the center of the wooden 3x3 frame, surrounded by eight boards, with no dark or white fringe around the frame.

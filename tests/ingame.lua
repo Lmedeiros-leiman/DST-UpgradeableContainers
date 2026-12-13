@@ -92,6 +92,16 @@ local function with_steps(inst, steps)
     inst.components.upgradeablecontainer:SetSteps(steps)
 end
 
+local rules = require("upgradeablecontainers/rules")
+local function size_slots(prefab, steps)
+    local def = assert(rules.DEFS[prefab], "resolved definition missing for " .. prefab)
+    if def.kind == "pack" then
+        return rules.size(def, steps) * def.n
+    end
+    local cols, rows = rules.size(def, steps)
+    return cols * rows
+end
+
 -- Events seen on TheWorld, newest last.
 local events = {}
 for _, name in ipairs({ "upgradeablecontainer_upgraded", "upgradeablecontainer_downgraded", "upgradeablecontainer_refunded" }) do
@@ -115,7 +125,8 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
         eq(select(1, at(c, 13)), "twigs", "center moved to 5x5 center")
         eq(select(2, at(c, 13)), 5, "twigs count")
         eq(select(2, at(c, 7)), 1, "one board left at old slot 1")
-        eq(chest._uc_a:value(), 2, "net extra cols")
+        eq(chest._uc_a:value(), 5, "absolute total cols")
+        eq(chest._uc_b:value(), 5, "absolute total rows")
         fill_ring(c, 5, 5, "boards")
         close(chest)
         eq(c.numslots, 49, "7x7")
@@ -173,14 +184,26 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
     check("scaled chest needs a dragon scale in the center", function()
         local chest = spawn("dragonflychest")
         local c = chest.components.container
-        for slot = 1, 12 do
-            if slot ~= 5 and slot ~= 8 then put(c, slot, "boards") end
+        local def = rules.DEFS.dragonflychest
+        local cols, rows = def.cols, def.rows
+        local required = rules.required(def, "ring", cols, rows)
+        local missing, material
+        for slot, prefab in pairs(required) do
+            if prefab == def.center then
+                missing, material = slot, prefab
+                break
+            end
+        end
+        missing = missing or next(required)
+        material = material or required[missing]
+        for slot, prefab in pairs(required) do
+            if slot ~= missing then put(c, slot, prefab) end
         end
         close(chest)
-        eq(c.numslots, 12, "boards alone are not enough")
-        put(c, 5, "dragon_scales")
+        eq(c.numslots, cols * rows, "missing center cost leaves the base size")
+        put(c, missing, material)
         close(chest)
-        eq(c.numslots, 30, "5 by 6")
+        eq(c.numslots, size_slots("dragonflychest", { "ring" }), "resolved grid grows by a ring")
     end)
 
     check("Elastispacer and rings exclude each other; trying says why", function()
@@ -235,37 +258,68 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
         eq(select(1, at(c, 12)), "flint", "page 2 item")
         eq(select(2, at(c, 1)), 5, "one rope per slot per page, no more past the cap")
         eq(pack._uc_a:value(), 6, "net pages")
-        eq(pack.components.equippable.walkspeedmult, 0.6, "6 pages")
-        eq(pack.replica.inventoryitem.classified.walkspeedmult:value(), 60, "speed sent to clients")
+        eq(pack.components.equippable.walkspeedmult or 1, 1, "the pack keeps its own speed")
+        local wilson = spawn("wilson")
+        wilson.components.inventory:Equip(pack)
+        within(wilson.components.locomotor:ExternalSpeedMultiplier(), 0.599, 0.601, "6 pages weigh on the wearer")
+        within(wilson.player_classified.externalspeedmultiplier:value(), 0.599, 0.601, "sent to the client")
+        wilson.components.inventory:Unequip(EQUIPSLOTS.BODY)
+        eq(wilson.components.locomotor:ExternalSpeedMultiplier(), 1, "pack off: nothing")
+        wilson:Remove()
     end)
 
+    check("a pack without equippable gains a page on close", function()
+        local pack = spawn("spicepack")
+        local c = pack.components.container
+        if pack.components.equippable ~= nil then
+            pack:RemoveComponent("equippable")
+        end
+        local def = rules.DEFS.spicepack
+        for slot = 1, def.n do put(c, slot, def.material) end
+        pack:PushEvent("onclose", {})
+        eq(pack.components.equippable, nil, "not wearable")
+        eq(c.numslots, def.n * 2, "page added")
+        eq(pack._uc_a:value(), 2, "absolute page count")
+        for slot = 1, def.n do eq(c.slots[slot], nil, "material consumed in slot " .. slot) end
+    end)
+
+    -- The state is set directly: other mods (e.g. difficulty mods) move the
+    -- mightiness thresholds, and only our multiplier is checked.
     check("Wolfgang: mighty carries half the page weight, wimpy a quarter more", function()
         local wolf = spawn("wolfgang")
         local pack = spawn("backpack")
         with_steps(pack, { "page", "page", "page", "page", "page" }) -- 0.60
         wolf.components.inventory:Equip(pack)
         local loco = wolf.components.locomotor
-        wolf.components.mightiness:SetPercent(1)
-        eq(wolf.components.mightiness:GetState(), "mighty", "mighty")
-        eq(loco:ExternalSpeedMultiplier(), 0.8, "mighty: half of 40%")
-        wolf.components.mightiness:SetPercent(0)
-        eq(wolf.components.mightiness:GetState(), "wimpy", "wimpy")
-        eq(loco:ExternalSpeedMultiplier(), 0.9, "wimpy: a quarter of 40% on top")
-        wolf.components.mightiness:SetPercent(0.5)
-        eq(loco:ExternalSpeedMultiplier(), 1, "normal")
+        local state = "normal"
+        wolf.components.mightiness.GetState = function() return state end
+        local function weight(now)
+            state = now
+            wolf:PushEvent("mightiness_statechange", { state = now })
+            return loco:GetExternalSpeedMultiplier(pack, "uc_weight")
+        end
+        within(weight("mighty"), 0.799, 0.801, "mighty: half of 40%")
+        within(weight("wimpy"), 0.539, 0.541, "wimpy: the pages, then a quarter of 40% on top")
+        within(weight("normal"), 0.599, 0.601, "normal: the pages")
         wolf.components.inventory:Unequip(EQUIPSLOTS.BODY)
-        wolf.components.mightiness:SetPercent(1)
-        eq(loco:ExternalSpeedMultiplier(), 1, "pack off: nothing")
+        eq(loco:GetExternalSpeedMultiplier(pack, "uc_weight"), 1, "pack off: nothing")
         wolf:Remove()
     end)
 
-    check("piggyback: vanilla 0.9, 0.76 at 3 pages, 0.9 again with no pages", function()
+    -- Our weight is a multiplier on the wearer; the pack's own speed is left to
+    -- the game (and to mods that change it, e.g. by what the pack holds).
+    check("piggyback: 0.76 at 3 pages over its vanilla 0.9, nothing with no pages", function()
         local pig = spawn("piggyback")
-        eq(pig.components.equippable.walkspeedmult, 0.9, "vanilla")
+        local wilson = spawn("wilson")
+        wilson.components.inventory:Equip(pig)
+        local loco = wilson.components.locomotor
+        local function weight() return loco:GetExternalSpeedMultiplier(pig, "uc_weight") end
+        eq(weight(), 1, "no pages")
         with_steps(pig, { "page", "page" })
-        eq(pig.components.equippable.walkspeedmult, 0.76, "3 pages")
+        within(0.9 * weight(), 0.759, 0.761, "3 pages")
         with_steps(pig, {})
-        eq(pig.components.equippable.walkspeedmult, 0.9, "back to vanilla")
+        eq(weight(), 1, "no pages again")
+        wilson:Remove()
     end)
 
     check("Wortox: a heavier pack shortens his hops; past 1.5x no hop; the Krampus Sack is fine", function()
@@ -498,6 +552,32 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
         put(box.components.container, 25, "bluegem", 11)
     end)
 
+    check("a swallowed resize keeps materials and the old layout", function()
+        local chest = spawn("treasurechest")
+        local c = chest.components.container
+        local def = rules.DEFS.treasurechest
+        for slot, prefab in pairs(rules.required(def, "ring", def.cols, def.rows)) do
+            put(c, slot, prefab)
+        end
+        local containers = require("containers")
+        local widgetsetup = containers.widgetsetup
+        containers.widgetsetup = function(container, prefab, data)
+            if container.inst == chest and data ~= nil then
+                return widgetsetup(container, prefab, containers.params.treasurechest)
+            end
+            return widgetsetup(container, prefab, data)
+        end
+        local ok, err = pcall(close, chest)
+        containers.widgetsetup = widgetsetup
+        if not ok then error(err) end
+        eq(c.numslots, def.cols * def.rows, "previous slot count")
+        eq(#chest.components.upgradeablecontainer.steps, 0, "no recorded step")
+        eq(chest._uc_a:value(), 0, "net size unchanged")
+        for slot, prefab in pairs(rules.required(def, "ring", def.cols, def.rows)) do
+            eq(select(1, at(c, slot)), prefab, "material retained in slot " .. slot)
+        end
+    end)
+
     TheWorld:DoTaskInTime(20, function()
         c_save()
         print("UCTEST PHASE1 DONE")
@@ -519,7 +599,7 @@ else
         eq(f.inst.components.container.numslots, 49, "slots")
         eq(f.slot, 30, "gold slot")
         eq(select(1, at(f.inst.components.container, 49)), "flint", "last slot")
-        eq(f.inst._uc_a:value(), 4, "net")
+        eq(f.inst._uc_a:value(), 7, "absolute cols")
     end)
     check("piggyback loads with 3 pages", function()
         local f = assert(found[9], "piggyback not found")

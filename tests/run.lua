@@ -103,6 +103,149 @@ test("limits per side", function()
     eq(R.fits(D.backpack, "page", 10, nil, 6, 10), false, "page 11")
 end)
 
+local function grid_positions(cols, rows, spacing, ox, oy)
+    local out = {}
+    ox, oy = ox or 0, oy or 0
+    for r = 1, rows do
+        for c = 1, cols do
+            out[#out + 1] = {
+                x = ox + (c - (cols + 1) / 2) * spacing,
+                y = oy + ((rows + 1) / 2 - r) * spacing,
+            }
+        end
+    end
+    return out
+end
+
+local function resolved_grid(positions)
+    local grid, reason = R.detect_grid(positions)
+    if grid == nil then error(reason) end
+    return grid
+end
+
+test("detect_grid adopts the five vanilla chest layouts", function()
+    local layouts = {
+        { name = "treasurechest", cols = 3, rows = 3, spacing = 80 },
+        { name = "dragonflychest", cols = 3, rows = 4, spacing = 75 },
+        { name = "icebox", cols = 3, rows = 3, spacing = 80 },
+        { name = "saltbox", cols = 3, rows = 3, spacing = 80 },
+        { name = "fish_box", cols = 5, rows = 4, spacing = 75 },
+    }
+    for _, layout in ipairs(layouts) do
+        local grid = resolved_grid(grid_positions(layout.cols, layout.rows, layout.spacing))
+        eq(grid.cols, layout.cols, layout.name .. " cols")
+        eq(grid.rows, layout.rows, layout.name .. " rows")
+        eq(grid.spacing, layout.spacing, layout.name .. " spacing")
+        near(grid.ox, 0, layout.name .. " ox")
+        near(grid.oy, 0, layout.name .. " oy")
+    end
+end)
+
+test("detect_grid accepts one row, one column and offset centers", function()
+    local row = resolved_grid(grid_positions(4, 1, 80))
+    eq(row.cols, 4, "row cols")
+    eq(row.rows, 1, "row rows")
+    local column = resolved_grid(grid_positions(1, 4, 75))
+    eq(column.cols, 1, "column cols")
+    eq(column.rows, 4, "column rows")
+    local offset = resolved_grid(grid_positions(2, 3, 75, 25, -15))
+    eq(offset.cols, 2, "offset cols")
+    eq(offset.rows, 3, "offset rows")
+    eq(offset.spacing, 75, "offset spacing")
+    eq(offset.ox, 25, "offset ox")
+    eq(offset.oy, -15, "offset oy")
+end)
+
+test("detect_grid rejects column-major, gaps, unequal spacing and empty input", function()
+    local column_major = {
+        { x = -40, y = 40 }, { x = -40, y = -40 },
+        { x = 40, y = 40 }, { x = 40, y = -40 },
+    }
+    local gap = grid_positions(2, 2, 80)
+    gap[4].x = gap[4].x + 8
+    local unequal = grid_positions(2, 2, 80)
+    unequal[3].y = unequal[3].y - 10
+    for _, positions in ipairs({ column_major, gap, unequal, {} }) do
+        local grid, reason = R.detect_grid(positions)
+        eq(grid, nil, "unsupported grid")
+        eq(type(reason), "string", "reason")
+    end
+end)
+
+test("resolve adopts real geometry and retains declared vanilla geometry", function()
+    local def = { kind = "chest", border = "boards", declared = { cols = 3, rows = 4 } }
+    local resolved = assert(R.resolve(def, {
+        positions = grid_positions(5, 5, 80), numslots = 25,
+    }))
+    eq(resolved.cols, 5, "adopted cols")
+    eq(resolved.rows, 5, "adopted rows")
+    eq(resolved.spacing, 80, "adopted spacing")
+    eq(resolved.declared.cols, 3, "declared cols")
+    eq(resolved.declared.rows, 4, "declared rows")
+    eq(def.cols, nil, "input remains unchanged")
+end)
+
+test("resolve reads pack slot counts and applies the Backpack r default", function()
+    local resolved = assert(R.resolve({ kind = "pack", material = "rope", full = 0.5 }, {
+        positions = grid_positions(2, 3, 75), numslots = 6,
+    }))
+    eq(resolved.n, 6, "slots per page")
+    eq(resolved.r, D.backpack.r, "default r")
+    eq(resolved.declared.n, 6, "declared n")
+end)
+
+test("resolve rejects unsupported and malformed layouts", function()
+    local chest = { kind = "chest", border = "boards" }
+    local pack = { kind = "pack", material = "rope", full = 0.5 }
+    local function rejected(def, layout)
+        local resolved, reason = R.resolve(def, layout)
+        eq(resolved, nil, "unsupported")
+        eq(type(reason), "string", "unsupported reason")
+    end
+    local gap = grid_positions(2, 2, 80)
+    gap[4].x = gap[4].x + 5
+    rejected(chest, { positions = gap, numslots = 4 })
+    rejected(chest, { positions = grid_positions(2, 2, 80), numslots = 4, specific = true })
+    rejected(chest, { positions = grid_positions(2, 2, 80), numslots = 4, dynamic = true })
+    rejected(chest, { positions = grid_positions(2, 2, 80), numslots = 3 })
+    rejected(pack, { positions = {}, numslots = 0 })
+    rejected(pack, { positions = {}, numslots = 56 })
+    rejected({ kind = "unknown" }, { positions = {}, numslots = 0 })
+    rejected({ kind = "chest" }, { positions = grid_positions(2, 2, 80), numslots = 4 })
+    rejected({ kind = "pack", full = 0.5 }, { positions = {}, numslots = 2 })
+    rejected({ kind = "pack", material = "rope", full = 0 }, { positions = {}, numslots = 2 })
+    rejected({ kind = "pack", material = "rope", full = 0.5, r = 0 }, { positions = {}, numslots = 2 })
+    rejected(nil, {})
+end)
+
+test("rules.materials includes every chest material and the pack material", function()
+    same(R.materials({
+        kind = "chest", border = "boards", top = "gears", center = "bluegem",
+        line_first = "rocks", col_first = "rope", row_first = "cutstone",
+    }), { boards = true, gears = true, bluegem = true, rocks = true, rope = true, cutstone = true })
+    same(R.materials(D.spicepack), { nitre = true })
+end)
+
+test("slot ceiling stops rings at 9x9 and permits the 11x10 fishbin", function()
+    local c, r = 5, 5
+    eq(R.fits(D.treasurechest, "ring", c, r, 6), true, "5x5 to 7x7")
+    c, r = c + 2, r + 2
+    eq(R.fits(D.treasurechest, "ring", c, r, 6), true, "7x7 to 9x9")
+    c, r = c + 2, r + 2
+    eq(R.fits(D.treasurechest, "ring", c, r, 6), false, "121 slots refused")
+    c, r = 5, 4
+    for _ = 1, 6 do
+        eq(R.fits(D.fish_box, "col", c, r, 6), true, "line column step")
+        c = c + 1
+    end
+    for _ = 1, 6 do
+        eq(R.fits(D.fish_box, "row", c, r, 6), true, "line row step")
+        r = r + 1
+    end
+    eq(c * r, 110, "largest line layout")
+    eq(R.fits(D.fish_box, "row", c, r, 6), false, "over ceiling")
+end)
+
 local function grid_with(cols, rows, fill)
     return function(slot)
         return fill[slot]
@@ -227,6 +370,20 @@ test("base-size grid matches vanilla chest", function()
     near(g.bg_x, 1, "bg")
 end)
 
+test("grid base offsets keep zero-offset geometry and shift an adopted grid", function()
+    local zero = R.grid(D.treasurechest, 5, 4, 200, 0, 0)
+    local old = R.grid(D.treasurechest, 5, 4, 200)
+    eq(zero.spacing, old.spacing, "spacing")
+    eq(zero.scale, old.scale, "scale")
+    eq(zero.y, old.y, "panel y")
+    eq(zero.positions[1].x, old.positions[1].x, "first x")
+    eq(zero.positions[1].y, old.positions[1].y, "first y")
+    local def = { kind = "chest", cols = 2, rows = 3, spacing = 75, ox = 25, oy = -15 }
+    local shifted = R.grid(def, 4, 5, 200)
+    near(shifted.positions[1].x, -87.5, "offset first x")
+    near(shifted.positions[1].y, 135, "offset first y")
+end)
+
 test("9x9 chest shrinks to fit, top edge stays", function()
     local g = R.grid(D.treasurechest, 9, 9, 200)
     near(g.spacing, 600 / 9)
@@ -282,13 +439,15 @@ test("backpack weight: first pages cost the most, per-pack curves", function()
     eq(R.feels_heavy(1, 0.15, 0), false, "off")
 end)
 
-test("riding and mighty carry part of the page weight; wimpy carries more", function()
+test("page weight uses external speed while riding and mighty carry a share", function()
     near(R.weight_multiplier(1, 0.60, "riding", 0.5, 0.25), 0.80, "riding, half")
     near(R.weight_multiplier(1, 0.60, "mighty", 0.5, 0.25), 0.80, "mighty, half")
     near(R.weight_multiplier(1, 0.60, "mighty", 0, 0.25), 1, "option none")
     near(R.weight_multiplier(0.9, 0.72, "mighty", 0.5, 0.25), 0.90, "piggyback: its vanilla 0.9 stays bypassed")
-    near(R.weight_multiplier(1, 0.60, "wimpy", 0.5, 0.25), 0.90, "wimpy: 25% more")
-    near(R.weight_multiplier(1, 0.60, "normal", 0.5, 0.25), 1, "normal Wolfgang")
+    near(R.weight_multiplier(1, 0.60, "wimpy", 0.5, 0.25), 0.54, "wimpy: the pages, then 25% more of their weight")
+    near(R.weight_multiplier(1, 0.60, "wimpy", 0.5, 0), 0.60, "wimpy option off: just the pages")
+    near(0.9 * R.weight_multiplier(0.9, 0.77, "normal", 0.5, 0.25), 0.77, "piggyback walking: pack speed times pages lands on the curve")
+    near(R.weight_multiplier(1, 0.60, "normal", 0.5, 0.25), 0.60, "normal walking")
     near(R.weight_multiplier(1, 1, "riding", 0.5, 0.25), 1, "no pages")
 end)
 
@@ -381,9 +540,12 @@ package.loaded["containers"] = {
 local W = require("upgradeablecontainers/widgets")
 
 test("widget params", function()
-    eq(W.params("treasurechest", 0, 0), nil, "base size uses vanilla")
-    eq(W.params("backpack", 1, 0), nil, "one page uses vanilla")
-    local p = W.params("treasurechest", 2, 2)
+    local base = W.params("treasurechest", 0, 0)
+    eq(#base.widget.slotpos, 9, "active base data")
+    eq(base.widget == chestparams.widget, false, "base widget is copied")
+    local packbase = W.params("backpack", 0, 0)
+    eq(packbase.widget.numslots, 8, "base pack data")
+    local p = W.params("treasurechest", 5, 5)
     eq(#p.widget.slotpos, 25, "5x5 slots")
     eq(p.widget.numslots, nil, "numslots from slotpos")
     eq(p.type, "chest", "keeps other params")
