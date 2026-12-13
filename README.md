@@ -84,7 +84,7 @@ The mod reads chest columns, rows and spacing from the real row-major slot posit
 
 Unsupported layouts are skipped with one log line per prefab. This includes specific-item slots, dynamic slot positions or scale, non-grid chest positions, mismatched chest slot counts, malformed rules, and packs whose second page would exceed 110 slots. A client that cannot resolve an upgraded layout uses a centered plain grid, or the server's slots per page, so the slots remain reachable. Containers that redo their widget setup after spawn (Chester-style forms) aren't supported.
 
-**State.** The component `upgradeablecontainer` (server only) holds the upgrades as a list of steps, oldest first: `"ring"`, `"col"` or `"row"` for chests, `"page"` for backpacks. It saves them with the resolved base geometry as `{ steps = { ... }, base = { ... } }` and applies them on load before the container loads its items. Saves from 0.1.x that only contain `steps` use the built-in declared base.
+**State.** The component `upgradeablecontainer` (server only) holds the upgrades as a list of steps, oldest first: `"ring"`, `"col"` or `"row"` for chests, `"page"` for backpacks. It saves them with the resolved base geometry as `{ steps = { ... }, base = { ... } }` and applies them on load before the container loads its items. The saved `base` is a record for now: on load the steps are applied to the container's current layout (saves from 0.1.x, which hold only `steps`, too), and steps past the slot ceiling are dropped from the end.
 
 - `GetSteps()` returns a copy of the list.
 - `SetSteps(steps)` sets the list and resizes the container, with no cost and no refund. Call it while the container is closed. Items whose slot no longer exists move to a free slot or drop.

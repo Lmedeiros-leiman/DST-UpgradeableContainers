@@ -154,7 +154,7 @@ function M.resolve(def, layout)
             return nil, "counts must be a table"
         end
         for _, n in pairs(def.counts) do
-            if type(n) ~= "number" or n < 1 or n ~= math.floor(n) then
+            if type(n) ~= "number" or n < 1 or n ~= math.floor(n) or n >= math.huge then
                 return nil, "counts must be whole numbers of at least 1"
             end
         end

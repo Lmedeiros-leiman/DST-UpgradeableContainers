@@ -176,6 +176,7 @@ local function HookPrefab(prefab)
         end
         local container = inst.components.container
         if container == nil then
+            UpgradeableContainer.KeepSaved(inst)
             inst:DoTaskInTime(0, function()
                 if inst:IsValid() and inst.components.container ~= nil then
                     widgets.disable(prefab, "container was added after prefab initialization")
@@ -419,12 +420,19 @@ local function PageFactor(item)
         return 1
     end
     local pages_count = item._uc_a:value()
-    local def = pages_count > 1 and widgets.definition(item.prefab) or nil
-    if def == nil or def.kind ~= "pack" then
+    if pages_count <= 1 then
         return 1
     end
+    -- The curve doesn't depend on the layout, so a side that couldn't resolve
+    -- the layout still weighs the pages like the server does.
+    local def = widgets.definition(item.prefab) or CurrentDefinition(item.prefab)
+    if type(def) ~= "table" or def.kind ~= "pack" or type(def.full) ~= "number" then
+        return 1
+    end
+    local curve = { full = def.full, r = def.r or rules.DEFAULT_R }
     local base = item.prefab == "piggyback" and G.TUNING.PIGGYBACK_SPEED_MULT or 1
-    return rules.pack_speed(def, base, pages_count - 1, cfg.slow_scale) / base
+    -- Never faster with pages, whatever `full` a rule gives.
+    return math.min(1, rules.pack_speed(curve, base, pages_count - 1, cfg.slow_scale) / base)
 end
 
 -- What vanilla does to slow gear after reading its speed (Equippable:
@@ -445,8 +453,17 @@ end
 -- The pack's own walk speed stays as the game (or another mod) sets it; the
 -- pages multiply what it reports. Server side, per instance.
 WeighPages = function(equippable)
-    function equippable:GetWalkSpeedMult()
-        local speed = (self.walkspeedmult or 1) * PageFactor(self.inst)
+    if equippable._uc_weighed then
+        return
+    end
+    equippable._uc_weighed = true
+    local GetWalkSpeedMult = equippable.GetWalkSpeedMult
+    function equippable:GetWalkSpeedMult(...)
+        local factor = PageFactor(self.inst)
+        if factor == 1 then
+            return GetWalkSpeedMult(self, ...) -- no pages: whatever the game or other mods say
+        end
+        local speed = (self.walkspeedmult or 1) * factor
         local owner = self.inst.components.inventoryitem ~= nil and self.inst.components.inventoryitem.owner or nil
         if owner ~= nil and self.isequipped then
             speed = SoftenSlowGear(owner, speed, self.inst)
@@ -456,10 +473,11 @@ WeighPages = function(equippable)
 end
 
 -- Clients read a pack's speed from its replica; the same, from the replicated
--- base speed and page count.
-AddClassPostConstruct("components/inventoryitem_replica", function(self)
-    local GetWalkSpeedMult = self.GetWalkSpeedMult
-    function self:GetWalkSpeedMult(...)
+-- base speed and page count. Patched once on the class, not per item.
+do
+    local InventoryItemReplica = G.require("components/inventoryitem_replica")
+    local GetWalkSpeedMult = InventoryItemReplica.GetWalkSpeedMult
+    function InventoryItemReplica:GetWalkSpeedMult(...)
         local factor = (self.inst.components.equippable == nil and self.classified ~= nil) and PageFactor(self.inst) or 1
         if factor == 1 then
             return GetWalkSpeedMult(self, ...)
@@ -471,7 +489,7 @@ AddClassPostConstruct("components/inventoryitem_replica", function(self)
         end
         return speed
     end
-end)
+end
 
 -- A backpack with extra pages, except the Krampus Sack, weighs a Wortox down:
 -- his hop penalty is the pack's vanilla speed over its speed with its pages.
@@ -649,6 +667,9 @@ OnPackWorn = function(pack, data)
     local owner = data ~= nil and data.owner or nil
     if owner == nil or owner.components.locomotor == nil then
         return
+    end
+    if pack.components.equippable ~= nil then
+        WeighPages(pack.components.equippable) -- in case it was added after our postinit
     end
     pack._uc_wearer = owner
     pack._uc_onwearer = pack._uc_onwearer or function() UpdateWeight(pack) end

@@ -150,6 +150,21 @@ function M.base(prefab)
     return base_params(prefab, def)
 end
 
+-- A page needs one slot widget per slot. When the server's page is wider than
+-- this side's own layout, lay the page out as a plain grid so none is hidden.
+local function fit_page(widget, n)
+    if widget.slotpos == nil or #widget.slotpos == n then
+        return
+    end
+    local cols = math.ceil(math.sqrt(n))
+    local rows = math.ceil(n / cols)
+    widget.slotpos = {}
+    for i = 1, n do
+        local r, c = math.floor((i - 1) / cols), (i - 1) % cols
+        widget.slotpos[i] = Vector3((c - (cols - 1) / 2) * 75, ((rows - 1) / 2 - r) * 75, 0)
+    end
+end
+
 -- A plain layout for a size this side can't build properly: chests get a
 -- centered grid at the vanilla chest spacing, packs n slots per page.
 local function plain_data(prefab, a, b)
@@ -167,6 +182,7 @@ local function plain_data(prefab, a, b)
         if n == nil or n < 1 then
             return nil
         end
+        fit_page(data.widget, b > 0 and b or n)
         data.widget.numslots = (b > 0 and b or n) * math.max(1, a)
         return data
     end
@@ -209,6 +225,7 @@ function M.params(prefab, a, b)
         data.widget = copy(base.widget)
         itemtest(data, prefab, active)
         if active.kind == "pack" then
+            fit_page(data.widget, b > 0 and b or active.n)
             data.widget.numslots = (b > 0 and b or active.n) * math.max(1, a)
         else
             local cols, rows = a > 0 and a or active.cols, b > 0 and b or active.rows
