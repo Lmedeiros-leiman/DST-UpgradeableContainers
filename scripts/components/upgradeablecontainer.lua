@@ -218,7 +218,8 @@ function UpgradeableContainer:CommitSize(steps)
 end
 
 function UpgradeableContainer:ApplySpeed()
-    -- A locomotor multiplier keeps page weight separate from pack equipment speed.
+    -- The page weight lives in the pack's GetWalkSpeedMult wrapper (modmain);
+    -- listeners refresh the wearer's riding/mighty/wimpy multiplier.
     self.inst:PushEvent("upgradeablecontainer_weightchanged")
 end
 

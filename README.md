@@ -101,7 +101,7 @@ A container that burns or comes apart loses its steps right after its refund dro
 
 When a hammer or an explosion removes the container, the refund comes after the removal, so only `TheWorld` listeners get `upgradeablecontainer_refunded`; listen there for refunds. When the container survives (a Krampus Sack, a chest collapsed into a pile), it still has its old slot count during the event and shrinks right after.
 
-**Other changes.** `containers.MAXITEMSLOTS` is raised to at least 110 (a Tin Fishbin at 11 by 10). Each instance receives its own widget params data; shared `containers.params` tables are not changed. Register a rule before prefab registration so the hook can be installed.
+**Other changes.** `containers.MAXITEMSLOTS` is raised to at least 110 (a Tin Fishbin at 11 by 10). Each prefab and size gets its own widget params table, shared by instances of that size; shared `containers.params` tables are not changed. Register a rule before prefab registration so the hook can be installed.
 
 ## Development
 

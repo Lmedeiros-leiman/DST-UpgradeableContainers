@@ -1,5 +1,6 @@
--- Per-instance container params. Shared entries in containers.params stay
--- untouched because several vanilla containers and other mods share them.
+-- Container params per prefab and size (one cached table per prefab:a:b,
+-- shared by instances of that size). Shared entries in containers.params
+-- stay untouched because several vanilla containers and other mods share them.
 local containers = require("containers")
 local rules = require("upgradeablecontainers/rules")
 
