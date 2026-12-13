@@ -41,7 +41,7 @@ The vanilla chest upgrade kit (Elastispacer, `chestupgrade_stacksize`: infinite 
 
 ### Material hints
 
-While a container can still grow, each empty slot the next upgrade needs shows a faded picture of its material (40% opacity, the same `SetBGImage2` construction sites use), under any item put there (option "Show upgrade materials", default on). Row/column mode shows the right column and the bottom row; "both" shows the ring while it fits. Backpacks show it on page 1. Nothing shows at the size limit, with the container's upgrades off, or on a kitted chest. Client only.
+While a container can still grow, each empty slot the next upgrade needs shows a faded picture of its material (40% opacity, the same `SetBGImage2` construction sites use), under any item put there (option "Show upgrade materials", default on). Row/column mode shows the right column and the bottom row; "both" shows the ring while it fits. Backpacks show it on page 1. Nothing shows at the size limit, with the container's upgrades off, or on a kitted chest (even with the Elastispacer rule off, where rings still work). Vanilla closes the chest when the kit goes on, so the hints are gone the next time it opens. Client only.
 
 ## Backpack upgrades
 

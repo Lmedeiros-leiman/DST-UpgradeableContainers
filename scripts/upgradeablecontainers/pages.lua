@@ -76,7 +76,8 @@ function M.Decorate(slots, inst)
             need = rules.hint(def, cfg.mode, pages > 0 and pages or 1, nil, cfg.max_extra, rules.max_pages(def, cfg.pack_cap))
         else
             local replica = inst.replica.container
-            if not (cfg.kit_exclusive and replica ~= nil and replica:IsInfiniteStackSize()) then
+            -- A kitted chest shows none, even when the Elastispacer rule is off.
+            if not (replica ~= nil and replica:IsInfiniteStackSize()) then
                 local cols = inst._uc_a:value()
                 local rows = inst._uc_b:value()
                 need = rules.hint(def, cfg.mode, cols > 0 and cols or def.cols, rows > 0 and rows or def.rows, cfg.max_extra)
