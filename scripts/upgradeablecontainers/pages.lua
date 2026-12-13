@@ -6,15 +6,26 @@ local ItemTile = require("widgets/itemtile")
 local Text = require("widgets/text")
 local Widget = require("widgets/widget")
 local rules = require("upgradeablecontainers/rules")
+local widgets = require("upgradeablecontainers/widgets")
 
 local M = {}
 M.strings = { PREV = "Previous page", NEXT = "Next page" }
 
--- Pages of a backpack entity (1 when not paged), and its definition.
+-- Pages of a backpack entity (1 when not paged), and its definition, with
+-- the server's slots per page when it sent them.
 function M.Pages(inst)
-    local def = inst ~= nil and rules.DEFS[inst.prefab] or nil
+    local def = inst ~= nil and widgets.pager_def(inst.prefab) or nil
     if def == nil or def.kind ~= "pack" or inst._uc_a == nil then
         return 1, def
+    end
+    local n = inst._uc_b:value()
+    if n > 0 and n ~= def.n then
+        local own = {}
+        for k, v in pairs(def) do
+            own[k] = v
+        end
+        own.n = n
+        def = own
     end
     return math.max(1, inst._uc_a:value()), def
 end
@@ -53,13 +64,23 @@ function M.Decorate(slots, inst)
         return
     end
     local need
-    if cfg.hints and cfg.enabled[inst.prefab] then
+    local enabled
+    if cfg.enabled_for ~= nil then
+        enabled = cfg.enabled_for(inst.prefab)
+    else
+        enabled = cfg.enabled[inst.prefab]
+    end
+    if cfg.hints and enabled then
         if def.kind == "pack" then
-            need = rules.hint(def, cfg.mode, math.max(1, inst._uc_a:value()), nil, cfg.max_extra, rules.max_pages(def, cfg.pack_cap))
+            local pages = inst._uc_a:value()
+            need = rules.hint(def, cfg.mode, pages > 0 and pages or 1, nil, cfg.max_extra, rules.max_pages(def, cfg.pack_cap))
         else
             local replica = inst.replica.container
-            if not (cfg.kit_exclusive and replica ~= nil and replica:IsInfiniteStackSize()) then
-                need = rules.hint(def, cfg.mode, def.cols + inst._uc_a:value(), def.rows + inst._uc_b:value(), cfg.max_extra)
+            -- A kitted chest shows none, even when the Elastispacer rule is off.
+            if not (replica ~= nil and replica:IsInfiniteStackSize()) then
+                local cols = inst._uc_a:value()
+                local rows = inst._uc_b:value()
+                need = rules.hint(def, cfg.mode, cols > 0 and cols or def.cols, rows > 0 and rows or def.rows, cfg.max_extra)
             end
         end
     end
@@ -86,6 +107,7 @@ local function SetPanelPage(w, page)
     local uc = w._uc
     page = rules.clamp_page(page, uc.pages)
     uc.container._uc_page = page
+    uc.page = page
     local inv = {}
     for i, slot in ipairs(uc.slots) do
         local k = rules.page_slot(uc.n, page, i)
@@ -233,6 +255,29 @@ function M.HookInventoryBar(bar)
     -- the page. The cursor lands on the opposite end of the new page.
     local CursorNav = bar.CursorNav
     function bar:CursorNav(dir, ...)
+        local controls = self.owner.HUD ~= nil and self.owner.HUD.controls or nil
+        local panels = controls ~= nil and controls.containers or nil
+        if panels ~= nil then
+            for _, panel in pairs(panels) do
+                local puc = panel._uc
+                if puc ~= nil then
+                    for i, slot in ipairs(puc.slots) do
+                        if slot == self.active_slot then
+                            local old = puc.page or 1
+                            local page = rules.page_turn(i, puc.n, dir.x, old, puc.pages)
+                            if page ~= nil then
+                                ThePlayer.components.playercontroller:CancelDeployPlacement()
+                                SetPanelPage(panel, page)
+                                self.current_list = panel.inv
+                                self:SelectSlot(puc.slots[page > old and 1 or puc.n])
+                                return true
+                            end
+                            break
+                        end
+                    end
+                end
+            end
+        end
         local uc = self._uc
         if uc ~= nil and self.open and self.current_list == self.backpackinv then
             for i, slot in ipairs(uc.slots) do

@@ -11,17 +11,205 @@ local M = {}
 --   speed approaches `full` by a factor `r` per extra page (see pack_speed);
 --   round_up: the last page may pass the slot cap (Krampus Sack).
 M.DEFS = {
-    treasurechest  = { kind = "chest", cols = 3, rows = 3, spacing = 80, border = "boards" },
-    dragonflychest = { kind = "chest", cols = 3, rows = 4, spacing = 75, border = "boards" },
-    icebox         = { kind = "chest", cols = 3, rows = 3, spacing = 80, border = "cutstone", top = "gears", center = "bluegem", line_first = "gears" },
-    saltbox        = { kind = "chest", cols = 3, rows = 3, spacing = 80, border = "saltrock", center = "bluegem", line_first = "bluegem" },
-    fish_box       = { kind = "chest", cols = 5, rows = 4, spacing = 75, border = "rope" },
-    backpack       = { kind = "pack", n = 8, material = "rope", full = 0.50, r = 0.72 },
-    icepack        = { kind = "pack", n = 8, material = "transistor", full = 0.50, r = 0.72 },
-    spicepack      = { kind = "pack", n = 6, material = "nitre", full = 0.46, r = 0.78 },
-    piggyback      = { kind = "pack", n = 12, material = "pigskin", full = 0.66, r = 0.63 },
-    krampus_sack   = { kind = "pack", n = 14, material = "rope", full = 0.58, r = 0.60, round_up = true },
+    treasurechest  = { kind = "chest", cols = 3, rows = 3, spacing = 80, border = "boards", declared = { cols = 3, rows = 3 } },
+    dragonflychest = { kind = "chest", cols = 3, rows = 4, spacing = 75, border = "boards", declared = { cols = 3, rows = 4 } },
+    icebox         = { kind = "chest", cols = 3, rows = 3, spacing = 80, border = "cutstone", top = "gears", center = "bluegem", line_first = "gears", declared = { cols = 3, rows = 3 } },
+    saltbox        = { kind = "chest", cols = 3, rows = 3, spacing = 80, border = "saltrock", center = "bluegem", line_first = "bluegem", declared = { cols = 3, rows = 3 } },
+    fish_box       = { kind = "chest", cols = 5, rows = 4, spacing = 75, border = "rope", declared = { cols = 5, rows = 4 } },
+    backpack       = { kind = "pack", n = 8, material = "rope", full = 0.50, r = 0.72, declared = { n = 8 } },
+    icepack        = { kind = "pack", n = 8, material = "transistor", full = 0.50, r = 0.72, declared = { n = 8 } },
+    spicepack      = { kind = "pack", n = 6, material = "nitre", full = 0.46, r = 0.78, declared = { n = 6 } },
+    piggyback      = { kind = "pack", n = 12, material = "pigskin", full = 0.66, r = 0.63, declared = { n = 12 } },
+    krampus_sack   = { kind = "pack", n = 14, material = "rope", full = 0.58, r = 0.60, round_up = true, declared = { n = 14 } },
 }
+
+-- The Backpack's curve ratio, for registered packs that don't give one. A
+-- constant: other mods may opt the Backpack itself out of DEFS.
+M.DEFAULT_R = 0.72
+
+local function copy(t)
+    local out = {}
+    for k, v in pairs(t or {}) do
+        out[k] = v
+    end
+    return out
+end
+
+local function close(a, b)
+    return math.abs(a - b) <= 0.01
+end
+
+-- Detect a complete row-major grid starting at its top-left slot.
+function M.detect_grid(positions)
+    if type(positions) ~= "table" or #positions == 0 then
+        return nil, "empty slot layout"
+    end
+
+    local count = #positions
+    local first = positions[1]
+    if type(first) ~= "table" or type(first.x) ~= "number" or type(first.y) ~= "number" then
+        return nil, "invalid slot position"
+    end
+
+    local cols = 1
+    while cols < count do
+        local p = positions[cols + 1]
+        if type(p) ~= "table" or type(p.x) ~= "number" or type(p.y) ~= "number" then
+            return nil, "invalid slot position"
+        end
+        if not close(p.y, first.y) then
+            break
+        end
+        cols = cols + 1
+    end
+
+    if count % cols ~= 0 then
+        return nil, "slot positions are not a complete row-major grid"
+    end
+    local rows = count / cols
+    if rows == 1 and cols == 1 then
+        return nil, "grid spacing cannot be inferred"
+    end
+
+    local spacing
+    if cols > 1 then
+        spacing = positions[2].x - first.x
+        if spacing <= 0 or not close(positions[2].y, first.y) then
+            return nil, "slot positions are not row-major"
+        end
+    else
+        spacing = first.y - positions[2].y
+        if spacing <= 0 then
+            return nil, "slot positions are not top-to-bottom"
+        end
+    end
+
+    if rows > 1 then
+        local row_start = positions[cols + 1]
+        local yspacing = first.y - row_start.y
+        if yspacing <= 0 or not close(yspacing, spacing) then
+            return nil, "grid spacing is not equal"
+        end
+    end
+
+    for i, p in ipairs(positions) do
+        if type(p) ~= "table" or type(p.x) ~= "number" or type(p.y) ~= "number" then
+            return nil, "invalid slot position"
+        end
+        local row = math.floor((i - 1) / cols)
+        local col = (i - 1) % cols
+        if not close(p.x, first.x + col * spacing) or not close(p.y, first.y - row * spacing) then
+            return nil, "slot positions are not a regular row-major grid"
+        end
+    end
+
+    return {
+        cols = cols,
+        rows = rows,
+        spacing = spacing,
+        ox = first.x + (cols - 1) * spacing / 2,
+        oy = first.y - (rows - 1) * spacing / 2,
+    }
+end
+
+local function valid_fraction(n)
+    return type(n) == "number" and n > 0 and n <= 1
+end
+
+-- Copy a declarative rule and adopt geometry read from its actual widget data.
+function M.resolve(def, layout)
+    if type(def) ~= "table" or type(layout) ~= "table" then
+        return nil, "malformed definition"
+    end
+    if def.kind ~= "chest" and def.kind ~= "pack" then
+        return nil, "unknown container kind"
+    end
+    if def.kind == "chest" then
+        if type(def.border) ~= "string" or def.border == "" then
+            return nil, "missing border material"
+        end
+    else
+        if type(def.material) ~= "string" or def.material == "" then
+            return nil, "missing page material"
+        end
+        if not valid_fraction(def.full) then
+            return nil, "pack full must be in (0, 1]"
+        end
+        local r = def.r == nil and M.DEFAULT_R or def.r
+        if not valid_fraction(r) then
+            return nil, "pack r must be in (0, 1]"
+        end
+    end
+    if layout.specific then
+        return nil, "uses specific item slots"
+    end
+    if layout.dynamic then
+        return nil, "dynamic slot layout"
+    end
+
+    local resolved = copy(def)
+    resolved.declared = copy(def.declared or (def.kind == "chest" and { cols = def.cols, rows = def.rows } or { n = def.n }))
+    if def.counts ~= nil then
+        if type(def.counts) ~= "table" then
+            return nil, "counts must be a table"
+        end
+        for _, n in pairs(def.counts) do
+            if type(n) ~= "number" or n < 1 or n > 999 or n ~= math.floor(n) then
+                return nil, "counts must be whole numbers from 1 to 999"
+            end
+        end
+    end
+    if def.kind == "pack" then
+        resolved.r = resolved.r or M.DEFAULT_R
+    end
+    local positions = layout.positions or {}
+    if def.kind == "chest" then
+        local grid, reason = M.detect_grid(positions)
+        if grid == nil then
+            return nil, reason
+        end
+        if layout.numslots ~= #positions then
+            return nil, "container slot count does not match the widget"
+        end
+        resolved.cols = grid.cols
+        resolved.rows = grid.rows
+        resolved.spacing = grid.spacing
+        resolved.ox = grid.ox
+        resolved.oy = grid.oy
+        if next(resolved.declared) == nil then
+            resolved.declared = { cols = grid.cols, rows = grid.rows }
+        end
+    else
+        local n = layout.numslots or #positions
+        if type(n) ~= "number" or n < 1 or n ~= math.floor(n) then
+            return nil, "pack must have at least one slot"
+        end
+        if n * 2 > M.MAX_SLOTS then
+            return nil, "pack page exceeds slot limit"
+        end
+        resolved.n = n
+        if next(resolved.declared) == nil then
+            resolved.declared = { n = n }
+        end
+    end
+    return resolved
+end
+
+-- Every material this rule can ask for, keyed by prefab for item-test filters.
+function M.materials(def)
+    local materials = {}
+    if def == nil then
+        return materials
+    elseif def.kind == "pack" then
+        if def.material ~= nil then materials[def.material] = true end
+    elseif def.kind == "chest" then
+        for _, key in ipairs({ "border", "top", "center", "line_first", "col_first", "row_first" }) do
+            local material = def[key]
+            if material ~= nil then materials[material] = true end
+        end
+    end
+    return materials
+end
 
 -- Server options that make two chests dearer (modmain applies them to DEFS at load,
 -- on server and clients alike).
@@ -132,11 +320,14 @@ end
 -- max_extra: how many slots a chest may grow in each direction.
 function M.fits(def, kind, cols, rows, max_extra, max_pages)
     if kind == "page" then
-        return cols < max_pages -- cols holds the page count for packs
+        local pages = max_pages or math.floor(M.MAX_SLOTS / def.n)
+        return cols < pages and (cols + 1) * def.n <= M.MAX_SLOTS -- cols holds the page count for packs
     end
     local dc = (kind == "ring" and 2) or (kind == "col" and 1) or 0
     local dr = (kind == "ring" and 2) or (kind == "row" and 1) or 0
-    return cols + dc - def.cols <= max_extra and rows + dr - def.rows <= max_extra
+    local newcols, newrows = cols + dc, rows + dr
+    return newcols * newrows <= M.MAX_SLOTS
+        and (max_extra == nil or newcols - def.cols <= max_extra and newrows - def.rows <= max_extra)
 end
 
 local MODE_STEPS = {
@@ -292,23 +483,26 @@ M.MAX_WIDE = 900
 -- Slot positions for an upgraded chest, centered like vanilla, shrunk to fit,
 -- with the panel's top edge where the vanilla panel's top is.
 -- base_y: the vanilla widget pos.y.
-function M.grid(def, cols, rows, base_y)
+function M.grid(def, cols, rows, base_y, ox, oy)
+    ox = ox == nil and (def.ox or 0) or ox
+    oy = oy == nil and (def.oy or 0) or oy
     local s = math.min(def.spacing, M.MAX_TALL / rows, M.MAX_WIDE / cols)
     local positions = {}
     for r = 1, rows do
         for c = 1, cols do
-            positions[#positions + 1] = { x = (c - (cols + 1) / 2) * s, y = ((rows + 1) / 2 - r) * s }
+            positions[#positions + 1] = { x = ox + (c - (cols + 1) / 2) * s, y = oy + ((rows + 1) / 2 - r) * s }
         end
     end
-    local top = base_y + M.WIDGET_SCALE * def.rows * def.spacing / 2
+    local top = base_y + M.WIDGET_SCALE * ((def.oy or 0) + def.rows * def.spacing / 2)
     return {
         positions = positions,
         spacing = s,
         scale = s / def.spacing,
-        y = top - M.WIDGET_SCALE * rows * s / 2,
+        y = top - M.WIDGET_SCALE * (oy + rows * s / 2),
         bg_x = cols * s / (def.cols * def.spacing),
         bg_y = rows * s / (def.rows * def.spacing),
         half_width = cols * s / 2,
+        side_align_delta = ox + cols * s / 2 - ((def.ox or 0) + def.cols * def.spacing / 2),
     }
 end
 
@@ -354,10 +548,10 @@ function M.pack_speed(def, base, upgrades, scale)
     return math.max(M.MIN_SPEED, round2(base - scale * (base - curve)))
 end
 
--- Extra speed multiplier on the wearer, on top of the backpack's own, by
--- state. Riding and mighty Wolfgang skip equipment speed entirely in vanilla,
--- so there it charges `share` of the page weight; wimpy Wolfgang pays `wimpy`
--- more of it. 1 means nothing to add.
+-- Extra speed multiplier on the wearer, on top of the backpack's own (paged)
+-- speed, by state. Riding and mighty Wolfgang skip equipment speed entirely in
+-- vanilla, so there it charges `share` of the page weight; wimpy Wolfgang pays
+-- `wimpy` more of it. 1 means nothing to add.
 function M.weight_multiplier(base, speed, state, share, wimpy)
     local weight = 1 - speed / base -- page weight, as a fraction of the pack's vanilla speed
     if weight <= 0 then

@@ -41,7 +41,7 @@ The vanilla chest upgrade kit (Elastispacer, `chestupgrade_stacksize`: infinite 
 
 ### Material hints
 
-While a container can still grow, each empty slot the next upgrade needs shows a faded picture of its material (40% opacity, the same `SetBGImage2` construction sites use), under any item put there (option "Show upgrade materials", default on). Row/column mode shows the right column and the bottom row; "both" shows the ring while it fits. Backpacks show it on page 1. Nothing shows at the size limit, with the container's upgrades off, or on a kitted chest. Client only.
+While a container can still grow, each empty slot the next upgrade needs shows a faded picture of its material (40% opacity, the same `SetBGImage2` construction sites use), under any item put there (option "Show upgrade materials", default on). Row/column mode shows the right column and the bottom row; "both" shows the ring while it fits. Backpacks show it on page 1. Nothing shows at the size limit, with the container's upgrades off, or on a kitted chest (even with the Elastispacer rule off, where rings still work). Vanilla closes the chest when the kit goes on, so the hints are gone the next time it opens. Client only.
 
 ## Backpack upgrades
 
@@ -82,11 +82,11 @@ rounded to 0.01 (the only precision the game sends to clients), never below 0.15
 
 At equal slots the Krampus Sack is lightest, then the Piggyback, then the Backpack, then the Spicepack; a 16-slot Backpack (0.86) walks slower than a vanilla Piggyback (12 slots, 0.90). At caps 32 to 64 the Krampus Sack holds more than the Piggyback but is heavier.
 
-Equipment multipliers multiply each other (a cane at 1.25 with a 0.60 backpack walks at 0.75). The weight is the backpack's own `walkspeedmult`, so what softens slow gear in vanilla softens it too, on purpose: the `vigorbuff` tag (+0.25 per slow item), WX-78's circuit skill, Woodie's were-forms (the inventory closes). Speed boosts stack normally (cane, Wormwood's bloom, Wurt on marsh, Webber on webs).
+The page weight is part of the backpack's equipment speed, without rewriting its stored `walkspeedmult` (another mod may set that, e.g. by what the pack holds): each paged pack reports `walkspeedmult * speed / base` from `GetWalkSpeedMult`, on the server per instance and on clients through the `inventoryitem` replica, from the replicated stored speed and page count. Equipment multipliers multiply each other (a cane at 1.25 with a 0.60 backpack walks at 0.75), and what softens slow gear in vanilla softens the pages too, applied after them as vanilla does: the `vigorbuff` tag (+0.25 per slow item), WX-78's circuit skill (`inventory_EquippableWalkSpeedMultModifier`), Woodie's were-forms (the inventory closes). Speed boosts stack normally (cane, Wormwood's bloom, Wurt on marsh, Webber on webs).
 
 Two vanilla rules skip equipment speed entirely: riding (any mount, Walter on Woby) and mighty Wolfgang. There the mod puts an external speed multiplier on the wearer (`locomotor:SetExternalSpeedMultiplier(pack, "uc_weight", m)`) charging part of the page weight, `m = 1 - share * (1 - speed / base)`, with `share` the option "Weight while riding or mighty" (none 0, half 0.5 default, all 1). The Piggyback's own vanilla 0.9 stays bypassed there, as in vanilla. Wimpy Wolfgang feels a quarter more of the page weight the same way (option "Wimpy Wolfgang carries more", default on). The multiplier is recomputed on equip and unequip, `mounted`, `dismounted` and `mightiness_statechange`; it goes away with the pack.
 
-Wortox can wear any backpack. A backpack with extra pages, other than the Krampus Sack, shortens his soul hops by its weight (option "Wortox: heavy packs shorten hops", default on). The penalty is the pack's vanilla speed over its speed now (`rules.hop_penalty`; the walk speed replicates, so client and server agree):
+Wortox can wear any backpack. A backpack with extra pages, other than the Krampus Sack, shortens his soul hops by its weight (option "Wortox: heavy packs shorten hops", default on). The penalty is the pack's vanilla speed over its speed with its pages (`rules.hop_penalty`; both sides compute it from the replicated page count, so they agree):
 
 - Ground hop: the hop action's reach (vanilla 36) is divided by the penalty, so he walks closer before hopping. The mod wraps `PlayerActionPicker:SortActionList`, which builds the action on both sides.
 - Map hop: each soul carries him 1/penalty as far, so the same trip costs more souls. Nothing extra: vanilla builds the map action from that same BLINK action and prices its souls by its reach.
@@ -171,14 +171,32 @@ Chest at 9x9 (48 boards in upgrades), expected values:
 
 ## Network and client layout
 
-- Each upgradeable prefab gets two `net_smallbyte` values: extra columns and extra rows (chests), or pages (backpacks). Clients rebuild the container's widget data from them before the container's classified attaches, so the client's slot count always matches the server's.
-- `containers.MAXITEMSLOTS` goes up to 110 (the Tin Fishbin at 11 by 10; every backpack cap fits under it). It doesn't depend on options, so clients and servers always agree. Each container entity keeps that many slot net vars; only slots that change send anything.
+- Each hooked prefab gets two `net_byte` values, allocated on the server and client even when local layout resolution or options disable upgrades. Chests send absolute total columns and rows (zeroes mean the base layout); packs send absolute total pages (zero means the base page). Clients never add server-provided extras to their own base size.
+- Packs also send their slots per page with the page count, so a client whose own layout differs still builds the server's slot count.
+- Client widget data is applied before the container's classified attaches, so its slot count matches the server. If a client's definition is unsupported, it builds a centered plain chest grid at the vanilla chest spacing, or pages of the server's slots per page.
+- `containers.MAXITEMSLOTS` is raised to at least 110 (the Tin Fishbin at 11 by 10; every backpack cap fits under it). It doesn't depend on options, so clients and servers always agree. Each container entity keeps that many slot net vars; only slots that change send anything.
 - Upgraded chest panels use the vanilla background scaled to the grid. Slots shrink when the grid passes 600 widget units tall or 900 wide, and the top edge stays where the vanilla panel's top is.
 - Ice Box, Salt Box and Tin Fishbin also accept their upgrade materials in any slot, and hammers while "Hammer downgrade" is on.
 
+## Compatibility phase 1
+
+Geometry is resolved lazily, once per prefab, on each side. The source is `def.params` (a table or a `containers.params` key) when supplied, otherwise `containers.params[prefab]`. Chest columns, rows, equal slot spacing and center offset come from a regular row-major position list. Pack page size comes from its slot count. The hardcoded built-in dimensions remain in `def.declared` for old saves.
+
+Missing params skip the prefab silently. Unsupported layouts disable upgrades for that prefab for the session and print one line. Reasons include a non-grid or incomplete chest layout, mismatched chest slot count, `usespecificslotsforitems`, `slotposfn` or `slotscalefn`, unknown kinds, missing required materials, invalid pack weight values, and a pack whose second page would exceed `MAX_SLOTS`. `posfn` is retained and left alone.
+
+`rules.fits` checks both the configured per-side chest limit and the shared 110-slot ceiling. This prevents a 5x5 base from taking three rings to 11x11. Row and column upgrades can still reach 11x10 when the total is 110.
+
+The public registry is `GLOBAL.UPGRADEABLECONTAINERS_DEFS`. Other mods can add chest or pack definitions before prefab registration; a registry entry replaces a built-in entry, and `false` opts out. The `other_mods` option controls registered containers; a registered vanilla prefab also observes its built-in toggle. The mod copies params per instance, never replaces a shared params table, and uses the neutral widget key `upgradeablecontainers` when a definition supplies `params`.
+
+After server widget setup, the mod checks that the instance received the expected widget and slot count. If the base setup at spawn is swallowed (another mod replaced the widget), upgrades for that prefab are off for the session, with one log line. A resize swallowed later leaves the old layout and items in place, consumes no material, records no step, and is logged once. A prefab whose upgrades are off this session keeps its saved steps untouched for the next save, and items past its base size go to free slots or the owner. Upgrade materials are wrapped into an existing item filter per instance, including filters on packs.
+
+Packs without an `equippable` component can gain pages on `onclose`; a pack with `equippable` only upgrades when unequipped. Without `equippable` there is no weight.
+
 ## Save data
 
-Component `upgradeablecontainer`, saved as `{ steps = { "ring", "col", ... } }` (backpacks: `"page"`). The mod applies the saved size in the entity's `OnPreLoad`, before the container loads its items, so items in upgraded slots load in place.
+Component `upgradeablecontainer`, saved as `{ steps = { "ring", "col", ... }, base = { cols = ..., rows = ... } }` for chests or `{ steps = { "page", ... }, base = { n = ... } }` for packs. Base data is saved even with no steps when the resolved base differs from the built-in one. `base` is recorded for a future migration; loading doesn't read it yet: the saved steps are applied on the current base, and steps past the slot ceiling are dropped from the end, never invented. Refunds price the steps on the current base, so a layout change between purchase and refund (e.g. another mod's option toggled) changes what comes back. Steps that can't be applied on load are written back unchanged.
+
+The entity's `OnPreLoad` applies the saved size before the container loads items. Records whose slots exceed the new size are copied into a fresh item table, first preserving valid slots and then filling free valid slots without overwriting records. Remaining records are spawned on the next tick and given to the container's grand owner, or dropped at the owner's or container's position.
 
 ## Hooks for other mods
 
@@ -189,6 +207,7 @@ The mod depends on no other mod and listens to no other mod's events. It only an
 | Option | Values | Default |
 |---|---|---|
 | Upgrade Chest / Scaled Chest / Ice Box / Salt Box / Tin Fishbin / backpacks | on, off (one option each) | on |
+| Containers registered by other mods (`other_mods`) | on, off | on |
 | Max chest size | 5x5, 7x7, 9x9 | 9x9 |
 | Upgrade mode | ring, row/column, both | ring |
 | Backpack slot cap | 32, 48, 64, max (110) | 48 |
