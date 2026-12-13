@@ -194,6 +194,19 @@ test("resolve reads pack slot counts and applies the Backpack r default", functi
     eq(resolved.declared.n, 6, "declared n")
 end)
 
+test("resolve works when another mod opts the Backpack out", function()
+    local backpack = D.backpack
+    D.backpack = nil
+    local ok, err = pcall(function()
+        local chest = assert(R.resolve({ kind = "chest", border = "boards" }, { positions = grid_positions(3, 3, 80), numslots = 9 }))
+        eq(chest.r, nil, "chests carry no curve")
+        local pack = assert(R.resolve({ kind = "pack", material = "rope", full = 0.5 }, { positions = grid_positions(2, 3, 75), numslots = 6 }))
+        eq(pack.r, R.DEFAULT_R, "default r")
+    end)
+    D.backpack = backpack
+    assert(ok, err)
+end)
+
 test("resolve rejects unsupported and malformed layouts", function()
     local chest = { kind = "chest", border = "boards" }
     local pack = { kind = "pack", material = "rope", full = 0.5 }
@@ -213,6 +226,8 @@ test("resolve rejects unsupported and malformed layouts", function()
     rejected({ kind = "unknown" }, { positions = {}, numslots = 0 })
     rejected({ kind = "chest" }, { positions = grid_positions(2, 2, 80), numslots = 4 })
     rejected({ kind = "pack", full = 0.5 }, { positions = {}, numslots = 2 })
+    rejected({ kind = "chest", border = "boards", counts = { boards = "2" } }, { positions = grid_positions(2, 2, 80), numslots = 4 })
+    rejected({ kind = "chest", border = "boards", counts = { boards = 0 } }, { positions = grid_positions(2, 2, 80), numslots = 4 })
     rejected({ kind = "pack", material = "rope", full = 0 }, { positions = {}, numslots = 2 })
     rejected({ kind = "pack", material = "rope", full = 0.5, r = 0 }, { positions = {}, numslots = 2 })
     rejected(nil, {})
@@ -444,10 +459,8 @@ test("page weight uses external speed while riding and mighty carry a share", fu
     near(R.weight_multiplier(1, 0.60, "mighty", 0.5, 0.25), 0.80, "mighty, half")
     near(R.weight_multiplier(1, 0.60, "mighty", 0, 0.25), 1, "option none")
     near(R.weight_multiplier(0.9, 0.72, "mighty", 0.5, 0.25), 0.90, "piggyback: its vanilla 0.9 stays bypassed")
-    near(R.weight_multiplier(1, 0.60, "wimpy", 0.5, 0.25), 0.54, "wimpy: the pages, then 25% more of their weight")
-    near(R.weight_multiplier(1, 0.60, "wimpy", 0.5, 0), 0.60, "wimpy option off: just the pages")
-    near(0.9 * R.weight_multiplier(0.9, 0.77, "normal", 0.5, 0.25), 0.77, "piggyback walking: pack speed times pages lands on the curve")
-    near(R.weight_multiplier(1, 0.60, "normal", 0.5, 0.25), 0.60, "normal walking")
+    near(R.weight_multiplier(1, 0.60, "wimpy", 0.5, 0.25), 0.90, "wimpy: 25% more")
+    near(R.weight_multiplier(1, 0.60, "normal", 0.5, 0.25), 1, "normal walking: the pack's own speed carries it")
     near(R.weight_multiplier(1, 1, "riding", 0.5, 0.25), 1, "no pages")
 end)
 

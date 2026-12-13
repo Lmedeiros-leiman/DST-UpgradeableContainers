@@ -258,13 +258,13 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
         eq(select(1, at(c, 12)), "flint", "page 2 item")
         eq(select(2, at(c, 1)), 5, "one rope per slot per page, no more past the cap")
         eq(pack._uc_a:value(), 6, "net pages")
-        eq(pack.components.equippable.walkspeedmult or 1, 1, "the pack keeps its own speed")
+        eq(pack.components.equippable.walkspeedmult or 1, 1, "the stored speed is the pack's own")
+        within(pack.components.equippable:GetWalkSpeedMult(), 0.599, 0.601, "6 pages")
         local wilson = spawn("wilson")
         wilson.components.inventory:Equip(pack)
-        within(wilson.components.locomotor:ExternalSpeedMultiplier(), 0.599, 0.601, "6 pages weigh on the wearer")
-        within(wilson.player_classified.externalspeedmultiplier:value(), 0.599, 0.601, "sent to the client")
-        wilson.components.inventory:Unequip(EQUIPSLOTS.BODY)
-        eq(wilson.components.locomotor:ExternalSpeedMultiplier(), 1, "pack off: nothing")
+        within(pack.components.equippable:GetWalkSpeedMult(), 0.599, 0.601, "worn: still 0.60")
+        wilson:AddTag("vigorbuff")
+        within(pack.components.equippable:GetWalkSpeedMult(), 0.849, 0.851, "vigor softens it like slow gear")
         wilson:Remove()
     end)
 
@@ -299,26 +299,27 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
             return loco:GetExternalSpeedMultiplier(pack, "uc_weight")
         end
         within(weight("mighty"), 0.799, 0.801, "mighty: half of 40%")
-        within(weight("wimpy"), 0.539, 0.541, "wimpy: the pages, then a quarter of 40% on top")
-        within(weight("normal"), 0.599, 0.601, "normal: the pages")
+        within(weight("wimpy"), 0.899, 0.901, "wimpy: a quarter of 40% on top of the pack")
+        eq(weight("normal"), 1, "normal: the pack's own speed carries it")
         wolf.components.inventory:Unequip(EQUIPSLOTS.BODY)
         eq(loco:GetExternalSpeedMultiplier(pack, "uc_weight"), 1, "pack off: nothing")
         wolf:Remove()
     end)
 
-    -- Our weight is a multiplier on the wearer; the pack's own speed is left to
-    -- the game (and to mods that change it, e.g. by what the pack holds).
+    -- The pages multiply the pack's own speed; the stored speed is left to the
+    -- game (and to mods that change it, e.g. by what the pack holds).
     check("piggyback: 0.76 at 3 pages over its vanilla 0.9, nothing with no pages", function()
         local pig = spawn("piggyback")
         local wilson = spawn("wilson")
         wilson.components.inventory:Equip(pig)
         local loco = wilson.components.locomotor
-        local function weight() return loco:GetExternalSpeedMultiplier(pig, "uc_weight") end
-        eq(weight(), 1, "no pages")
+        local equippable = pig.components.equippable
+        local function weight() return equippable:GetWalkSpeedMult() / (equippable.walkspeedmult or 1) end
+        within(weight(), 0.999, 1.001, "no pages")
         with_steps(pig, { "page", "page" })
         within(0.9 * weight(), 0.759, 0.761, "3 pages")
         with_steps(pig, {})
-        eq(weight(), 1, "no pages again")
+        within(weight(), 0.999, 1.001, "no pages again")
         wilson:Remove()
     end)
 

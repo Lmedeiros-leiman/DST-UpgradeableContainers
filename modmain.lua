@@ -2,6 +2,7 @@ local G = GLOBAL
 local containers = G.require("containers")
 local rules = G.require("upgradeablecontainers/rules")
 local widgets = G.require("upgradeablecontainers/widgets")
+local UpgradeableContainer = G.require("components/upgradeablecontainer")
 local pages = G.require("upgradeablecontainers/pages")
 local AllStrings = G.require("upgradeablecontainers/strings")
 
@@ -149,7 +150,7 @@ end
 
 widgets.set_resolver(ResolvePrefab)
 
-local OnSizeDirty, OnPackEquipped, OnPackWorn, OnPackOff, OnPackClose, UpdateWeight
+local OnSizeDirty, OnPackEquipped, OnPackWorn, OnPackOff, OnPackClose, UpdateWeight, WeighPages
 local OnClose, OnBurnt, OnDeconstruct, WrapFinish
 
 local function HookPrefab(prefab)
@@ -168,6 +169,9 @@ local function HookPrefab(prefab)
         end
         local def = ResolvePrefab(prefab)
         if def == nil then
+            if CurrentDefinition(prefab) ~= nil then
+                UpgradeableContainer.KeepSaved(inst)
+            end
             return
         end
         local container = inst.components.container
@@ -198,6 +202,7 @@ local function HookPrefab(prefab)
             G.makereadonly(container, "numslots")
             G.makereadonly(container, "widget")
             widgets.disable(prefab, "base widget setup did not produce the expected slot count")
+            UpgradeableContainer.KeepSaved(inst)
             return
         end
 
@@ -205,6 +210,9 @@ local function HookPrefab(prefab)
         inst.components.upgradeablecontainer._widgetdata = data
         inst.components.upgradeablecontainer._widgetkey = key
         if def.kind == "pack" then
+            if inst.components.equippable ~= nil then
+                WeighPages(inst.components.equippable)
+            end
             inst:ListenForEvent("equipped", OnPackEquipped)
             inst:ListenForEvent("equipped", OnPackWorn)
             inst:ListenForEvent("unequipped", OnPackOff)
@@ -403,22 +411,75 @@ if cfg.kit_exclusive then
     end
 end
 
--- A backpack with extra pages, except the Krampus Sack, weighs a Wortox down:
--- his hop penalty is the pack's vanilla speed over its speed with its pages.
--- Both sides know the page count (net var), so they agree on the hop range.
-local function PackHopPenalty(item)
-    if item == nil or item._uc_a == nil or item.prefab == "krampus_sack" then
-        return 1
-    end
-    local def = widgets.definition(item.prefab)
-    if def == nil or def.kind ~= "pack" then
+-- Page weight of a pack, as a factor on its own walk speed: the curve's speed
+-- over the pack's vanilla speed (Piggyback 0.9). Both sides know the page count
+-- (net var), so they agree. 1 for anything without pages.
+local function PageFactor(item)
+    if item == nil or item._uc_a == nil then
         return 1
     end
     local pages_count = item._uc_a:value()
-    pages_count = pages_count > 0 and pages_count or 1
+    local def = pages_count > 1 and widgets.definition(item.prefab) or nil
+    if def == nil or def.kind ~= "pack" then
+        return 1
+    end
     local base = item.prefab == "piggyback" and G.TUNING.PIGGYBACK_SPEED_MULT or 1
-    local speed = rules.pack_speed(def, base, pages_count - 1, cfg.slow_scale)
-    return rules.hop_penalty(base, speed)
+    return rules.pack_speed(def, base, pages_count - 1, cfg.slow_scale) / base
+end
+
+-- What vanilla does to slow gear after reading its speed (Equippable:
+-- GetWalkSpeedMult and its replica twin): the vigor buff and the owner's own
+-- modifier (WX-78's circuit). Applied to the speed with the pages in it, so the
+-- page weight softens exactly as slow gear does.
+local function SoftenSlowGear(owner, speed, item)
+    if speed < 1 and owner:HasTag("vigorbuff") then
+        speed = math.min(1, speed + 0.25)
+    end
+    local modifier = owner.inventory_EquippableWalkSpeedMultModifier
+    if modifier ~= nil then
+        speed = modifier(owner, speed, item)
+    end
+    return speed
+end
+
+-- The pack's own walk speed stays as the game (or another mod) sets it; the
+-- pages multiply what it reports. Server side, per instance.
+WeighPages = function(equippable)
+    function equippable:GetWalkSpeedMult()
+        local speed = (self.walkspeedmult or 1) * PageFactor(self.inst)
+        local owner = self.inst.components.inventoryitem ~= nil and self.inst.components.inventoryitem.owner or nil
+        if owner ~= nil and self.isequipped then
+            speed = SoftenSlowGear(owner, speed, self.inst)
+        end
+        return speed
+    end
+end
+
+-- Clients read a pack's speed from its replica; the same, from the replicated
+-- base speed and page count.
+AddClassPostConstruct("components/inventoryitem_replica", function(self)
+    local GetWalkSpeedMult = self.GetWalkSpeedMult
+    function self:GetWalkSpeedMult(...)
+        local factor = (self.inst.components.equippable == nil and self.classified ~= nil) and PageFactor(self.inst) or 1
+        if factor == 1 then
+            return GetWalkSpeedMult(self, ...)
+        end
+        local speed = self.classified.walkspeedmult:value() / 100 * factor
+        local equippable = self.inst.replica.equippable
+        if equippable ~= nil and equippable:IsEquipped() and G.ThePlayer ~= nil then
+            speed = SoftenSlowGear(G.ThePlayer, speed, self.inst)
+        end
+        return speed
+    end
+end)
+
+-- A backpack with extra pages, except the Krampus Sack, weighs a Wortox down:
+-- his hop penalty is the pack's vanilla speed over its speed with its pages.
+local function PackHopPenalty(item)
+    if item == nil or item.prefab == "krampus_sack" then
+        return 1
+    end
+    return 1 / PageFactor(item)
 end
 
 local function HopPenalty(inst)
@@ -554,7 +615,8 @@ end
 
 -- Riding skips equipment speed and mighty Wolfgang ignores slow gear, so there
 -- an external multiplier on the wearer charges part of the page weight
--- (option "Weight while riding or mighty"); wimpy Wolfgang pays extra.
+-- (option "Weight while riding or mighty"); wimpy Wolfgang pays extra on top
+-- of the pack's own (paged) speed.
 local function WeightState(owner)
     if owner.components.rider ~= nil and owner.components.rider:IsRiding() then
         return "riding"
@@ -569,15 +631,11 @@ UpdateWeight = function(pack)
     if locomotor == nil then
         return
     end
-    local equippable = pack.components.equippable
-    if equippable == nil then
+    if pack.components.equippable == nil then
         locomotor:RemoveExternalSpeedMultiplier(pack, "uc_weight")
         return
     end
-    local uc = pack.components.upgradeablecontainer
-    local base = uc.basespeed or 1
-    local speed = rules.pack_speed(uc.def, base, #uc.steps, cfg.slow_scale)
-    local m = rules.weight_multiplier(base, speed, WeightState(owner), cfg.mount_share, cfg.wimpy_extra)
+    local m = rules.weight_multiplier(1, PageFactor(pack), WeightState(owner), cfg.mount_share, cfg.wimpy_extra)
     if m < 1 then
         locomotor:SetExternalSpeedMultiplier(pack, "uc_weight", m)
     else

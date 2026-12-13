@@ -31,11 +31,15 @@ function UpgradeableContainer:Size(steps)
 end
 
 -- Chests publish absolute dimensions; zeroes mean the resolved base layout.
--- Packs publish their absolute page count, with zero meaning one base page.
+-- Packs publish their absolute page count (zero: one base page) and their
+-- slots per page, so a client whose own layout differs still agrees.
 function UpgradeableContainer:NetValues(steps)
     steps = steps or self.steps
     if self.def.kind == "pack" then
-        return #steps > 0 and rules.size(self.def, steps) or 0, 0
+        if #steps == 0 then
+            return 0, 0
+        end
+        return rules.size(self.def, steps), self.def.n
     elseif #steps == 0 then
         return 0, 0
     end
@@ -462,6 +466,52 @@ local function GiveOverflow(inst, record, newents)
     end
 end
 
+-- Item records past the container's slot count: into free slots first, the
+-- rest to the owner (or dropped by it) a tick later. Never at the world
+-- origin, where a pack in an inventory would otherwise drop them.
+local function RehomeOverflow(inst, entitydata, newents)
+    local container = inst.components.container
+    local itemdata = entitydata ~= nil and entitydata.container or nil
+    if container == nil or itemdata == nil or type(itemdata.items) ~= "table" then
+        return
+    end
+    local items, overflow = RehomeSavedItems(itemdata.items, container.numslots)
+    itemdata.items = items
+    if #overflow > 0 then
+        inst:DoTaskInTime(0, function()
+            if inst:IsValid() then
+                for _, record in ipairs(overflow) do
+                    GiveOverflow(inst, record, newents)
+                end
+            end
+        end)
+    end
+end
+
+-- For a prefab whose upgrades are off this session (its layout became
+-- unsupported, e.g. another mod changed it): carry the saved steps through
+-- untouched, so they come back if the cause goes away, and keep items that
+-- no longer fit out of the void.
+function UpgradeableContainer.KeepSaved(inst)
+    local PreLoad, OnSave = inst.OnPreLoad, inst.OnSave
+    inst.OnPreLoad = function(inst, data, newents)
+        if PreLoad ~= nil then
+            PreLoad(inst, data, newents)
+        end
+        inst._uc_saved = data ~= nil and data.upgradeablecontainer or nil
+        if inst._uc_saved ~= nil then
+            RehomeOverflow(inst, data, newents)
+        end
+    end
+    inst.OnSave = function(inst, data)
+        local refs = OnSave ~= nil and OnSave(inst, data) or nil
+        if inst._uc_saved ~= nil then
+            data.upgradeablecontainer = inst._uc_saved
+        end
+        return refs
+    end
+end
+
 -- `base` is the layout the steps were bought on, so a later change to the
 -- container's layout (another mod, an option) can be told apart. Saved steps
 -- that couldn't be applied on load are written back as they were, so a
@@ -491,20 +541,7 @@ function UpgradeableContainer:PreLoad(data, entitydata, newents)
         return
     end
 
-    local itemdata = entitydata ~= nil and entitydata.container or nil
-    if itemdata ~= nil and type(itemdata.items) == "table" then
-        local items, overflow = RehomeSavedItems(itemdata.items, self.inst.components.container.numslots)
-        itemdata.items = items
-        if #overflow > 0 then
-            self.inst:DoTaskInTime(0, function()
-                if self.inst:IsValid() then
-                    for _, record in ipairs(overflow) do
-                        GiveOverflow(self.inst, record, newents)
-                    end
-                end
-            end)
-        end
-    end
+    RehomeOverflow(self.inst, entitydata, newents)
 end
 
 function UpgradeableContainer:GetSteps()

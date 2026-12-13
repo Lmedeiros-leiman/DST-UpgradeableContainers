@@ -50,7 +50,7 @@ end
 
 local function scale_widget(widget, sx, sy)
     if widget._uc_base_scale == nil then
-        local x, y, z = widget:GetScale()
+        local x, y, z = widget:GetLooseScale() -- its own scale; GetScale folds in the parents' as a Vector3
         widget._uc_base_scale = { x = x, y = y, z = z }
     end
     local scale = widget._uc_base_scale
@@ -167,7 +167,7 @@ local function plain_data(prefab, a, b)
         if n == nil or n < 1 then
             return nil
         end
-        data.widget.numslots = n * math.max(1, a)
+        data.widget.numslots = (b > 0 and b or n) * math.max(1, a)
         return data
     end
     local cols, rows = math.max(1, a), math.max(1, b)
@@ -193,6 +193,8 @@ function M.params(prefab, a, b)
         return cache[key]
     end
     local data
+    -- Packs: b carries the server's slots per page, so a side whose own
+    -- layout differs still opens every slot.
     if active == nil then
         if a == 0 and b == 0 then
             return nil
@@ -207,7 +209,7 @@ function M.params(prefab, a, b)
         data.widget = copy(base.widget)
         itemtest(data, prefab, active)
         if active.kind == "pack" then
-            data.widget.numslots = active.n * math.max(1, a)
+            data.widget.numslots = (b > 0 and b or active.n) * math.max(1, a)
         else
             local cols, rows = a > 0 and a or active.cols, b > 0 and b or active.rows
             if cols ~= active.cols or rows ~= active.rows then

@@ -11,11 +11,21 @@ local widgets = require("upgradeablecontainers/widgets")
 local M = {}
 M.strings = { PREV = "Previous page", NEXT = "Next page" }
 
--- Pages of a backpack entity (1 when not paged), and its definition.
+-- Pages of a backpack entity (1 when not paged), and its definition, with
+-- the server's slots per page when it sent them.
 function M.Pages(inst)
     local def = inst ~= nil and widgets.pager_def(inst.prefab) or nil
     if def == nil or def.kind ~= "pack" or inst._uc_a == nil then
         return 1, def
+    end
+    local n = inst._uc_b:value()
+    if n > 0 and n ~= def.n then
+        local own = {}
+        for k, v in pairs(def) do
+            own[k] = v
+        end
+        own.n = n
+        def = own
     end
     return math.max(1, inst._uc_a:value()), def
 end

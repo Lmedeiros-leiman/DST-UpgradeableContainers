@@ -23,6 +23,10 @@ M.DEFS = {
     krampus_sack   = { kind = "pack", n = 14, material = "rope", full = 0.58, r = 0.60, round_up = true, declared = { n = 14 } },
 }
 
+-- The Backpack's curve ratio, for registered packs that don't give one. A
+-- constant: other mods may opt the Backpack itself out of DEFS.
+M.DEFAULT_R = 0.72
+
 local function copy(t)
     local out = {}
     for k, v in pairs(t or {}) do
@@ -131,7 +135,7 @@ function M.resolve(def, layout)
         if not valid_fraction(def.full) then
             return nil, "pack full must be in (0, 1]"
         end
-        local r = def.r == nil and M.DEFS.backpack.r or def.r
+        local r = def.r == nil and M.DEFAULT_R or def.r
         if not valid_fraction(r) then
             return nil, "pack r must be in (0, 1]"
         end
@@ -145,7 +149,19 @@ function M.resolve(def, layout)
 
     local resolved = copy(def)
     resolved.declared = copy(def.declared or (def.kind == "chest" and { cols = def.cols, rows = def.rows } or { n = def.n }))
-    resolved.r = resolved.r or M.DEFS.backpack.r
+    if def.counts ~= nil then
+        if type(def.counts) ~= "table" then
+            return nil, "counts must be a table"
+        end
+        for _, n in pairs(def.counts) do
+            if type(n) ~= "number" or n < 1 or n ~= math.floor(n) then
+                return nil, "counts must be whole numbers of at least 1"
+            end
+        end
+    end
+    if def.kind == "pack" then
+        resolved.r = resolved.r or M.DEFAULT_R
+    end
     local positions = layout.positions or {}
     if def.kind == "chest" then
         local grid, reason = M.detect_grid(positions)
@@ -532,12 +548,10 @@ function M.pack_speed(def, base, upgrades, scale)
     return math.max(M.MIN_SPEED, round2(base - scale * (base - curve)))
 end
 
--- Page weight as a speed multiplier on the wearer, by state. The pack keeps
--- its own vanilla walk speed (`base`, which another mod may change at any
--- time), so walking normally this carries only the pages: speed / base.
--- Riding and mighty Wolfgang skip equipment speed entirely in vanilla, so
--- there it charges `share` of the page weight; wimpy Wolfgang pays `wimpy`
--- more of it on top. 1 means nothing to add.
+-- Extra speed multiplier on the wearer, on top of the backpack's own (paged)
+-- speed, by state. Riding and mighty Wolfgang skip equipment speed entirely in
+-- vanilla, so there it charges `share` of the page weight; wimpy Wolfgang pays
+-- `wimpy` more of it. 1 means nothing to add.
 function M.weight_multiplier(base, speed, state, share, wimpy)
     local weight = 1 - speed / base -- page weight, as a fraction of the pack's vanilla speed
     if weight <= 0 then
@@ -546,9 +560,9 @@ function M.weight_multiplier(base, speed, state, share, wimpy)
     if state == "riding" or state == "mighty" then
         return round2(1 - share * weight)
     elseif state == "wimpy" then
-        return speed / base * (1 - wimpy * weight)
+        return round2(1 - wimpy * weight)
     end
-    return speed / base
+    return 1
 end
 
 -- Wortox in a heavy backpack: his soul hops reach 1/penalty as far, where the
