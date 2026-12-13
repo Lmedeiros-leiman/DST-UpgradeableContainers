@@ -78,7 +78,7 @@ defs.my_pack  = { kind = "pack", material = "rope", full = 0.50, r = 0.72 }
 defs.some_vanilla_prefab = false -- opt out
 ```
 
-Set `all_clients_require_mod = true` so every client registers the same rule. Chests need `border`; optional material fields are `top`, `center`, `line_first`, `col_first` and `row_first`, with per-material `counts`. Packs need `material` and `full` (the speed the pages approach, as a share of the pack's own speed); `r` defaults to the Backpack curve, and `round_up` lets the last page pass the configured cap. Either kind can set `params` to a widget params table or to the name of an entry in `containers.params`.
+Set `all_clients_require_mod = true` so every client registers the same rule. Chests need `border`; optional material fields are `top`, `center`, `line_first`, `col_first` and `row_first`, with per-material `counts` (whole numbers from 1 to 999). Packs need `material` and `full` (the walk speed the pages approach, absolute: a pack's own speed is 1, the Piggyback's 0.9); `r` defaults to the Backpack curve, and `round_up` lets the last page pass the configured cap. Either kind can set `params` to a widget params table or to the name of an entry in `containers.params`.
 
 The mod reads chest columns, rows and spacing from the real row-major slot positions. It reads pack page size from the real slot count. It never changes shared `containers.params` entries. A registry rule replaces the built-in rule for that prefab; `false` opts out. The `Containers registered by other mods` option controls these rules, and a registered vanilla prefab also needs its built-in option enabled.
 

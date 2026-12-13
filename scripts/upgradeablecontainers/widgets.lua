@@ -153,7 +153,7 @@ end
 -- A page needs one slot widget per slot. When the server's page is wider than
 -- this side's own layout, lay the page out as a plain grid so none is hidden.
 local function fit_page(widget, n)
-    if widget.slotpos == nil or #widget.slotpos == n then
+    if widget.slotpos ~= nil and #widget.slotpos == n then
         return
     end
     local cols = math.ceil(math.sqrt(n))
