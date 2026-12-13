@@ -602,11 +602,19 @@ if cfg.wortox_no_hop then
     -- BLINK action, and vanilla prices its souls by act.distance.
 end
 
--- Said once, half a second after putting the pack on, if it's still on.
+local function PackLineReady(owner)
+    return owner.uc_pack_line_time == nil or G.GetTime() - owner.uc_pack_line_time >= rules.PACK_LINE_COOLDOWN
+end
+
+-- Said once, half a second after putting the pack on, if it's still on, and
+-- at most once per PACK_LINE_COOLDOWN per player (server only, not saved).
 OnPackEquipped = function(inst, data)
     local owner = data ~= nil and data.owner or nil
     -- Not when a player loads in (login, shard migration) already wearing it.
     if owner == nil or not owner:HasTag("player") or owner.components.inventory.isloading then
+        return
+    end
+    if not PackLineReady(owner) then
         return
     end
     local path, list
@@ -623,8 +631,10 @@ OnPackEquipped = function(inst, data)
     end
     if list ~= nil then
         owner:DoTaskInTime(0.5, function()
+            -- Checked again: a quick off-and-on queues a second task.
             if inst.components.equippable ~= nil and inst.components.equippable:IsEquipped()
-                and inst.components.inventoryitem.owner == owner then
+                and inst.components.inventoryitem.owner == owner and PackLineReady(owner) then
+                owner.uc_pack_line_time = G.GetTime()
                 Chatter(owner, path, list)
             end
         end)
