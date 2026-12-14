@@ -7,13 +7,13 @@ name = "Frytura's Expandable Containers"
 description = T(
     "Grow chests and backpacks by filling them with materials.\n\n"
         .. "Chests: material in every border slot, close the lid, and the grid grows by a ring (3x3 to 5x5 and on). "
-        .. "Backpacks: fill the first page with the material and unequip to add a page; every page weighs you down.\n"
+        .. "Backpacks: fill every slot with the material and unequip to add a page; every page weighs you down.\n"
         .. "A lone hammer inside undoes the last upgrade. Staff, hammer and fire return part of the materials.\n\n"
         .. "Inspired by \"Upgradeable Chest\", a great mod that gets overpowered in places. This is Frytura's take on keeping it interesting. "
         .. "Every balance rule has an option to turn it off or relax it.",
     "Amplie baús e mochilas enchendo-os de materiais.\n\n"
         .. "Baús: material em cada slot da borda, feche a tampa e a grade cresce um anel (3x3 vira 5x5 e assim por diante). "
-        .. "Mochilas: encha a primeira página com o material e desequipe para ganhar uma página; cada página pesa.\n"
+        .. "Mochilas: encha todos os slots com o material e desequipe para ganhar uma página; cada página pesa.\n"
         .. "Um martelo sozinho dentro desfaz o último upgrade. Cajado, martelo e fogo devolvem parte dos materiais.\n\n"
         .. "Inspirado no \"Upgradeable Chest\", um ótimo mod que fica forte demais em alguns pontos. Esta é a visão do Frytura para mantê-lo interessante. "
         .. "Toda regra de balanço tem uma opção para desligar ou afrouxar."
@@ -61,7 +61,7 @@ configuration_options = {
     toggle("icebox", T("Upgrade Ice Box", "Ampliar Geladeira"), T("Gears along the top, a blue gem in the center, cut stone in the other border slots.", "Engrenagens na linha de cima, gema azul no centro, pedra cortada no resto da borda.")),
     toggle("saltbox", T("Upgrade Salt Box", "Ampliar Caixa de Sal"), T("Salt crystals in every border slot, a blue gem in the center.", "Cristais de sal na borda, gema azul no centro.")),
     toggle("fish_box", T("Upgrade Tin Fishbin", "Ampliar Peixeira"), T("Rope in every border slot.", "Corda em cada slot da borda.")),
-    toggle("packs", T("Upgrade backpacks", "Ampliar mochilas"), T("Fill page 1 with the material and unequip: rope, electrical doodads, nitre, pig skin.", "Encha a página 1 com o material e desequipe: corda, doodad elétrico, salitre, pele de porco.")),
+    toggle("packs", T("Upgrade backpacks", "Ampliar mochilas"), T("Fill every slot with the material and unequip: rope, electrical doodads, nitre, pig skin.", "Encha todos os slots com o material e desequipe: corda, doodad elétrico, salitre, pele de porco.")),
     toggle("other_mods", T("Containers registered by other mods", "Containers registrados por outros mods"), T("Allow upgrades for containers declared in UPGRADEABLECONTAINERS_DEFS.", "Permite ampliar containers declarados em UPGRADEABLECONTAINERS_DEFS.")),
     {
         name = "max_size",
@@ -84,6 +84,16 @@ configuration_options = {
             { description = T("Both", "Os dois"), data = "both" },
         },
         default = "ring",
+    },
+    {
+        name = "pack_fill",
+        label = T("Backpack upgrade cost", "Custo de ampliar a mochila"),
+        hover = T("Slots that must hold the material to add a page.", "Slots que precisam ter o material para ganhar uma página."),
+        options = {
+            { description = T("Every slot", "Todos os slots"), data = "all", hover = T("Every slot of every page: each new page costs more than the last.", "Todos os slots de todas as páginas: cada página nova custa mais que a anterior.") },
+            { description = T("First page", "Primeira página"), data = "first", hover = T("Only the first page: every page costs the same.", "Só a primeira página: toda página custa o mesmo.") },
+        },
+        default = "all",
     },
     {
         name = "pack_cap",

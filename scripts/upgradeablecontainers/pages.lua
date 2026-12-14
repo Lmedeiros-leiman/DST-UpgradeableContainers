@@ -223,8 +223,10 @@ function M.HookInventoryBar(bar)
                 SetBarPage(self, uc.page + step)
             end
         end)
+        -- Smaller than on the panel: the row is one slot tall.
         local arrow = self.integrated_arrow:GetPosition()
-        uc.ctl:SetPosition(arrow.x + 110, arrow.y)
+        uc.ctl:SetScale(0.55)
+        uc.ctl:SetPosition(arrow.x + 85, arrow.y)
         SetBarPage(self, overflow.inst._uc_page or 1)
     end
 

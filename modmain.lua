@@ -56,6 +56,7 @@ local cfg = {
     wortox_explore = GetModConfigData("wortox_explore"),
     heavy_lines = GetModConfigData("heavy_lines"),
 }
+rules.PACK_FILL_ALL = GetModConfigData("pack_fill") ~= "first"
 if GetModConfigData("salt_two_per_slot") then
     rules.salt_two_per_slot(rules.DEFS)
 end

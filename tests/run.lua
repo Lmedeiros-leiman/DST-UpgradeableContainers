@@ -73,13 +73,27 @@ test("chest to 9x9 costs 48 boards in upgrades", function()
     same(R.total_cost(D.treasurechest, { "ring", "ring", "ring" }), { boards = 48 })
 end)
 
-test("packs need page 1 full of their material", function()
-    local need = R.required(D.krampus_sack, "page")
+test("packs need every slot full of their material", function()
+    local need = R.required(D.krampus_sack, "page", 1)
     for i = 1, 14 do
         eq(need[i], "rope", "slot " .. i)
     end
     eq(need[15], nil, "slot 15")
-    same(R.total_cost(D.piggyback, { "page", "page" }), { pigskin = 24 })
+    need = R.required(D.krampus_sack, "page", 3)
+    eq(need[42], "rope", "last slot of page 3")
+    eq(need[43], nil, "slot 43")
+    same(R.total_cost(D.piggyback, { "page", "page" }), { pigskin = 36 })
+    same(R.total_cost(D.backpack, { "page", "page", "page", "page", "page" }), { rope = 120 })
+end)
+
+test("option: packs need only page 1", function()
+    R.PACK_FILL_ALL = false
+    local ok, err = pcall(function()
+        eq(R.required(D.krampus_sack, "page", 3)[15], nil, "slot 15")
+        same(R.total_cost(D.piggyback, { "page", "page" }), { pigskin = 24 })
+    end)
+    R.PACK_FILL_ALL = true
+    assert(ok, err)
 end)
 
 -- Sizes and limits --------------------------------------------------------------------
@@ -513,7 +527,8 @@ test("hints: the next upgrade's slots, nothing at the limit", function()
     eq(both[1], "boards", "both: the ring while it fits")
     local late = R.hint(D.treasurechest, "both", 9, 8, 6)
     eq(late ~= nil and late[9 * 8] ~= nil, true, "both: a row once rings stop fitting")
-    same(R.hint(D.backpack, "ring", 1, nil, 6, 6), R.required(D.backpack, "page"), "page 1")
+    same(R.hint(D.backpack, "ring", 1, nil, 6, 6), R.required(D.backpack, "page", 1), "page 1")
+    eq(R.hint(D.backpack, "ring", 2, nil, 6, 6)[16], "rope", "every page")
     eq(R.hint(D.backpack, "ring", 6, nil, 6, 6), nil, "at the cap")
 end)
 
