@@ -72,8 +72,12 @@ function M.Decorate(slots, inst)
     end
     if cfg.hints and enabled then
         if def.kind == "pack" then
-            local pages = inst._uc_a:value()
-            need = rules.hint(def, cfg.mode, pages > 0 and pages or 1, nil, cfg.max_extra, rules.max_pages(def, cfg.pack_cap))
+            -- The page size the server sent, when it differs from this side's.
+            local pages, paged = M.Pages(inst)
+            if paged ~= nil and paged.material ~= nil then
+                def = paged
+            end
+            need = rules.hint(def, cfg.mode, pages, nil, cfg.max_extra, rules.max_pages(def, cfg.pack_cap))
         else
             local replica = inst.replica.container
             -- A kitted chest shows none, even when the Elastispacer rule is off.
@@ -226,7 +230,7 @@ function M.HookInventoryBar(bar)
         -- Smaller than on the panel: the row is one slot tall.
         local arrow = self.integrated_arrow:GetPosition()
         uc.ctl:SetScale(0.55)
-        uc.ctl:SetPosition(arrow.x + 85, arrow.y)
+        uc.ctl:SetPosition(arrow.x + 95, arrow.y)
         SetBarPage(self, overflow.inst._uc_page or 1)
     end
 
