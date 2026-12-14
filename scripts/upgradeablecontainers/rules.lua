@@ -270,12 +270,18 @@ function M.size(def, steps)
     return cols, rows
 end
 
+-- Option "Backpack upgrade cost": a page costs material in every slot the
+-- pack has (true), or in the first page only (false).
+M.PACK_FILL_ALL = true
+
 -- Slots a step needs filled, as { [slot] = prefab }, for a grid of cols x rows
 -- before the step. Packs ignore cols/rows. How many of each: M.count.
 function M.required(def, kind, cols, rows)
     local need = {}
     if kind == "page" then
-        for i = 1, def.n do
+        -- Every slot of every page (cols holds the page count), or only the
+        -- first page with the option "Backpack upgrade cost" on "first page".
+        for i = 1, def.n * (M.PACK_FILL_ALL and cols or 1) do
             need[i] = def.material
         end
     elseif kind == "ring" then

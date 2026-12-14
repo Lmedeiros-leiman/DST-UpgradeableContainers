@@ -253,10 +253,19 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
         pack:PushEvent("unequipped", {})
         eq(c.numslots, 16, "2 pages")
         put(c, 12, "flint")
-        for _ = 2, 10 do pack:PushEvent("unequipped", {}) end
+        pack:PushEvent("unequipped", {})
+        eq(c.numslots, 16, "page 2 isn't all rope: no page")
+        c:RemoveItemBySlot(12):Remove()
+        for _ = 2, 10 do
+            for slot = 9, c.numslots do
+                if c.slots[slot] == nil then put(c, slot, "rope", 10) end
+            end
+            pack:PushEvent("unequipped", {})
+        end
         eq(c.numslots, 48, "6 pages")
-        eq(select(1, at(c, 12)), "flint", "page 2 item")
         eq(select(2, at(c, 1)), 5, "one rope per slot per page, no more past the cap")
+        eq(select(2, at(c, 9)), 6, "page 2 paid four times")
+        for slot = 1, 48 do c:RemoveItemBySlot(slot):Remove() end
         eq(pack._uc_a:value(), 6, "net pages")
         eq(pack.components.equippable.walkspeedmult or 1, 1, "the stored speed is the pack's own")
         within(pack.components.equippable:GetWalkSpeedMult(), 0.599, 0.601, "6 pages")
@@ -507,11 +516,13 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
         local c = sack.components.container
         for slot = 1, 14 do put(c, slot, "rope", 3) end
         sack:PushEvent("unequipped", {})
+        for slot = 15, 28 do put(c, slot, "rope") end
         sack:PushEvent("unequipped", {})
         eq(c.numslots, 42, "3 pages")
         eq(FunctionOrValue(AllRecipes.krampus_sack.no_deconstruction, sack), false, "staff may target")
         put(c, 30, "papyrus")
         for slot = 1, 14 do c:RemoveItemBySlot(slot):Remove() end
+        eq(next(c.slots), 30, "only the papyrus is left")
         local staff = SpawnPrefab("greenstaff")
         staff.components.spellcaster.spell(staff, sack)
         eq(sack:IsValid(), true, "sack stays")
@@ -519,8 +530,8 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
         eq(FunctionOrValue(AllRecipes.krampus_sack.no_deconstruction, sack), true, "staff no longer targets it")
         local g = ground(x, z)
         eq(g.papyrus, 1, "page 3 item dropped")
-        within(g.rope, 10, 11, "rope")
-        within(g.cutgrass, 12, 15, "cut grass")
+        within(g.rope, 15, 16, "rope")
+        within(g.cutgrass, 19, 21, "cut grass")
         staff:Remove()
     end)
 

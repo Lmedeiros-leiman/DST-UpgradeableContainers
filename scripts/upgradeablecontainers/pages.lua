@@ -30,17 +30,26 @@ function M.Pages(inst)
     return math.max(1, inst._uc_a:value()), def
 end
 
-local function Controls(parent, onstep)
+-- vertical: the compact pager of the integrated bar, which is one slot tall:
+-- small arrows above and below the page number.
+local function Controls(parent, onstep, vertical)
     local root = parent:AddChild(Widget("upgradeablecontainers_pages"))
-    root.prev = root:AddChild(ImageButton("images/ui.xml", "arrow2_left.tex"))
-    root.prev:SetPosition(-55, 0)
+    root.prev = root:AddChild(ImageButton("images/ui.xml", vertical and "arrow2_up.tex" or "arrow2_left.tex"))
     root.prev:SetHoverText(M.strings.PREV)
     root.prev:SetOnClick(function() onstep(-1) end)
-    root.label = root:AddChild(Text(NUMBERFONT, 32, ""))
-    root.next = root:AddChild(ImageButton("images/ui.xml", "arrow2_right.tex"))
-    root.next:SetPosition(55, 0)
+    root.label = root:AddChild(Text(NUMBERFONT, vertical and 20 or 32, ""))
+    root.next = root:AddChild(ImageButton("images/ui.xml", vertical and "arrow2_down.tex" or "arrow2_right.tex"))
     root.next:SetHoverText(M.strings.NEXT)
     root.next:SetOnClick(function() onstep(1) end)
+    if vertical then
+        root.prev:SetScale(0.3)
+        root.prev:SetPosition(0, 24)
+        root.next:SetScale(0.3)
+        root.next:SetPosition(0, -24)
+    else
+        root.prev:SetPosition(-55, 0)
+        root.next:SetPosition(55, 0)
+    end
     function root:Set(page, pages)
         self.label:SetString(page .. "/" .. pages)
         if page > 1 then self.prev:Enable() else self.prev:Disable() end
@@ -72,8 +81,12 @@ function M.Decorate(slots, inst)
     end
     if cfg.hints and enabled then
         if def.kind == "pack" then
-            local pages = inst._uc_a:value()
-            need = rules.hint(def, cfg.mode, pages > 0 and pages or 1, nil, cfg.max_extra, rules.max_pages(def, cfg.pack_cap))
+            -- The page size the server sent, when it differs from this side's.
+            local pages, paged = M.Pages(inst)
+            if paged ~= nil and paged.material ~= nil then
+                def = paged
+            end
+            need = rules.hint(def, cfg.mode, pages, nil, cfg.max_extra, rules.max_pages(def, cfg.pack_cap))
         else
             local replica = inst.replica.container
             -- A kitted chest shows none, even when the Elastispacer rule is off.
@@ -222,9 +235,9 @@ function M.HookInventoryBar(bar)
             if self._uc == uc then
                 SetBarPage(self, uc.page + step)
             end
-        end)
-        local arrow = self.integrated_arrow:GetPosition()
-        uc.ctl:SetPosition(arrow.x + 110, arrow.y)
+        end, true)
+        -- Right of the bar's own arrow, centred on the slot row.
+        uc.ctl:SetPosition(self.integrated_arrow:GetPosition().x + 80, 0)
         SetBarPage(self, overflow.inst._uc_page or 1)
     end
 
