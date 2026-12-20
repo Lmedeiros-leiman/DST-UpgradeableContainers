@@ -551,10 +551,12 @@ local function ShortenReticule(reticule)
         if dist < 1 then
             return pos
         end
-        -- This runs every frame and each test scans for entities: six at most.
+        -- This runs every frame and each test scans for entities: six at
+        -- most, evenly spread from his reach down to half a unit away.
         local far = dist / penalty
         local first
-        for r = far, 0.5, -math.max(0.5, far / 6) do
+        for i = 0, far > 0.5 and 5 or 0 do
+            local r = far - i * (far - 0.5) / 5
             local spot = G.Vector3(x + dx * r / dist, 0, z + dz * r / dist)
             if inst:CanBlinkTo(spot) then
                 return spot
