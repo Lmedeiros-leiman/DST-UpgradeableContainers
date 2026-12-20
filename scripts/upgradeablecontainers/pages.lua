@@ -30,25 +30,26 @@ function M.Pages(inst)
     return math.max(1, inst._uc_a:value()), def
 end
 
--- vertical: the pager of the integrated bar, which is one slot tall: the page
--- number with the two arrows stacked on its right.
-local function Controls(parent, onstep, vertical)
+-- Up is the previous page, down the next. bar: the integrated bar's pager, one
+-- slot tall, the page number with the two arrows stacked on its right.
+-- Otherwise the panel's: the caller places the arrows above and below it.
+local function Controls(parent, onstep, bar)
     local root = parent:AddChild(Widget("upgradeablecontainers_pages"))
-    root.prev = root:AddChild(ImageButton("images/ui.xml", vertical and "arrow2_up.tex" or "arrow2_left.tex"))
+    root.prev = root:AddChild(ImageButton("images/ui.xml", "arrow2_up.tex"))
     root.prev:SetHoverText(M.strings.PREV)
     root.prev:SetOnClick(function() onstep(-1) end)
-    root.label = root:AddChild(Text(NUMBERFONT, vertical and 34 or 32, ""))
-    root.next = root:AddChild(ImageButton("images/ui.xml", vertical and "arrow2_down.tex" or "arrow2_right.tex"))
+    root.label = root:AddChild(Text(NUMBERFONT, bar and 34 or 30, ""))
+    root.next = root:AddChild(ImageButton("images/ui.xml", "arrow2_down.tex"))
     root.next:SetHoverText(M.strings.NEXT)
     root.next:SetOnClick(function() onstep(1) end)
-    if vertical then
+    if bar then
         root.prev:SetScale(0.42)
         root.prev:SetPosition(52, 17)
         root.next:SetScale(0.42)
         root.next:SetPosition(52, -17)
     else
-        root.prev:SetPosition(-55, 0)
-        root.next:SetPosition(55, 0)
+        root.prev:SetScale(0.5)
+        root.next:SetScale(0.5)
     end
     function root:Set(page, pages)
         self.label:SetString(page .. "/" .. pages)
@@ -139,11 +140,12 @@ local function AttachPanel(w, container)
         return
     end
     local slots = {}
-    local top, left, right = -math.huge, math.huge, -math.huge
+    local top, bottom, left, right = -math.huge, math.huge, math.huge, -math.huge
     for i = 1, def.n do
         slots[i] = w.inv[i]
         local p = slots[i]:GetPosition()
-        top, left, right = math.max(top, p.y), math.min(left, p.x), math.max(right, p.x)
+        top, bottom = math.max(top, p.y), math.min(bottom, p.y)
+        left, right = math.min(left, p.x), math.max(right, p.x)
     end
     w._uc = { slots = slots, n = def.n, pages = pages, container = container }
     w._uc.ctl = Controls(w, function(step)
@@ -151,7 +153,12 @@ local function AttachPanel(w, container)
             SetPanelPage(w, container._uc_page + step)
         end
     end)
-    w._uc.ctl:SetPosition((left + right) / 2, top + 75)
+    -- The page number and the up arrow above the frame, the down arrow below it.
+    local ctl = w._uc.ctl
+    ctl:SetPosition((left + right) / 2, 0)
+    ctl.label:SetPosition(0, top + 72)
+    ctl.prev:SetPosition(0, top + 108)
+    ctl.next:SetPosition(0, bottom - 118)
     SetPanelPage(w, container._uc_page or 1)
 end
 

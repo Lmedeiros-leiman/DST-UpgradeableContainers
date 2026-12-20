@@ -15,7 +15,7 @@
 
 ## Backpacks
 
-- [ ] Backpack with 3 pages: arrows and "1/3" above the panel. Arrows switch pages; the left arrow is greyed out on page 1, the right one on the last page.
+- [ ] Backpack with 3 pages: "1/3" and an up arrow above the panel, a down arrow below it, none covering the frame or the slots. Up is the previous page, down the next; the up arrow is greyed out on page 1, the down one on the last page.
 - [ ] Items on page 2 stay there after switching away and back, after unequipping and re-equipping, and after leaving and rejoining.
 - [ ] Picking up an item with page 1 full puts it on page 2.
 - [ ] Integrated backpack option on (Options > Integrated Backpack): the bar shows one page with arrows next to it; switching pages updates the bar; picking up items while on page 2 shows them where they land.
