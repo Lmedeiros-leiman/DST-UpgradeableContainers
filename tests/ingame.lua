@@ -232,6 +232,19 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
         end
         close(plain)
         eq(c.numslots, 9, "a kitted chest takes no rings")
+        -- The kit closes the chest it lands on: a ring waiting in an open
+        -- chest must not go through on that close.
+        local held = spawn("treasurechest")
+        c = held.components.container
+        for slot = 1, 9 do
+            if slot ~= 5 then put(c, slot, "boards") end
+        end
+        c:Open(wilson)
+        local _, spent = try(held)
+        eq(spent, false, "an open chest takes the kit")
+        eq(c.infinitestacksize, true, "infinite stacks")
+        eq(c.numslots, 9, "the kit's own close adds no ring")
+        eq((at(c, 1)), "boards", "the boards stay")
         wilson:Remove()
     end)
 
@@ -253,10 +266,19 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
         pack:PushEvent("unequipped", {})
         eq(c.numslots, 16, "2 pages")
         put(c, 12, "flint")
-        for _ = 2, 10 do pack:PushEvent("unequipped", {}) end
+        pack:PushEvent("unequipped", {})
+        eq(c.numslots, 16, "page 2 isn't all rope: no page")
+        c:RemoveItemBySlot(12):Remove()
+        for _ = 2, 10 do
+            for slot = 9, c.numslots do
+                if c.slots[slot] == nil then put(c, slot, "rope", 10) end
+            end
+            pack:PushEvent("unequipped", {})
+        end
         eq(c.numslots, 48, "6 pages")
-        eq(select(1, at(c, 12)), "flint", "page 2 item")
         eq(select(2, at(c, 1)), 5, "one rope per slot per page, no more past the cap")
+        eq(select(2, at(c, 9)), 6, "page 2 paid four times")
+        for slot = 1, 48 do c:RemoveItemBySlot(slot):Remove() end
         eq(pack._uc_a:value(), 6, "net pages")
         eq(pack.components.equippable.walkspeedmult or 1, 1, "the stored speed is the pack's own")
         within(pack.components.equippable:GetWalkSpeedMult(), 0.599, 0.601, "6 pages")
@@ -367,6 +389,10 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
         eq(w:CanSoulhop(), false, "no hop (nor map hop) at 0.63")
         eq(w:TryToPortalHop(1), false, "server refuses the hop too")
         eq(maphop(), nil, "no map hop action")
+        w.finishportalhoptask = w:DoTaskInTime(60, function() end) -- a soul echo pending
+        eq(w:TryToPortalHop(1), false, "still no hop with an echo pending")
+        eq(w:TryToPortalHop(1, true), true, "the Soul Jar can settle the echo")
+        eq(w.finishportalhoptask, nil, "echo settled")
         local sack = spawn("krampus_sack")
         with_steps(sack, { "page", "page" })
         w.components.inventory:Equip(sack)
@@ -507,11 +533,13 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
         local c = sack.components.container
         for slot = 1, 14 do put(c, slot, "rope", 3) end
         sack:PushEvent("unequipped", {})
+        for slot = 15, 28 do put(c, slot, "rope") end
         sack:PushEvent("unequipped", {})
         eq(c.numslots, 42, "3 pages")
         eq(FunctionOrValue(AllRecipes.krampus_sack.no_deconstruction, sack), false, "staff may target")
         put(c, 30, "papyrus")
         for slot = 1, 14 do c:RemoveItemBySlot(slot):Remove() end
+        eq(next(c.slots), 30, "only the papyrus is left")
         local staff = SpawnPrefab("greenstaff")
         staff.components.spellcaster.spell(staff, sack)
         eq(sack:IsValid(), true, "sack stays")
@@ -519,8 +547,8 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
         eq(FunctionOrValue(AllRecipes.krampus_sack.no_deconstruction, sack), true, "staff no longer targets it")
         local g = ground(x, z)
         eq(g.papyrus, 1, "page 3 item dropped")
-        within(g.rope, 10, 11, "rope")
-        within(g.cutgrass, 12, 15, "cut grass")
+        within(g.rope, 15, 16, "rope")
+        within(g.cutgrass, 19, 21, "cut grass")
         staff:Remove()
     end)
 

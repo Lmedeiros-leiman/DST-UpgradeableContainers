@@ -284,7 +284,12 @@ function UpgradeableContainer:TryUpgrade()
     if not EnabledFor(self.inst.prefab) then
         return
     end
-    if self.def.kind == "chest" and Cfg().kit_exclusive and container.infinitestacksize then
+    -- The game closes a chest while applying the Elastispacer, before it turns
+    -- infinite stacks on: the upgrade count is already up by then.
+    local upgradeable = self.inst.components.upgradeable
+    if self.def.kind == "chest" and Cfg().kit_exclusive
+        and (container.infinitestacksize or upgradeable ~= nil
+            and upgradeable.upgradetype == UPGRADETYPES.CHEST and upgradeable.numupgrades > 0) then
         return
     end
 

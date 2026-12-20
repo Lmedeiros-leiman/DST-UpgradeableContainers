@@ -30,21 +30,30 @@ function M.Pages(inst)
     return math.max(1, inst._uc_a:value()), def
 end
 
-local function Controls(parent, onstep)
+-- bar: the integrated bar's pager, one slot tall: "< 1/3 >". Otherwise the
+-- panel's: up and down arrows the caller places above and below it.
+local function Controls(parent, onstep, bar)
     local root = parent:AddChild(Widget("upgradeablecontainers_pages"))
-    root.prev = root:AddChild(ImageButton("images/ui.xml", "arrow2_left.tex"))
-    root.prev:SetPosition(-55, 0)
+    root.prev = root:AddChild(ImageButton("images/ui.xml", bar and "arrow2_left.tex" or "arrow2_up.tex"))
     root.prev:SetHoverText(M.strings.PREV)
     root.prev:SetOnClick(function() onstep(-1) end)
-    root.label = root:AddChild(Text(NUMBERFONT, 32, ""))
-    root.next = root:AddChild(ImageButton("images/ui.xml", "arrow2_right.tex"))
-    root.next:SetPosition(55, 0)
+    root.label = root:AddChild(Text(NUMBERFONT, bar and 34 or 30, ""))
+    root.next = root:AddChild(ImageButton("images/ui.xml", bar and "arrow2_right.tex" or "arrow2_down.tex"))
     root.next:SetHoverText(M.strings.NEXT)
     root.next:SetOnClick(function() onstep(1) end)
+    root.prev:SetScale(bar and 0.42 or 0.5)
+    root.next:SetScale(bar and 0.42 or 0.5)
+    if bar then
+        root.prev:SetPosition(-52, 0)
+        root.next:SetPosition(52, 0)
+    end
     function root:Set(page, pages)
         self.label:SetString(page .. "/" .. pages)
         if page > 1 then self.prev:Enable() else self.prev:Disable() end
         if page < pages then self.next:Enable() else self.next:Disable() end
+        -- The arrows have no disabled texture: fade the one that leads nowhere.
+        self.prev.image:SetTint(1, 1, 1, page > 1 and 1 or 0.3)
+        self.next.image:SetTint(1, 1, 1, page < pages and 1 or 0.3)
     end
     return root
 end
@@ -72,8 +81,12 @@ function M.Decorate(slots, inst)
     end
     if cfg.hints and enabled then
         if def.kind == "pack" then
-            local pages = inst._uc_a:value()
-            need = rules.hint(def, cfg.mode, pages > 0 and pages or 1, nil, cfg.max_extra, rules.max_pages(def, cfg.pack_cap))
+            -- The page size the server sent, when it differs from this side's.
+            local pages, paged = M.Pages(inst)
+            if paged ~= nil and paged.material ~= nil then
+                def = paged
+            end
+            need = rules.hint(def, cfg.mode, pages, nil, cfg.max_extra, rules.max_pages(def, cfg.pack_cap))
         else
             local replica = inst.replica.container
             -- A kitted chest shows none, even when the Elastispacer rule is off.
@@ -126,11 +139,12 @@ local function AttachPanel(w, container)
         return
     end
     local slots = {}
-    local top, left, right = -math.huge, math.huge, -math.huge
+    local top, bottom, left, right = -math.huge, math.huge, math.huge, -math.huge
     for i = 1, def.n do
         slots[i] = w.inv[i]
         local p = slots[i]:GetPosition()
-        top, left, right = math.max(top, p.y), math.min(left, p.x), math.max(right, p.x)
+        top, bottom = math.max(top, p.y), math.min(bottom, p.y)
+        left, right = math.min(left, p.x), math.max(right, p.x)
     end
     w._uc = { slots = slots, n = def.n, pages = pages, container = container }
     w._uc.ctl = Controls(w, function(step)
@@ -138,7 +152,12 @@ local function AttachPanel(w, container)
             SetPanelPage(w, container._uc_page + step)
         end
     end)
-    w._uc.ctl:SetPosition((left + right) / 2, top + 75)
+    -- The page number and the up arrow above the frame, the down arrow below it.
+    local ctl = w._uc.ctl
+    ctl:SetPosition((left + right) / 2, 0)
+    ctl.label:SetPosition(0, top + 72)
+    ctl.prev:SetPosition(0, top + 108)
+    ctl.next:SetPosition(0, bottom - 118)
     SetPanelPage(w, container._uc_page or 1)
 end
 
@@ -222,9 +241,9 @@ function M.HookInventoryBar(bar)
             if self._uc == uc then
                 SetBarPage(self, uc.page + step)
             end
-        end)
-        local arrow = self.integrated_arrow:GetPosition()
-        uc.ctl:SetPosition(arrow.x + 110, arrow.y)
+        end, true)
+        -- Right of the bar's own arrow, centred on the slot row.
+        uc.ctl:SetPosition(self.integrated_arrow:GetPosition().x + 150, 0)
         SetBarPage(self, overflow.inst._uc_page or 1)
     end
 

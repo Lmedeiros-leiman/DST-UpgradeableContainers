@@ -41,7 +41,7 @@ The vanilla chest upgrade kit (Elastispacer, `chestupgrade_stacksize`: infinite 
 
 ### Material hints
 
-While a container can still grow, each empty slot the next upgrade needs shows a faded picture of its material (40% opacity, the same `SetBGImage2` construction sites use), under any item put there (option "Show upgrade materials", default on). Row/column mode shows the right column and the bottom row; "both" shows the ring while it fits. Backpacks show it on page 1. Nothing shows at the size limit, with the container's upgrades off, or on a kitted chest (even with the Elastispacer rule off, where rings still work). Vanilla closes the chest when the kit goes on, so the hints are gone the next time it opens. Client only.
+While a container can still grow, each empty slot the next upgrade needs shows a faded picture of its material (40% opacity, the same `SetBGImage2` construction sites use), under any item put there (option "Show upgrade materials", default on). Row/column mode shows the right column and the bottom row; "both" shows the ring while it fits. Backpacks show it on every slot that needs the material (every page, or page 1 with the cost option on "first page"). Nothing shows at the size limit, with the container's upgrades off, or on a kitted chest (even with the Elastispacer rule off, where rings still work). Vanilla closes the chest when the kit goes on, so the hints are gone the next time it opens. Client only.
 
 ## Backpack upgrades
 
@@ -53,10 +53,10 @@ While a container can still grow, each empty slot the next upgrade needs shows a
 | Piggyback (`piggyback`) | 12 | pig skin |
 | Krampus Sack (`krampus_sack`) | 14 | rope |
 
-- Fill all N slots of page 1 with at least one of the material each, then unequip the backpack. One item leaves each slot and the backpack gains a page.
+- Fill every slot the backpack has, on every page, with at least one of the material each, then unequip the backpack. One item leaves each slot and the backpack gains a page. So page 2 costs N, page 3 costs 2N, and so on: a Backpack at 6 pages took 120 rope (option "Backpack upgrade cost": every slot, default, or first page only, where every page costs N). Refunds follow the option in force when the pages come off, not what was paid.
 - Pages stop at a slot cap common to every backpack (option "Backpack slot cap": 32, 48 default, 64, or max: as many as fit in 110 slots): `floor(cap / N)` pages, never past 110 slots. The Krampus Sack rounds up instead (within 110), so its last page may pass the cap: at 48 that's Backpack and Insulated Pack 6 pages, Spicepack 8, Piggyback 4, Krampus Sack 4 (56 slots).
 - A page is N more real container slots: a backpack with p pages has `N * p` slots. Items on hidden pages behave exactly like items in a vanilla backpack (they spoil, count for crafting, and get picked up into the first empty slot).
-- The backpack's panel shows one page at a time. Two buttons (previous, next) and a "2/5" label sit above the panel. Switching pages is a client-only view change: the server is not asked, nothing moves.
+- The backpack's panel shows one page at a time. The previous-page arrow and a "2/5" label sit above the panel, the next-page arrow below it. Switching pages is a client-only view change: the server is not asked, nothing moves.
 - With the integrated backpack (the inventory bar option, always on with a controller), the bar shows one page too, with the same buttons next to it.
 - With a controller, in the open inventory: moving the cursor right from the last backpack slot turns to the next page and puts the cursor on its first slot; moving left from the first slot goes back a page, to its last slot. On the last (or first) page the cursor moves as in vanilla. No button is added, so nothing clashes with the game's controller bindings.
 
@@ -149,7 +149,7 @@ Empty the container except for one hammer and close it (chests) or unequip it (b
 
 ### Fire
 
-Chests and backpacks that burn push `onburnt` before the game empties and removes their container. On that event the mod drops the fire refund next to the container. Each dropped stack that can burn starts smoldering with the chance set in "Smoldering refund" (0%, 10%, 30% default, 50%). The container's upgrade list is then cleared and saved that way, so hammering the burnt remains returns only the vanilla burnt loot.
+Chests and backpacks that burn push `onburnt` before the game empties and removes their container. On that event the mod drops the fire refund next to the container. Each dropped stack that can burn starts smoldering with the chance set in "Smoldering refund" (0% default, 10%, 30%, 50%). The container's upgrade list is then cleared and saved that way, so hammering the burnt remains returns only the vanilla burnt loot.
 
 A rebuilt container comes back at its base size, including a chest rebuilt from a collapsed pile.
 
@@ -210,6 +210,7 @@ The mod depends on no other mod and listens to no other mod's events. It only an
 | Containers registered by other mods (`other_mods`) | on, off | on |
 | Max chest size | 5x5, 7x7, 9x9 | 9x9 |
 | Upgrade mode | ring, row/column, both | ring |
+| Backpack upgrade cost | every slot, first page | every slot |
 | Backpack slot cap | 32, 48, 64, max (110) | 48 |
 | Backpack slowdown | off, light, normal, heavy | normal |
 | Weight while riding or mighty | none, half, all | half |
@@ -228,7 +229,7 @@ The mod depends on no other mod and listens to no other mod's events. It only an
 | Fire refund | 0, 10, 20, 30, 50% | 20% |
 | Later upgrades return less (refund decay) | on, off | on |
 | Raw return | off, normal, high | normal |
-| Smoldering refund | 0, 10, 30, 50% | 30% |
+| Smoldering refund | 0, 10, 30, 50% | 0% |
 | Krampus Sack staff | on, off | on |
 | Krampus Sack refund factor | 25, 50, 75, 100% | 50% |
 
@@ -243,7 +244,7 @@ Picked from each client's language, English for any other: first the code a lang
 
 ## CPU
 
-Nothing runs per tick or on a timer. Code runs when a container closes, a backpack is unequipped, a container comes apart or burns, on save and load, and on a page click (client only).
+Nothing of the mod's own runs per tick or on a timer. (A refund stack that smolders, off by default, uses the game's smolder timer until it lights or cools.) Code runs when a container closes, a backpack is unequipped, a container comes apart or burns, on save and load, and on a page click (client only).
 
 ## Not in this mod
 

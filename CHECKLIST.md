@@ -15,7 +15,7 @@
 
 ## Backpacks
 
-- [ ] Backpack with 3 pages: arrows and "1/3" above the panel. Arrows switch pages; the left arrow is greyed out on page 1, the right one on the last page.
+- [ ] Backpack with 3 pages: "1/3" and an up arrow above the panel, a down arrow below it, none covering the frame or the slots. Up is the previous page, down the next; the up arrow is greyed out on page 1, the down one on the last page.
 - [ ] Items on page 2 stay there after switching away and back, after unequipping and re-equipping, and after leaving and rejoining.
 - [ ] Picking up an item with page 1 full puts it on page 2.
 - [ ] Integrated backpack option on (Options > Integrated Backpack): the bar shows one page with arrows next to it; switching pages updates the bar; picking up items while on page 2 shows them where they land.
@@ -23,7 +23,8 @@
 - [ ] Rejoin while wearing an upgraded backpack: every page shows its items.
 - [ ] Crafting uses materials from a page that isn't on view.
 - [ ] Insulated Pack with 2 pages: page 1 slots are blue, page 2 slots are not; in the integrated bar too.
-- [ ] Backpack with pages: page 1 empty slots show faded rope; at the cap they don't.
+- [ ] Backpack with pages: empty slots on every page show faded rope; at the cap they don't. Rope on page 1 only: unequipping adds no page.
+- [ ] Integrated backpack: "< 1/3 >" sits beside the row, readable, no taller than a slot, without covering the equip slots or the bar's arrow. Left is the previous page, right the next.
 - [ ] Put on a 6-page Backpack as Wilson, Wolfgang and Wes: each says their own line in a speech bubble (Wes mimes).
 - [ ] As Wilson, take the 6-page Backpack off and put it back on right away: no second line. Wait 30 seconds and put it on again: he speaks.
 - [ ] Wortox in a Backpack with 2 extra pages: a right-click hop on a far spot makes him walk closer than without the pack before hopping; the map hop shows more souls for the same spot. With 4 extra pages: no hop on right-click or map, and he says why when he puts it on.
@@ -32,7 +33,7 @@
 
 - [ ] Hammer inside: chest shrinks by a ring, materials appear inside.
 - [ ] Deconstruction Staff on an upgraded chest, on a Krampus Sack with pages (sack stays, one page), and on a Krampus Sack with one page (staff can't target it).
-- [ ] Set fire to an upgraded chest: materials drop as it burns, some smoldering.
+- [ ] Set fire to an upgraded chest: materials drop as it burns; with "Smoldering refund" above 0%, some smolder.
 
 ## Other mods
 
