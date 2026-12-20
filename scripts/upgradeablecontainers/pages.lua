@@ -30,26 +30,22 @@ function M.Pages(inst)
     return math.max(1, inst._uc_a:value()), def
 end
 
--- Up is the previous page, down the next. bar: the integrated bar's pager, one
--- slot tall, the page number with the two arrows stacked on its right.
--- Otherwise the panel's: the caller places the arrows above and below it.
+-- bar: the integrated bar's pager, one slot tall: "< 1/3 >". Otherwise the
+-- panel's: up and down arrows the caller places above and below it.
 local function Controls(parent, onstep, bar)
     local root = parent:AddChild(Widget("upgradeablecontainers_pages"))
-    root.prev = root:AddChild(ImageButton("images/ui.xml", "arrow2_up.tex"))
+    root.prev = root:AddChild(ImageButton("images/ui.xml", bar and "arrow2_left.tex" or "arrow2_up.tex"))
     root.prev:SetHoverText(M.strings.PREV)
     root.prev:SetOnClick(function() onstep(-1) end)
     root.label = root:AddChild(Text(NUMBERFONT, bar and 34 or 30, ""))
-    root.next = root:AddChild(ImageButton("images/ui.xml", "arrow2_down.tex"))
+    root.next = root:AddChild(ImageButton("images/ui.xml", bar and "arrow2_right.tex" or "arrow2_down.tex"))
     root.next:SetHoverText(M.strings.NEXT)
     root.next:SetOnClick(function() onstep(1) end)
+    root.prev:SetScale(bar and 0.42 or 0.5)
+    root.next:SetScale(bar and 0.42 or 0.5)
     if bar then
-        root.prev:SetScale(0.42)
-        root.prev:SetPosition(52, 17)
-        root.next:SetScale(0.42)
-        root.next:SetPosition(52, -17)
-    else
-        root.prev:SetScale(0.5)
-        root.next:SetScale(0.5)
+        root.prev:SetPosition(-52, 0)
+        root.next:SetPosition(52, 0)
     end
     function root:Set(page, pages)
         self.label:SetString(page .. "/" .. pages)
@@ -244,7 +240,7 @@ function M.HookInventoryBar(bar)
             end
         end, true)
         -- Right of the bar's own arrow, centred on the slot row.
-        uc.ctl:SetPosition(self.integrated_arrow:GetPosition().x + 105, 0)
+        uc.ctl:SetPosition(self.integrated_arrow:GetPosition().x + 150, 0)
         SetBarPage(self, overflow.inst._uc_page or 1)
     end
 
