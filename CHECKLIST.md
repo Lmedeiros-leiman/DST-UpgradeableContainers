@@ -33,7 +33,7 @@
 
 - [ ] Hammer inside: chest shrinks by a ring, materials appear inside.
 - [ ] Deconstruction Staff on an upgraded chest, on a Krampus Sack with pages (sack stays, one page), and on a Krampus Sack with one page (staff can't target it).
-- [ ] Set fire to an upgraded chest: materials drop as it burns, some smoldering.
+- [ ] Set fire to an upgraded chest: materials drop as it burns; with "Smoldering refund" above 0%, some smolder.
 
 ## Other mods
 

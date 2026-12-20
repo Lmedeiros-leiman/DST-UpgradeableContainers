@@ -34,7 +34,7 @@ This mod doesn't share the original's code: it was written from scratch, from th
 
 A chest takes either rings or the Elastispacer, not both.
 
-**Backpacks.** Fill every slot of every page with the material (one in each slot) and unequip the backpack: it gains a page, and each new page costs more than the last, up to 48 slots (Backpack 6 pages, Spicepack 8, Piggyback 4, Krampus Sack 4). Arrows above the backpack switch pages. With a controller, open the inventory and push the cursor past the last backpack slot (or before the first) to turn the page.
+**Backpacks.** Fill every slot of every page with the material (one in each slot) and unequip the backpack: it gains a page, and each new page costs more than the last, up to 48 slots, 56 for the Krampus Sack (Backpack 6 pages, Spicepack 8, Piggyback 4, Krampus Sack 4). Arrows above and below the backpack switch pages. With a controller, open the inventory and push the cursor past the last backpack slot (or before the first) to turn the page.
 
 | Backpack | Material |
 |---|---|
@@ -49,7 +49,7 @@ Only the Insulated Pack's first page keeps food cold; its slots are tinted blue.
 
 **Undo.** Leave only a hammer inside and close the container (backpacks: unequip it). The last upgrade comes off, 5 hammer uses are spent, and part of its materials goes back into the container.
 
-**Taking it apart.** With default options, the first upgrade returns 80% of its materials with the Deconstruction Staff, 50% with a hammer or an explosion, and 20% when the container burns. Each later ring or page returns 15% less of that rate, down to 40% of it (staff: 80, 68, 56, 44, then 32%). Part of what's lost comes back as raw ingredients (logs for boards, cut grass for rope). Stacks dropped by fire may already be smoldering.
+**Taking it apart.** With default options, the first upgrade returns 80% of its materials with the Deconstruction Staff, 50% with a hammer or an explosion, and 20% when the container burns. Each later ring or page returns 15% less of that rate, down to 40% of it (staff: 80, 68, 56, 44, then 32%). Part of what's lost comes back as raw ingredients (logs for boards, cut grass for rope). An option makes stacks dropped by fire start smoldering.
 
 The staff can also take the extra pages off a Krampus Sack lying on the ground. The sack stays, back at one page.
 

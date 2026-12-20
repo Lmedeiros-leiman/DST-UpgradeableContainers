@@ -166,7 +166,7 @@ configuration_options = {
         },
         default = "normal",
     },
-    percents("smolder", T("Smoldering refund", "Reembolso em brasa"), T("Chance each stack returned by fire starts smoldering.", "Chance de cada pilha devolvida pelo fogo já sair em brasa."), { 0, 10, 30, 50 }, 30),
+    percents("smolder", T("Smoldering refund", "Reembolso em brasa"), T("Chance each stack returned by fire starts smoldering.", "Chance de cada pilha devolvida pelo fogo já sair em brasa."), { 0, 10, 30, 50 }, 0),
     toggle("krampus_staff", T("Krampus Sack staff", "Cajado no Saco do Krampus"), T("The Deconstruction Staff can take the extra pages off a Krampus Sack on the ground. The sack stays.", "O Cajado de Desconstrução tira as páginas extras de um Saco do Krampus no chão. O saco fica.")),
     percents("krampus_factor", T("Krampus Sack refund factor", "Fator de reembolso do Saco do Krampus"), T("Multiplies the staff refund for Krampus Sack pages.", "Multiplica o reembolso do cajado nas páginas do Saco do Krampus."), { 25, 50, 75, 100 }, 50),
 }

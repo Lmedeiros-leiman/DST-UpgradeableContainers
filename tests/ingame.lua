@@ -232,6 +232,19 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
         end
         close(plain)
         eq(c.numslots, 9, "a kitted chest takes no rings")
+        -- The kit closes the chest it lands on: a ring waiting in an open
+        -- chest must not go through on that close.
+        local held = spawn("treasurechest")
+        c = held.components.container
+        for slot = 1, 9 do
+            if slot ~= 5 then put(c, slot, "boards") end
+        end
+        c:Open(wilson)
+        local _, spent = try(held)
+        eq(spent, false, "an open chest takes the kit")
+        eq(c.infinitestacksize, true, "infinite stacks")
+        eq(c.numslots, 9, "the kit's own close adds no ring")
+        eq((at(c, 1)), "boards", "the boards stay")
         wilson:Remove()
     end)
 
