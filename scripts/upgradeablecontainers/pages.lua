@@ -51,6 +51,9 @@ local function Controls(parent, onstep, bar)
         self.label:SetString(page .. "/" .. pages)
         if page > 1 then self.prev:Enable() else self.prev:Disable() end
         if page < pages then self.next:Enable() else self.next:Disable() end
+        -- The arrows have no disabled texture: fade the one that leads nowhere.
+        self.prev.image:SetTint(1, 1, 1, page > 1 and 1 or 0.3)
+        self.next.image:SetTint(1, 1, 1, page < pages and 1 or 0.3)
     end
     return root
 end

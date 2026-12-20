@@ -551,13 +551,17 @@ local function ShortenReticule(reticule)
         if dist < 1 then
             return pos
         end
-        for r = dist / penalty, 0.5, -0.5 do
+        -- This runs every frame and each test scans for entities: six at most.
+        local far = dist / penalty
+        local first
+        for r = far, 0.5, -math.max(0.5, far / 6) do
             local spot = G.Vector3(x + dx * r / dist, 0, z + dz * r / dist)
             if inst:CanBlinkTo(spot) then
                 return spot
             end
+            first = first or spot
         end
-        return pos
+        return first or pos -- nowhere to land: still not past his reach
     end
 end
 
@@ -576,8 +580,12 @@ if cfg.wortox_no_hop then
         end
         local TryToPortalHop = inst.TryToPortalHop
         if TryToPortalHop ~= nil then
-            inst.TryToPortalHop = function(inst, ...)
-                return not TooHeavyToHop(inst) and TryToPortalHop(inst, ...)
+            inst.TryToPortalHop = function(inst, souls, consumeall, ...)
+                -- Not a hop: the game settles a pending soul echo this way
+                -- before he opens a Soul Jar or stores a soul in it.
+                local settle = consumeall and inst.finishportalhoptask ~= nil
+                    and not (inst.sg ~= nil and inst.sg.currentstate.name == "portal_jumpin_pre")
+                return (settle or not TooHeavyToHop(inst)) and TryToPortalHop(inst, souls, consumeall, ...)
             end
         end
     end)

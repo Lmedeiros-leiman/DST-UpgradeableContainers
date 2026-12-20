@@ -389,6 +389,10 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
         eq(w:CanSoulhop(), false, "no hop (nor map hop) at 0.63")
         eq(w:TryToPortalHop(1), false, "server refuses the hop too")
         eq(maphop(), nil, "no map hop action")
+        w.finishportalhoptask = w:DoTaskInTime(60, function() end) -- a soul echo pending
+        eq(w:TryToPortalHop(1), false, "still no hop with an echo pending")
+        eq(w:TryToPortalHop(1, true), true, "the Soul Jar can settle the echo")
+        eq(w.finishportalhoptask, nil, "echo settled")
         local sack = spawn("krampus_sack")
         with_steps(sack, { "page", "page" })
         w.components.inventory:Equip(sack)
