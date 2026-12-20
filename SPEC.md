@@ -229,7 +229,7 @@ The mod depends on no other mod and listens to no other mod's events. It only an
 | Fire refund | 0, 10, 20, 30, 50% | 20% |
 | Later upgrades return less (refund decay) | on, off | on |
 | Raw return | off, normal, high | normal |
-| Smoldering refund | 0, 10, 30, 50% | 30% |
+| Smoldering refund | 0, 10, 30, 50% | 0% |
 | Krampus Sack staff | on, off | on |
 | Krampus Sack refund factor | 25, 50, 75, 100% | 50% |
 
