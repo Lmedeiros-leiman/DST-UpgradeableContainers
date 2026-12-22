@@ -30,30 +30,39 @@ function M.Pages(inst)
     return math.max(1, inst._uc_a:value()), def
 end
 
+-- The game's own page arrow (the crafting menu's pinned pages), so that mods
+-- which reskin the HUD reskin these too. It points right; turned for the rest.
+local function Arrow(root, hover, onclick, scale)
+    local arrow = root:AddChild(ImageButton("images/crafting_menu.xml", "page_arrow.tex", "page_arrow_hl.tex"))
+    arrow:SetScale(scale)
+    arrow:SetHoverText(hover)
+    arrow:SetOnClick(onclick)
+    return arrow
+end
+
 -- bar: the integrated bar's pager, one slot tall: "< 1/3 >". Otherwise the
 -- panel's: up and down arrows the caller places above and below it.
 local function Controls(parent, onstep, bar)
     local root = parent:AddChild(Widget("upgradeablecontainers_pages"))
-    root.prev = root:AddChild(ImageButton("images/ui.xml", bar and "arrow2_left.tex" or "arrow2_up.tex"))
-    root.prev:SetHoverText(M.strings.PREV)
-    root.prev:SetOnClick(function() onstep(-1) end)
+    local scale = bar and 0.75 or 0.9
+    root.prev = Arrow(root, M.strings.PREV, function() onstep(-1) end, scale)
     root.label = root:AddChild(Text(NUMBERFONT, bar and 34 or 30, ""))
-    root.next = root:AddChild(ImageButton("images/ui.xml", bar and "arrow2_right.tex" or "arrow2_down.tex"))
-    root.next:SetHoverText(M.strings.NEXT)
-    root.next:SetOnClick(function() onstep(1) end)
-    root.prev:SetScale(bar and 0.42 or 0.5)
-    root.next:SetScale(bar and 0.42 or 0.5)
+    root.next = Arrow(root, M.strings.NEXT, function() onstep(1) end, scale)
     if bar then
+        root.prev:SetScale(-scale, scale)
         root.prev:SetPosition(-52, 0)
         root.next:SetPosition(52, 0)
+    else
+        root.prev:SetRotation(-90)
+        root.next:SetRotation(90)
     end
     function root:Set(page, pages)
         self.label:SetString(page .. "/" .. pages)
         if page > 1 then self.prev:Enable() else self.prev:Disable() end
         if page < pages then self.next:Enable() else self.next:Disable() end
         -- The arrows have no disabled texture: fade the one that leads nowhere.
-        self.prev.image:SetTint(1, 1, 1, page > 1 and 1 or 0.3)
-        self.next.image:SetTint(1, 1, 1, page < pages and 1 or 0.3)
+        self.prev.image:SetTint(1, 1, 1, page > 1 and 1 or 0.45)
+        self.next.image:SetTint(1, 1, 1, page < pages and 1 or 0.45)
     end
     return root
 end
