@@ -20,6 +20,7 @@
 - [ ] Picking up an item with page 1 full puts it on page 2.
 - [ ] Integrated backpack option on (Options > Integrated Backpack): the bar shows one page with arrows next to it; switching pages updates the bar; picking up items while on page 2 shows them where they land.
 - [ ] With a controller, inventory open, backpack with 3 pages: right from the last backpack slot shows page 2 with the cursor on its first slot; left from there goes back to page 1, cursor on the last slot; right on page 3's last slot and left on page 1's first slot move the cursor as in vanilla.
+- [ ] Controller, inventory open: L1 and R1 turn pages from any slot, the cursor keeps its place, and their icons replace the arrows. With the inventory closed they rotate the camera and the arrows are back. In a control scheme whose modifier is L1 or R1 (Options > Controls), the arrows stay and holding it never turns a page.
 - [ ] Rejoin while wearing an upgraded backpack: every page shows its items.
 - [ ] Crafting uses materials from a page that isn't on view.
 - [ ] Insulated Pack with 2 pages: page 1 slots are blue, page 2 slots are not; in the integrated bar too.

@@ -34,7 +34,7 @@ This mod doesn't share the original's code: it was written from scratch, from th
 
 A chest takes either rings or the Elastispacer, not both.
 
-**Backpacks.** Fill every slot of every page with the material (one in each slot) and unequip the backpack: it gains a page, and each new page costs more than the last, up to 48 slots, 56 for the Krampus Sack (Backpack 6 pages, Spicepack 8, Piggyback 4, Krampus Sack 4). Arrows above and below the backpack switch pages. With a controller, open the inventory and push the cursor past the last backpack slot (or before the first) to turn the page.
+**Backpacks.** Fill every slot of every page with the material (one in each slot) and unequip the backpack: it gains a page, and each new page costs more than the last, up to 48 slots, 56 for the Krampus Sack (Backpack 6 pages, Spicepack 8, Piggyback 4, Krampus Sack 4). Arrows above and below the backpack switch pages. With a controller, open the inventory and press L1 or R1 (the camera's rotate buttons), or push the cursor past the last backpack slot (or before the first).
 
 | Backpack | Material |
 |---|---|
