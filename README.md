@@ -32,7 +32,7 @@ This mod doesn't share the original's code: it was written from scratch, from th
 | Salt Box | 2 salt crystals in each border slot, a blue gem in the center slot |
 | Tin Fishbin | rope |
 
-When it works, the chest's lid drops shut anew; a backpack lands in a puff of dust.
+When it works you see it: a chest rattles and slams its lid, a Scaled Chest bursts into flame, an Ice Box throws snow, a Piggyback lands in mud, and so on, one for each container.
 
 A chest takes either rings or the Elastispacer, not both.
 

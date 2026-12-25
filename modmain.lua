@@ -7,10 +7,30 @@ local pages = G.require("upgradeablecontainers/pages")
 local AllStrings = G.require("upgradeablecontainers/strings")
 local effects = G.require("upgradeablecontainers/effects")
 
--- The dust of effects.lua, in case nothing else in the world loads it.
+-- What effects.lua plays, in case nothing else in the world loads it.
 Assets = {
+    Asset("ANIM", "anim/attune_fx.zip"),
+    Asset("ANIM", "anim/cookiecutter_fx.zip"),
+    Asset("ANIM", "anim/crab_king_bubble_fx.zip"),
+    Asset("ANIM", "anim/deer_ice_flakes.zip"),
+    Asset("ANIM", "anim/erode_ash.zip"),
+    Asset("ANIM", "anim/fx_portal_items.zip"),
+    Asset("ANIM", "anim/halloween_embers.zip"),
+    Asset("ANIM", "anim/mining_fx.zip"),
+    Asset("ANIM", "anim/mining_ice_fx.zip"),
+    Asset("ANIM", "anim/moon_tea_fx.zip"),
+    Asset("ANIM", "anim/mudsplash.zip"),
+    Asset("ANIM", "anim/quagmire_salting_fx.zip"),
     Asset("ANIM", "anim/sand_puff.zip"),
+    Asset("ANIM", "anim/shock_fx.zip"),
+    Asset("ANIM", "anim/slide_puff.zip"),
     Asset("ANIM", "anim/smoke_puff_small.zip"),
+    Asset("ANIM", "anim/splash.zip"),
+    Asset("ANIM", "anim/splash_snow.zip"),
+    Asset("ANIM", "anim/statue_ruins_fx.zip"),
+    Asset("ANIM", "anim/tree_leaf_fx_quagmire_withered.zip"),
+    Asset("ANIM", "anim/tree_leaf_fx_red.zip"),
+    Asset("ANIM", "anim/warg_gingerbread_splash.zip"),
 }
 
 local builtin_defs = {}

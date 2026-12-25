@@ -2,33 +2,86 @@
 -- effects and sounds the game already has. Each plays once per upgrade.
 local M = {}
 
--- By animation bank, since skins keep the bank and a missing animation would
--- hide the chest.
+local HAMMER_SOUND = "dontstarve/wilson/hit"
+local RATTLE_SOUND = "dontstarve/common/together/chest_retrap"
+
+-- Effects are { prefab, scale, frames to wait }. No two containers share one,
+-- except a chest with the Elastispacer: any of those gets the moon's.
+local DUST = { { "sand_puff_large_back", 0.7 }, { "sand_puff_large_front", 0.7 } }
+local SPLINTERS = { { "wood_splinter_jump", 1.5 } }
+local ASH = { { "erode_ash", 1.5 } }
+-- The undo of a container this mod doesn't know, small enough not to hide it.
+local SMOKE = { { "small_puff", 0.45 } }
+
+-- Chests, by animation bank, since skins keep the bank and a missing animation
+-- would hide the chest.
 --   up, from: the animation it plays when built (or rebuilt, for a chest with
 --     the Elastispacer), from the frame where it's whole again: before that it
 --     isn't there, which looks like losing a chest that holds your things.
+--   rattle: first shakes this many times, like the chests of the ruins.
 --   down: when hit. sound: when built, for chests that don't carry their own.
---   dust, settles: these move little and have no sparkle, so they get the dust
---     at this scale, this many frames after `from`, as the lid or tap settles,
---     and the undo's smoke.
+--   upfx, downfx: effects on top.
 local BANKS = {
-    chest = { up = "place", from = 9, down = "hit", sound = "dontstarve/common/chest_craft" },
-    chest_upgraded = { up = "rebuild", from = 4, down = "hit", sound = "dontstarve/common/chest_craft" },
-    dragonfly_chest = { up = "place", from = 4, down = "hit", sound = "dontstarve/common/dragonfly_chest_craft" },
-    dragonfly_chest_upgraded = { up = "rebuild", from = 4, down = "hit", sound = "dontstarve/common/dragonfly_chest_craft" },
-    icebox = { up = "place", from = 9, dust = 0.67, settles = 0, down = "hit", sound = "dontstarve/common/icebox_craft" },
-    saltbox = { up = "place", from = 14, dust = 0.67, settles = 8, down = "hit", sound = "saltydog/common/saltbox/place" },
-    fish_box = { up = "place", from = 6, dust = 0.45, settles = 8, down = "hit_closed", sound = "hookline/common/fishbox/place" },
+    chest = {
+        up = "place", from = 9, rattle = 2, down = "hit",
+        sound = "dontstarve/common/chest_craft",
+        downfx = SPLINTERS,
+    },
+    chest_upgraded = {
+        up = "rebuild", from = 4, rattle = 2, down = "hit",
+        sound = "dontstarve/common/chest_craft",
+        upfx = { { "halloween_moonpuff", 0.8 } }, downfx = SPLINTERS,
+    },
+    dragonfly_chest = {
+        up = "place", from = 4, down = "hit",
+        sound = "dontstarve/common/dragonfly_chest_craft",
+        upfx = { { "halloween_firepuff_1", 0.9 } }, downfx = ASH,
+    },
+    dragonfly_chest_upgraded = {
+        up = "rebuild", from = 4, down = "hit",
+        sound = "dontstarve/common/dragonfly_chest_craft",
+        upfx = { { "halloween_moonpuff", 1 } }, downfx = ASH,
+    },
+    icebox = {
+        up = "place", from = 9, down = "hit",
+        sound = "dontstarve/common/icebox_craft",
+        upfx = { { "splash_snow_fx", 0.8 } }, downfx = { { "mining_ice_fx", 1 } },
+    },
+    saltbox = {
+        up = "place", from = 14, down = "hit",
+        sound = "saltydog/common/saltbox/place",
+        upfx = { { "quagmire_salting_plate_fx", 1.3 }, { "icing_splash_fx_low", 1, 4 } },
+        downfx = { { "mining_fx", 1 } },
+    },
+    fish_box = {
+        up = "place", from = 6, down = "hit_closed",
+        sound = "hookline/common/fishbox/place",
+        upfx = { { "frogsplash", 1.5, 4 }, { "crab_king_bubble1", 1, 6 } },
+        downfx = { { "frogsplash", 0.8 } },
+    },
 }
-local HAMMER_SOUND = "dontstarve/wilson/hit"
+local HIT_FRAMES = 13 -- of "hit", in the banks that rattle
 
--- Sand-colored dust that wraps the container and opens; dark smoke for the
--- undo, small enough that a backpack shows around it instead of seeming gone.
-local PUFFS = {
-    up = { "sand_puff_large_back", "sand_puff_large_front" },
-    down = { "small_puff" },
+-- Backpacks have a single pose, so all of it is effects, where they land.
+--   sound: heard around whoever took it off.
+local PACKS = {
+    backpack = { upfx = DUST, downfx = { { "fx_grass_boat_fluff", 1.3 } } },
+    piggyback = {
+        upfx = { { "mudpuddle_splash", 0.9 } }, downfx = { { "slide_puff", 1 } },
+        sound = "dontstarve/pig/oink",
+    },
+    icepack = { upfx = { { "crab_king_icefx", 0.8 } }, downfx = { { "shock_fx", 0.8 } } },
+    spicepack = {
+        upfx = { { "red_leaves_chop", 1 } }, downfx = { { "sugarwood_leaf_withered_fx_chop", 0.9 } },
+    },
+    krampus_sack = {
+        upfx = { { "statue_transition", 0.7 } }, downfx = { { "pandorachest_reset", 0.8 } },
+        sound = "dontstarve/creatures/krampus/growlshort",
+    },
 }
-local SMOKE = 0.45
+
+-- A container another mod registered.
+local UNKNOWN = { upfx = DUST, downfx = SMOKE }
 
 -- A pack taken off is thrown up and lands within this many seconds.
 local LANDING = 2
@@ -48,32 +101,40 @@ local function BankOf(inst)
 end
 
 -- Attached to the container, so it moves with it on a boat.
-local function Puff(inst, way, scale)
+local function SpawnOn(inst, prefab, scale)
     if not inst:IsValid() or inst:IsInLimbo() then
         return
     end
-    for _, prefab in ipairs(PUFFS[way]) do
-        local fx = SpawnPrefab(prefab)
-        if fx ~= nil then
-            fx.entity:SetParent(inst.entity)
-            fx.Transform:SetScale(scale, scale, scale)
+    local fx = SpawnPrefab(prefab)
+    if fx ~= nil then
+        fx.entity:SetParent(inst.entity)
+        fx.Transform:SetScale(scale, scale, scale)
+    end
+end
+
+local function PlayFx(inst, list)
+    for _, fx in ipairs(list or {}) do
+        if fx[3] ~= nil then
+            inst:DoTaskInTime(fx[3] * FRAMES, SpawnOn, fx[1], fx[2])
+        else
+            SpawnOn(inst, fx[1], fx[2])
         end
     end
 end
 
 -- The upgrade happens as the pack comes off, before it's dropped: wait for it
 -- to touch the ground.
-local function PuffOnLanding(inst, way, scale)
+local function PlayFxOnLanding(inst, list)
     inst:DoTaskInTime(0, function()
         local item = inst.components.inventoryitem
         if item == nil or item.is_landed then
-            Puff(inst, way, scale)
+            PlayFx(inst, list)
             return
         end
         if item:IsHeld() then
             return
         end
-        -- Picked up in the air, or never landing: no dust left for a later drop.
+        -- Picked up in the air, or never landing: nothing left for a later drop.
         local task, OnLanded
         local function Stop()
             task:Cancel()
@@ -82,7 +143,7 @@ local function PuffOnLanding(inst, way, scale)
         end
         OnLanded = function()
             Stop()
-            Puff(inst, way, scale)
+            PlayFx(inst, list)
         end
         task = inst:DoTaskInTime(LANDING, Stop)
         inst:ListenForEvent("on_landed", OnLanded)
@@ -90,23 +151,58 @@ local function PuffOnLanding(inst, way, scale)
     end)
 end
 
--- The sewing kit's sound, heard only by the player who wore the pack.
-local function SewSound(inst)
+-- The sewing kit's sound, heard only by the player who wore the pack, and the
+-- pack's own, heard by everyone near.
+local function PackSounds(inst, sound)
     local item = inst.components.inventoryitem
     local owner = item ~= nil and item.owner or nil
-    local classified = owner ~= nil and owner.player_classified or nil
+    if owner == nil then
+        return
+    end
+    local classified = owner.player_classified
     if classified ~= nil and classified.repairevent ~= nil then
         classified.repairevent:push()
+    end
+    if sound ~= nil and owner.SoundEmitter ~= nil then
+        owner.SoundEmitter:PlaySound(sound)
+    end
+end
+
+local function PlayChestSound(inst, sound)
+    if inst.SoundEmitter ~= nil then
+        inst.SoundEmitter:PlaySound(sound)
+    end
+end
+
+-- The end of the build animation, with its sound and effects.
+local function Rebuild(inst, entry)
+    inst.AnimState:PlayAnimation(entry.up)
+    inst.AnimState:SetFrame(entry.from)
+    inst.AnimState:PushAnimation("closed", false)
+    PlayFx(inst, entry.upfx)
+    PlayChestSound(inst, inst.skin_place_sound
+        or type(inst.sounds) == "table" and inst.sounds.built
+        or entry.sound)
+end
+
+-- After the rattle, unless something else happened to the chest meanwhile:
+-- opened, burnt, or changed by the Elastispacer.
+local function RebuildIfStill(inst, entry)
+    local anim = inst.AnimState
+    if BankOf(inst) == entry and not inst.components.container:IsOpen()
+        and (anim:IsCurrentAnimation("hit") or anim:IsCurrentAnimation("closed")) then
+        Rebuild(inst, entry)
     end
 end
 
 -- way: "up" for an upgrade, "down" for the hammer undo.
 function M.Play(inst, kind, way)
     if kind == "pack" then
+        local entry = PACKS[inst.prefab] or UNKNOWN
         if way == "up" then
-            SewSound(inst)
+            PackSounds(inst, entry.sound)
         end
-        PuffOnLanding(inst, way, way == "up" and 1 or SMOKE)
+        PlayFxOnLanding(inst, way == "up" and entry.upfx or entry.downfx)
         return
     end
 
@@ -116,28 +212,24 @@ function M.Play(inst, kind, way)
         -- Closed by the Elastispacer going on: the game plays its own dust.
         return
     end
-    local anims = BankOf(inst)
-    if anims == nil then
-        Puff(inst, way, way == "up" and 1 or SMOKE)
-        return
-    end
-    inst.AnimState:PlayAnimation(anims[way])
-    if way == "up" then
-        inst.AnimState:SetFrame(anims.from)
-    end
-    inst.AnimState:PushAnimation("closed", false)
-    if anims.dust ~= nil then
-        if way == "up" then
-            inst:DoTaskInTime(anims.settles * FRAMES, Puff, way, anims.dust)
-        else
-            Puff(inst, way, SMOKE)
+    local entry = BankOf(inst)
+    if entry == nil then
+        PlayFx(inst, way == "up" and UNKNOWN.upfx or UNKNOWN.downfx)
+    elseif way == "down" then
+        inst.AnimState:PlayAnimation(entry.down)
+        inst.AnimState:PushAnimation("closed", false)
+        PlayFx(inst, entry.downfx)
+        PlayChestSound(inst, HAMMER_SOUND)
+    elseif entry.rattle ~= nil then
+        inst.AnimState:PlayAnimation("hit")
+        for _ = 2, entry.rattle do
+            inst.AnimState:PushAnimation("hit", false)
         end
-    end
-    if inst.SoundEmitter ~= nil then
-        inst.SoundEmitter:PlaySound(way == "down" and HAMMER_SOUND
-            or inst.skin_place_sound
-            or type(inst.sounds) == "table" and inst.sounds.built
-            or anims.sound)
+        inst.AnimState:PushAnimation("closed", false)
+        PlayChestSound(inst, RATTLE_SOUND)
+        inst:DoTaskInTime(entry.rattle * HIT_FRAMES * FRAMES, RebuildIfStill, entry)
+    else
+        Rebuild(inst, entry)
     end
 end
 

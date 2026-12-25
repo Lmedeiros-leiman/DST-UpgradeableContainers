@@ -45,7 +45,23 @@ While a container can still grow, each empty slot the next upgrade needs shows a
 
 ### Upgrade effects
 
-A chest that grew plays its own build animation and build sound (skins included; a chest with the Elastispacer plays its rebuild animation), from the frame where it's whole again, so it never vanishes. The Ice Box, Salt Box and Tin Fishbin have no sparkle in theirs and also get a small puff of dust. A backpack has a single pose, so sand-colored dust (`sand_puff_large_back` and `_front`) wraps it where it lands and opens around it, and the player who wore it hears the sewing kit. The hammer undo looks different: a chest plays its hit animation with the hammer's sound (the same three also puff smoke), a backpack lands in a small puff of dark smoke (`small_puff`). A container from another mod with an animation bank this mod doesn't know gets the dust or the smoke. Everything is vanilla art and sound, played once when the upgrade or undo happens: not on load, not on `SetSteps`, and not when the Elastispacer closes the chest, which has its own dust. Option "Upgrade effects", default on.
+Each container has its own, all vanilla art and sound; no two share one, except the moon burst of the Elastispacer:
+
+| Container | Upgrade | Hammer undo |
+|---|---|---|
+| Chest | shakes twice like the ruins' chests (`chest_retrap`), then the lid drops shut with a sparkle | shake, wood splinters |
+| Scaled Chest | lid drops shut in a burst of fire | shake, ash |
+| Either with the Elastispacer | the same body motion on its rebuild animation, with a moon burst instead of the other effects | as without it |
+| Ice Box | drops into place in a burst of snow | shake, ice chips |
+| Salt Box | lid drops shut, salt falls and scatters | shake, stone chips |
+| Tin Fishbin | lid shuts, splash and bubbles | shake, a few drops |
+| Backpack | sand-colored dust opens around it | loose straw |
+| Piggyback | mud splash, an oink | dirt |
+| Insulated Pack | snowflakes | an electric spark |
+| Spicepack | red leaves | dead leaves |
+| Krampus Sack | shadow claws, a Krampus growl | black wisps |
+
+Chests play the end of their build animation, with their build sound (skins included), from the frame where they're whole again, so they never vanish; opening, burning or kitting the chest during the shake cancels the rest. The undo plays the hit animation with the hammer's sound. Backpacks have a single pose, so theirs is all effects, where they land; the player who wore it also hears the sewing kit on an upgrade. A container from another mod gets the effects of its animation bank if it's one of these, or else the Backpack's dust and, on the undo, a small dark smoke. Played once when the upgrade or undo happens: not on load, not on `SetSteps`, and not when the Elastispacer closes the chest, which has its own dust. Option "Upgrade effects", default on.
 
 ## Backpack upgrades
 

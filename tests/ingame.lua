@@ -619,19 +619,77 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
             end
             close(chest)
             eq(c.numslots, size_slots(prefab, { "ring" }), prefab .. " grew")
-            eq(chest.AnimState:IsCurrentAnimation("place"), true, prefab .. " builds itself again")
-            within(chest.AnimState:GetCurrentAnimationFrame(), 4, 14, prefab .. " starts whole, not from nothing")
+            if prefab == "treasurechest" then
+                eq(chest.AnimState:IsCurrentAnimation("hit"), true, prefab .. " rattles first")
+            else
+                eq(chest.AnimState:IsCurrentAnimation("place"), true, prefab .. " builds itself again")
+                within(chest.AnimState:GetCurrentAnimationFrame(), 4, 14, prefab .. " starts whole, not from nothing")
+            end
             put(c, 1, "hammer")
             close(chest)
             eq(c.numslots, size_slots(prefab, {}), prefab .. " shrank")
             eq(chest.AnimState:IsCurrentAnimation(down), true, prefab .. " shakes")
         end
     end)
-    check("a chest with the Elastispacer plays its rebuild animation", function()
-        local chest = spawn("treasurechest")
-        chest.AnimState:SetBank("chest_upgraded")
+    check("a scaled chest with the Elastispacer plays its rebuild animation", function()
+        local chest = spawn("dragonflychest")
+        chest.AnimState:SetBank("dragonfly_chest_upgraded")
         chest:PushEvent("upgradeablecontainer_upgraded", {})
         eq(chest.AnimState:IsCurrentAnimation("rebuild"), true, "rebuild")
+    end)
+    check("every effect exists in the game", function()
+        local real, names = SpawnPrefab, {
+            halloween_moonpuff = SpawnPrefab("halloween_moonpuff") ~= nil,
+            small_puff = SpawnPrefab("small_puff") ~= nil,
+        }
+        SpawnPrefab = function(name, ...)
+            local fx = real(name, ...)
+            names[name] = fx ~= nil
+            return fx
+        end
+        local effects = require("upgradeablecontainers/effects")
+        local ok, err = pcall(function()
+            for prefab, def in pairs(rules.DEFS) do
+                local inst = spawn(prefab)
+                -- No waiting: neither for the landing nor between effects.
+                inst.DoTaskInTime = function(self, _, fn, ...) fn(self, ...) end
+                if inst.components.inventoryitem ~= nil then
+                    inst.components.inventoryitem.is_landed = true
+                end
+                effects.Play(inst, def.kind, "up")
+                effects.Play(inst, def.kind, "down")
+                inst.DoTaskInTime = nil
+            end
+        end)
+        SpawnPrefab = real
+        if not ok then error(err) end
+        local count = 0
+        for name, exists in pairs(names) do
+            count = count + 1
+            eq(exists, true, name)
+        end
+        eq(count, 23, "different effects")
+    end)
+    -- Rattles for 26 frames, then pops, unless opened or changed meanwhile.
+    check("chest rattle setup", function()
+        local function rattling(bank)
+            local chest = spawn("treasurechest")
+            chest.entity:SetCanSleep(false)
+            if bank ~= nil then chest.AnimState:SetBank(bank) end
+            chest:PushEvent("upgradeablecontainer_upgraded", {})
+            eq(chest.AnimState:IsCurrentAnimation("hit"), true, "rattles")
+            return chest
+        end
+        local plain, kitted, opened, changed = rattling(), rattling("chest_upgraded"), rattling(), rattling()
+        opened.AnimState:PlayAnimation("open")
+        changed.AnimState:SetBank("chest_upgraded")
+        changed.AnimState:PlayAnimation("closed")
+        TheWorld:DoTaskInTime(1, function()
+            report("a chest pops after its rattle", plain.AnimState:IsCurrentAnimation("place"), "place")
+            report("a chest with the Elastispacer pops too", kitted.AnimState:IsCurrentAnimation("rebuild"), "rebuild")
+            report("a chest opened or changed while rattling is left alone",
+                opened.AnimState:IsCurrentAnimation("open") and changed.AnimState:IsCurrentAnimation("closed"), "open, closed")
+        end)
     end)
     -- Starts after the packs above have played theirs. No player is near, so the
     -- pack is kept awake: asleep, it would hang in the air.
@@ -655,7 +713,7 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
             for slot = 1, 8 do put(c, slot, "rope") end
             SpawnPrefab = function(name, ...)
                 local fx = real(name, ...)
-                if name:find("puff") then
+                if name:find("puff") or name:find("fluff") then
                     -- on_landed comes a frame before the ground: under 0.75, thrown from 1 up.
                     local _, y = pack.Transform:GetWorldPosition()
                     TheWorld:DoTaskInTime(0, function()
@@ -683,7 +741,7 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
                 take_off()
                 TheWorld:DoTaskInTime(3, function()
                     got = table.concat(puffs, ", ")
-                    report("backpack undo lands in smoke", c.numslots == 8 and got == "small_puff", c.numslots .. " slots, " .. got)
+                    report("backpack undo sheds straw", c.numslots == 8 and got == "fx_grass_boat_fluff", c.numslots .. " slots, " .. got)
                     pack:Remove()
                     wilson:Remove()
                 end)
