@@ -260,6 +260,9 @@ local function Swell(inst, peak)
 end
 
 local function PlayPack(inst, entry, way, owner)
+    if inst:IsInLimbo() then
+        return -- hidden without being picked up
+    end
     local up = way == "up"
     PlayFx(inst, up and entry.upfx or entry.downfx)
     local peak = up and entry.swell or not up and entry.shrink or nil
