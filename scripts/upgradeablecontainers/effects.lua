@@ -7,8 +7,8 @@
 --     anim, from, speed: one of the container's animations, from a frame, at a
 --       speed. Then it sits closed.
 --     squash = { x, y, frames }: stretches it to these factors and back.
---     sound, volume: an event or a list; built: the container's own build sound
---       if it has one (skins do), else this.
+--     sound, volume: one with several takes, as these are heard often; the build
+--       sounds have a single one.
 --     fx = { { prefab, scale, frames to wait } } }
 -- No two of the game's containers share an effect or a sound. None is fire, ash,
 -- a shock, a shadow creature or a death's puff, which mean danger or loss here.
@@ -18,19 +18,17 @@
 local M = {}
 
 local TAP = "turnoftides/common/together/boat/repair_with_wood"
-local KNOT = "rifts4/rope_bridge/place"
 local CHAIN = "dontstarve/creatures/together/klaus/chain_foley"
+local KNOCK = "dontstarve/impacts/impact_metal_armour_dull"
 local PAT = "aqol/new_test/cloth"
 
 -- Shaken harder and harder by the hammering, then the lid pops and drops shut.
--- The build sound's knocks fall on the last shake, the pop and the landing.
 local function Chest(...)
     return {
         up = {
             { 0, anim = "hit", from = 1, sound = TAP, volume = 0.8, squash = { 1.03, 0.97, 5 } },
             { 9, anim = "hit", from = 1, sound = TAP, squash = { 1.05, 0.94, 5 } },
-            { 14, sound = "dontstarve/common/chest_craft", built = true, volume = 0.7 },
-            { 16, anim = "hit", from = 1, squash = { 1.08, 0.9, 4 } },
+            { 16, anim = "hit", from = 1, sound = TAP, squash = { 1.08, 0.9, 4 } },
             ...
         },
         -- A knock, the lid hops and clatters shut.
@@ -38,7 +36,7 @@ local function Chest(...)
             { 0, anim = "hit", from = 1, sound = "dontstarve/wilson/hit_wood", volume = 0.8, fx = { { "wood_splinter_jump", 1.2 } } },
             { 3, anim = "open", from = 1 },
             { 7, anim = "close", from = 3 },
-            { 8, sound = "aqol/new_test/wood", volume = 0.6, squash = { 0.94, 0.9, 9 } },
+            { 8, sound = "aqol/new_test/wood", volume = 0.9, squash = { 0.94, 0.9, 9 } },
         },
     }
 end
@@ -51,35 +49,36 @@ local function ScaledChest(...)
         },
         -- Sags, and loses a few scales.
         down = {
-            { 0, anim = "hit", from = 2, speed = 0.8, sound = "dontstarve/wilson/hit_scalemail", fx = { { "uc_scale_fall", 1.25, 1 } } },
-            { 5, squash = { 1.07, 0.83, 15 } },
+            { 0, anim = "hit", from = 2, speed = 0.8, fx = { { "uc_scale_fall", 1.25, 1 } } },
+            { 5, sound = "dontstarve/wilson/hit_scalemail", volume = 0.7, squash = { 1.07, 0.83, 15 } },
         },
     }
 end
+local LID = "monkeyisland/trawlingpole/close"
 local SNORE = "dontstarve_DLC001/creatures/dragonfly/sleep_pre"
-local SCALED = "dontstarve/common/dragonfly_chest_craft"
+local JAW = "rifts4/mimic/mimic_chest/taunt_step"
 
 -- Chests, by animation bank, since skins keep the bank and a missing animation
 -- would hide the chest. The *_upgraded ones have the Elastispacer.
 local BANKS = {
     chest = Chest(
         { 21, anim = "place", from = 9, speed = 0.72, squash = { 1.04, 1.14, 7 } },
-        { 28, anim = "place", from = 14, squash = { 1.15, 1.03, 8 } }
+        { 28, anim = "place", from = 14, sound = LID, volume = 0.9, squash = { 1.15, 1.03, 8 } }
     ),
     chest_upgraded = Chest(
         { 21, anim = "rebuild", from = 4, speed = 1.58, squash = { 1.03, 1.08, 7 }, fx = { { "uc_moon_burst", 0.8 } } },
-        { 28, anim = "rebuild", from = 15, squash = { 1.11, 1.03, 8 } }
+        { 28, anim = "rebuild", from = 15, sound = LID, volume = 0.9, squash = { 1.11, 1.03, 8 } }
     ),
     dragonfly_chest = ScaledChest(
         { 0, sound = SNORE, squash = { 1.06, 1.22, 28 } },
-        { 18, anim = "open", from = 1, speed = 0.5, sound = SCALED, built = true, volume = 0.45 },
+        { 18, anim = "open", from = 1, speed = 0.5 },
         { 25, anim = "close", from = 3 },
-        { 27, squash = { 1.14, 0.86, 16 }, fx = { { "slide_puff", 1.3 }, { "uc_gold_sparkle", 1, 2 } } }
+        { 27, sound = JAW, squash = { 1.14, 0.86, 16 }, fx = { { "slide_puff", 1.3 }, { "uc_gold_sparkle", 1, 2 } } }
     ),
     dragonfly_chest_upgraded = ScaledChest(
         { 0, sound = SNORE, squash = { 1.05, 1.16, 28 } },
-        { 17, anim = "rebuild", from = 7, sound = SCALED, built = true, volume = 0.45 },
-        { 26, squash = { 1.06, 0.92, 16 }, fx = { { "uc_moon_burst", 1.2 }, { "uc_gold_sparkle", 1, 8 } } }
+        { 17, anim = "rebuild", from = 7 },
+        { 26, sound = JAW, squash = { 1.06, 0.92, 16 }, fx = { { "uc_moon_burst", 1.2 }, { "uc_gold_sparkle", 1, 8 } } }
     ),
     -- Both start with the door closing, on the thud the game plays for it.
     icebox = {
@@ -87,11 +86,11 @@ local BANKS = {
         up = {
             { 0, anim = "close", speed = 0.8 },
             { 8, anim = "open", from = 1, speed = 0.5, sound = "dontstarve/winter/pondfreeze" },
-            { 17, sound = "dontstarve/common/icebox_craft", built = true, volume = 0.6, squash = { 1.1, 0.9, 4 } },
+            { 17, sound = KNOCK, volume = 0.5, squash = { 1.1, 0.9, 4 } },
             { 20, anim = "open", from = 6, speed = 0.1 },
-            { 21, squash = { 1.1, 0.9, 4 } },
+            { 21, sound = KNOCK, volume = 0.5, squash = { 1.1, 0.9, 4 } },
             { 23, anim = "close", from = 1 },
-            { 26, anim = "close", from = 4, speed = 0.5, fx = { { "uc_snow_burst", 0.9 } } },
+            { 26, anim = "close", from = 4, speed = 0.5, sound = "meta4/winona_UI/close", fx = { { "uc_snow_burst", 0.9 } } },
             { 29, squash = { 1.12, 1.12, 13 } },
         },
         -- Shut too hard: ice breaks off, the gears clink.
@@ -110,7 +109,7 @@ local BANKS = {
             { 10, anim = "open", from = 1 },
             { 16, sound = "meta4/fancy_saltlick/repair", volume = 0.7 },
             { 18, anim = "place", from = 14, speed = 0.7, fx = { { "icing_splash_fx_full", 0.9 } } },
-            { 24, sound = "dontstarve/common/repair_stonefurniture", volume = 0.8 },
+            { 20, sound = "dontstarve/wilson/ice_skate_stop", volume = 0.5 },
             { 30, squash = { 1.12, 1.1, 9 } },
         },
         -- Lumps of salt crack off.
@@ -129,7 +128,8 @@ local BANKS = {
         -- The rope slips: it draws in and drops back with a gulp.
         down = {
             { 0, anim = "hit_closed", sound = "turnoftides/common/together/boat/mast/sail_down", squash = { 0.84, 1.12, 9 } },
-            { 8, anim = "hit_closed", from = 2, sound = { "dontstarve/wilson/hit_metal", "turnoftides/common/together/water/submerge/small" }, volume = 0.65, squash = { 1.09, 0.9, 8 }, fx = { { "uc_tub_bubbles", 0.95 } } },
+            { 8, anim = "hit_closed", from = 2, sound = "dontstarve/wilson/hit_metal", volume = 0.45, squash = { 1.09, 0.9, 8 }, fx = { { "uc_tub_bubbles", 0.95 } } },
+            { 10, sound = "turnoftides/common/together/water/submerge/small" },
         },
     },
 }
@@ -137,13 +137,13 @@ local BANKS = {
 -- Backpacks have a single pose. Theirs start where they land.
 local PACKS = {
     backpack = {
-        -- Grass pulled in, cinched with two knots.
+        -- Grass pulled in, knotted and pulled tight.
         up = {
             { 0, sound = "dontstarve/wilson/pickup_reeds", squash = { 1.14, 0.84, 11 }, fx = { { "uc_grass_pull", 0.7 } } },
             { 11, squash = { 0.87, 1.17, 7 } },
-            { 14, sound = KNOT, volume = 0.8 },
+            { 14, sound = "rifts4/rope_bridge/place", volume = 0.8 },
             { 18, squash = { 0.85, 1.27, 7 } },
-            { 21, sound = KNOT },
+            { 21, sound = "dontstarve/wilson/pickup_reeds", volume = 0.8 },
             { 25, squash = { 1.16, 1, 9 } },
         },
         -- A knot gives, and it slumps.
@@ -165,7 +165,7 @@ local PACKS = {
         down = {
             { 0, squash = { 0.92, 1.1, 5 } },
             { 2, sound = "dontstarve/pig/grunt" },
-            { 5, squash = { 0.85, 0.72, 12 }, fx = { { "uc_hide_peel", 0.8 } } },
+            { 5, sound = "turnoftides/common/together/boat/mast/sail_open", volume = 0.7, squash = { 0.85, 0.72, 12 }, fx = { { "uc_hide_peel", 0.8 } } },
             { 17, squash = { 0.97, 1.04, 5 } },
         },
     },
@@ -176,14 +176,15 @@ local PACKS = {
             { 4, squash = { 0.92, 1.07, 4 } },
             { 8, squash = { 1.12, 0.9, 4 } },
             { 12, squash = { 1.2, 1.22, 14 } },
-            { 17, sound = "rifts5/wagstaff_boss/steam_burst", volume = 0.35, fx = { { "uc_cold_vent", 0.5 } } },
+            { 17, sound = "rifts5/wagstaff_boss/steam_burst", volume = 0.2, fx = { { "uc_cold_vent", 0.5 } } },
             { 26, squash = { 1.08, 0.92, 8 } },
         },
         -- A part clunks loose, and it sheds.
         down = {
             { 0, squash = { 1.15, 0.78, 10 } },
             { 3, sound = "rifts5/generic_metal/clunk", volume = 0.8, fx = { { "uc_fur_tufts", 0.7 } } },
-            { 4, sound = "yotr_2023/common/pillow_hit_beefalowool", volume = 0.3 },
+            { 7, sound = "yotr_2023/common/pillow_hit_beefalowool", volume = 0.3 },
+            { 9, sound = "dontstarve/movement/foley/hidebush", volume = 0.4 },
             { 10, squash = { 0.95, 1.06, 7 } },
         },
     },
@@ -192,13 +193,13 @@ local PACKS = {
         up = {
             { 0, sound = PAT, volume = 0.7, squash = { 1.15, 0.82, 7 } },
             { 7, sound = "aqol/new_test/grainy", volume = 0.6, squash = { 0.9, 1.22, 11 }, fx = { { "uc_turmeric_puff", 0.36, 1 }, { "uc_paprika_puff", 0.24, 4 } } },
-            { 17, sound = "dontstarve/common/together/portable/spicer/lid_close", volume = 0.55 },
+            { 17, sound = "summerevent2022/carnivalgame_puckdrop/door_open" },
             { 18, squash = { 1.1, 0.92, 9 } },
         },
         -- Pressed flat: dried pepper jumps out.
         down = {
             { 0, sound = PAT, volume = 0.7, squash = { 1.14, 0.76, 12 }, fx = { { "uc_pepper_flakes", 0.8, 3 } } },
-            { 3, sound = "aqol/new_test/vegetation_firm" },
+            { 6, sound = "aqol/new_test/grainy", volume = 0.6 },
             { 12, squash = { 1.05, 0.94, 8 } },
         },
     },
@@ -215,7 +216,7 @@ local PACKS = {
         down = {
             { 0, sound = "dontstarve/creatures/krampus/bag_foley", squash = { 1.15, 0.82, 7 }, fx = { { "uc_rope_out", 0.8, 2 } } },
             { 7, squash = { 0.9, 1.16, 8 } },
-            { 8, sound = "dontstarve/creatures/krampus/bag_swing", volume = 0.7 },
+            { 8, sound = "dontstarve/creatures/krampus/bag_swing", volume = 0.4 },
             { 15, squash = { 1.07, 0.92, 7 } },
         },
     },
@@ -314,13 +315,7 @@ local function PlaySound(inst, cue, owner)
     if source == nil or source.SoundEmitter == nil then
         return
     end
-    local sound = cue.sound
-    if cue.built then
-        sound = inst.skin_place_sound or type(inst.sounds) == "table" and inst.sounds.built or sound
-    end
-    for _, event in ipairs(type(sound) == "table" and sound or { sound }) do
-        source.SoundEmitter:PlaySound(event, nil, cue.volume)
-    end
+    source.SoundEmitter:PlaySound(cue.sound, nil, cue.volume)
 end
 
 -- Puts back the size and speed a gesture changed, and drops the rest of it.
