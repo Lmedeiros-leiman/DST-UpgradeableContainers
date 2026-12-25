@@ -11,8 +11,8 @@
 - [ ] Walk away from an upgraded chest (out of sight), come back, open it: right size.
 - [ ] Ice Box: you can place gears, blue gems and cut stone into it.
 - [ ] Empty chest: border slots show faded boards (Ice Box: gears, blue gem, cut stone; Scaled Chest: a scale in the center). Items put on them cover the picture; at 9x9 no picture shows.
-- [ ] Grow a Chest, Scaled Chest, Ice Box, Salt Box and Tin Fishbin: each plays its build animation and sound once, then sits closed; opening it halfway through works. A close that upgrades nothing shows nothing. Same with a skinned chest.
-- [ ] Hammer inside a chest: it shakes with the hammer's sound, no build animation.
+- [ ] Grow a Chest, Scaled Chest, Ice Box, Salt Box and Tin Fishbin: each plays the end of its build animation and its sound once (Chest and Scaled Chest sparkle, the other three puff dust), never disappearing, then sits closed; opening it halfway through works. A close that upgrades nothing shows nothing. Same with a skinned chest.
+- [ ] Hammer inside a chest: it shakes with the hammer's sound (Ice Box, Salt Box and Tin Fishbin also puff dark smoke), no build animation.
 - [ ] Chest with a ring, Elastispacer on it: nothing is used, your character says a line about the chest being grown already. Plain chest with the Elastispacer: no faded materials, and boards in the border don't grow it.
 
 ## Backpacks
@@ -28,7 +28,7 @@
 - [ ] Insulated Pack with 2 pages: page 1 slots are blue, page 2 slots are not; in the integrated bar too.
 - [ ] Backpack with pages: empty slots on every page show faded rope; at the cap they don't. Rope on page 1 only: unequipping adds no page.
 - [ ] Integrated backpack: "< 1/3 >" sits beside the row, readable, no taller than a slot, without covering the equip slots or the bar's arrow. Left is the previous page, right the next. The arrows are the carved wooden ones of the crafting menu and turn gold under the mouse.
-- [ ] Take off a Backpack, Krampus Sack and Piggyback that gain a page: sand-colored dust opens around it as it lands, and you hear the sewing kit. By swapping it for armor too. With a hammer inside: dark smoke, no sewing sound. Nothing when no page is gained.
+- [ ] Take off a Backpack, Krampus Sack and Piggyback that gain a page: sand-colored dust opens around it as it lands, and you hear the sewing kit. By swapping it for armor too. With a hammer inside: a small dark smoke that doesn't hide it, no sewing sound. Nothing when no page is gained.
 - [ ] Put on a 6-page Backpack as Wilson, Wolfgang and Wes: each says their own line in a speech bubble (Wes mimes).
 - [ ] As Wilson, take the 6-page Backpack off and put it back on right away: no second line. Wait 30 seconds and put it on again: he speaks.
 - [ ] Wortox in a Backpack with 2 extra pages: a right-click hop on a far spot makes him walk closer than without the pack before hopping; the map hop shows more souls for the same spot. With 4 extra pages: no hop on right-click or map, and he says why when he puts it on.

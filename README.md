@@ -32,7 +32,7 @@ This mod doesn't share the original's code: it was written from scratch, from th
 | Salt Box | 2 salt crystals in each border slot, a blue gem in the center slot |
 | Tin Fishbin | rope |
 
-When it works, the chest builds itself again; a backpack lands in a puff of dust.
+When it works, the chest's lid drops shut anew; a backpack lands in a puff of dust.
 
 A chest takes either rings or the Elastispacer, not both.
 

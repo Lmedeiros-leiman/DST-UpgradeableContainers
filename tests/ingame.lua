@@ -607,18 +607,6 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
         end
     end)
 
-    -- Prefabs spawned while fn runs, besides doing it.
-    local function spawned(fn)
-        local real, seen = SpawnPrefab, {}
-        SpawnPrefab = function(name, ...)
-            seen[name] = (seen[name] or 0) + 1
-            return real(name, ...)
-        end
-        local ok, err = pcall(fn)
-        SpawnPrefab = real
-        if not ok then error(err, 0) end
-        return seen
-    end
     check("upgrade and undo play the chests' own animations", function()
         for prefab, down in pairs({ treasurechest = "hit", dragonflychest = "hit", icebox = "hit", saltbox = "hit", fish_box = "hit_closed" }) do
             local chest = spawn(prefab)
@@ -629,10 +617,10 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
             for slot, item in pairs(rules.required(def, "ring", def.cols, def.rows)) do
                 put(c, slot, item, rules.count(def, item))
             end
-            local seen = spawned(function() close(chest) end)
+            close(chest)
             eq(c.numslots, size_slots(prefab, { "ring" }), prefab .. " grew")
             eq(chest.AnimState:IsCurrentAnimation("place"), true, prefab .. " builds itself again")
-            eq(seen.sand_puff_large_front, nil, prefab .. " needs no dust")
+            within(chest.AnimState:GetCurrentAnimationFrame(), 4, 14, prefab .. " starts whole, not from nothing")
             put(c, 1, "hammer")
             close(chest)
             eq(c.numslots, size_slots(prefab, {}), prefab .. " shrank")
@@ -665,17 +653,23 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
             wilson.components.inventory:Equip(pack)
             for slot = 1, 8 do put(c, slot, "rope") end
             SpawnPrefab = function(name, ...)
+                local fx = real(name, ...)
                 if name:find("puff") then
+                    -- on_landed comes a frame before the ground: under 0.75, thrown from 1 up.
                     local _, y = pack.Transform:GetWorldPosition()
-                    puffs[#puffs + 1] = name .. (y < 0.3 and "" or " in the air")
+                    TheWorld:DoTaskInTime(0, function()
+                        if fx:IsNear(pack, 1) then
+                            puffs[#puffs + 1] = name .. (y < 0.75 and "" or " in the air")
+                        end
+                    end)
                 end
-                return real(name, ...)
+                return fx
             end
             take_off()
             eq(c.numslots, 16, "2 pages")
-            eq(#puffs, 0, "no dust before it lands")
         end)
         TheWorld:DoTaskInTime(3, function()
+            table.sort(puffs)
             local got = table.concat(puffs, ", ")
             report("backpack lands in dust", got == "sand_puff_large_back, sand_puff_large_front", got)
             puffs = {}
