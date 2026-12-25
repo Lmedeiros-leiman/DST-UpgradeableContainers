@@ -57,7 +57,7 @@ Each container has its own, all vanilla art and sound; no two share one, except 
 | Tin Fishbin | lid shuts, splash and bubbles | shake, a few drops |
 | Backpack | sand-colored dust opens around it | loose straw |
 | Piggyback | mud splash, an oink | dirt |
-| Insulated Pack | snowflakes | an electric spark |
+| Insulated Pack | a cold puff, then snowflakes | an electric spark |
 | Spicepack | red leaves | dead leaves |
 | Krampus Sack | shadow claws, a Krampus growl | black wisps |
 

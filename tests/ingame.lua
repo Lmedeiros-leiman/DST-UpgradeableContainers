@@ -670,7 +670,7 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
             count = count + 1
             eq(exists, true, name)
         end
-        eq(count, 23, "different effects")
+        eq(count, 24, "different effects")
     end)
     -- Rattles for 26 frames, then pops, unless opened or changed meanwhile.
     check("chest rattle setup", function()

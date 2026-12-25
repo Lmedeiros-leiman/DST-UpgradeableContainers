@@ -70,7 +70,9 @@ local PACKS = {
         upfx = { { "mudpuddle_splash", 0.9 } }, downfx = { { "slide_puff", 1 } },
         sound = "dontstarve/pig/oink",
     },
-    icepack = { upfx = { { "crab_king_icefx", 0.8 } }, downfx = { { "shock_fx", 0.8 } } },
+    icepack = { -- the flakes take a while to show
+        upfx = { { "halloween_firepuff_cold_2", 0.8 }, { "crab_king_icefx", 0.8 } }, downfx = { { "shock_fx", 0.8 } },
+    },
     spicepack = {
         upfx = { { "red_leaves_chop", 1 } }, downfx = { { "sugarwood_leaf_withered_fx_chop", 0.9 } },
     },

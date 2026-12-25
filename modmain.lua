@@ -16,6 +16,7 @@ Assets = {
     Asset("ANIM", "anim/erode_ash.zip"),
     Asset("ANIM", "anim/fx_portal_items.zip"),
     Asset("ANIM", "anim/halloween_embers.zip"),
+    Asset("ANIM", "anim/halloween_embers_cold.zip"),
     Asset("ANIM", "anim/mining_fx.zip"),
     Asset("ANIM", "anim/mining_ice_fx.zip"),
     Asset("ANIM", "anim/moon_tea_fx.zip"),
