@@ -708,10 +708,12 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
             pack:PushEvent("upgradeablecontainer_upgraded", {})
             return pack
         end
-        local pack, picked = swelling(), swelling()
+        local pack, picked, early = swelling(), swelling(), swelling()
+        TheWorld:DoTaskInTime(3 * FRAMES, function() early:PushEvent("onputininventory") end)
         TheWorld:DoTaskInTime(12 * FRAMES, function()
             local size = pack.Transform:GetScale()
             report("an upgraded piggyback swells", size > 1.15 and size < 1.4, size)
+            report("one picked up as it lands doesn't", early.Transform:GetScale() == 1, early.Transform:GetScale())
             picked:PushEvent("onputininventory")
         end)
         TheWorld:DoTaskInTime(1.5, function()

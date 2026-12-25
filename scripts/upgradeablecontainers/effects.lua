@@ -58,7 +58,7 @@ local BANKS = {
         up = "place", from = 6, down = "hit_closed",
         sound = "hookline/common/fishbox/place",
         upfx = { { "frogsplash", 1.5, 4 } },
-        downfx = { { "crab_king_bubble1", 1 } },
+        downfx = { { "crab_king_bubble1", 1.4 } },
     },
 }
 local HIT_FRAMES = 13 -- of "hit", in the banks that rattle
@@ -78,17 +78,32 @@ local PACKS = {
     },
     spicepack = {
         upfx = { { "uc_spice_cloud", 0.35 } }, sound = "dontstarve/common/together/portable/spicer/lid_close",
-        downfx = { { "red_leaves_chop", 0.8 } },
+        downfx = { { "red_leaves_chop", 1.2 } },
     },
     krampus_sack = {
-        upfx = { { "shadow_puff_large_back", 0.75 }, { "shadow_puff_large_front", 0.75 } },
+        upfx = { { "shadow_puff_large_back", 0.75 }, { "uc_haze_front", 0.75 } },
         sound = "dontstarve/creatures/krampus/bag_drop",
         downfx = { { "pandorachest_reset", 0.8 } },
     },
 }
 
--- The game's animations in other colors, added to its own effects (fx.lua).
+-- The game's animations in other colors or without their sound, added to its
+-- own effects (fx.lua).
 M.FX = {
+    {
+        name = "uc_haze_front", -- shadow_puff_large_front, which sounds like a death
+        bank = "sand_puff",
+        build = "sand_puff",
+        anim = "forage_out",
+        transform = Vector3(1.5, 1.5, 1.5),
+        tint = Vector3(0, 0, 0),
+        tintalpha = 0.5,
+        fn = function(inst)
+            inst.AnimState:SetFinalOffset(2)
+            inst.AnimState:Hide("back")
+        end,
+        onrecyclefn = function(inst) inst.AnimState:Show("back") end,
+    },
     {
         name = "uc_gold_sparkle",
         bank = "carnival_sparkle",
@@ -162,31 +177,39 @@ local function PlaySound(inst, sound)
 end
 
 -- The upgrade happens as the pack comes off, before it's dropped: wait for it
--- to touch the ground.
+-- to settle on the ground. Picked up before that, or never landing: nothing, and
+-- nothing left for a later drop.
 local function OnLanding(inst, fn)
     inst:DoTaskInTime(0, function()
         local item = inst.components.inventoryitem
-        if item == nil or item.is_landed then
-            fn()
+        if item ~= nil and item:IsHeld() then
             return
         end
-        if item:IsHeld() then
-            return
-        end
-        -- Picked up in the air, or never landing: nothing left for a later drop.
         local task, OnLanded
         local function Stop()
-            task:Cancel()
+            if task ~= nil then
+                task:Cancel()
+            end
             inst:RemoveEventCallback("on_landed", OnLanded)
             inst:RemoveEventCallback("onputininventory", Stop)
         end
         OnLanded = function()
-            Stop()
-            fn()
+            if task ~= nil then
+                task:Cancel()
+            end
+            inst:RemoveEventCallback("on_landed", OnLanded)
+            task = inst:DoTaskInTime(AFTER_LANDING, function()
+                Stop()
+                fn()
+            end)
         end
-        task = inst:DoTaskInTime(LANDING, Stop)
-        inst:ListenForEvent("on_landed", OnLanded)
         inst:ListenForEvent("onputininventory", Stop)
+        if item == nil or item.is_landed then
+            OnLanded()
+        else
+            task = inst:DoTaskInTime(LANDING, Stop)
+            inst:ListenForEvent("on_landed", OnLanded)
+        end
     end)
 end
 
@@ -221,9 +244,6 @@ local function Swell(inst, peak)
 end
 
 local function PlayPack(inst, entry, way, owner)
-    if inst:IsInLimbo() then
-        return -- picked up already
-    end
     local up = way == "up"
     PlayFx(inst, up and entry.upfx or entry.downfx)
     local peak = up and entry.swell or not up and entry.shrink or nil
@@ -288,7 +308,7 @@ function M.Play(inst, kind, way)
         local item = inst.components.inventoryitem
         local owner = item ~= nil and item.owner or nil
         OnLanding(inst, function()
-            inst:DoTaskInTime(AFTER_LANDING, PlayPack, PACKS[inst.prefab] or UNKNOWN, way, owner)
+            PlayPack(inst, PACKS[inst.prefab] or UNKNOWN, way, owner)
         end)
         return
     end
