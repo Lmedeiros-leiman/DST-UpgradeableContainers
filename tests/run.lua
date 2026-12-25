@@ -691,5 +691,51 @@ test("controller: the cursor's own paged panel turns, not the backpack row", fun
     eq(slots[3].num, 11, "slot of page 2")
 end)
 
+-- Material hints (stub widgets) -----------------------------------------------------
+
+test("hints: a slot that needs 2 counts them until it has enough", function()
+    GetInventoryItemAtlas = const("atlas")
+    SMALLNUMBERFONT = "s"
+    local two = {}
+    for k, v in pairs(D.saltbox) do two[k] = v end
+    two.counts = { saltrock = 2 }
+    local real = D.saltbox
+    D.saltbox = two
+    TUNING.UPGRADEABLECONTAINERS = { hints = true, enabled = { saltbox = true }, mode = "ring", max_extra = 6 }
+    local slots = {}
+    for i = 1, 9 do
+        slots[i] = { AddChild = function(_, c) return c end, SetBGImage2 = function() end }
+        slots[i].SetOnTileChangedFn = function(self, fn) self.changed = fn end
+        slots[i].Put = function(self, prefab, n)
+            self.tile = prefab ~= nil and {
+                item = { prefab = prefab, replica = { stackable = { StackSize = const(n) } } },
+                SetOnQuantityChangedFn = function(tile, fn) tile.quantity = fn end,
+            } or nil
+            self:changed(self.tile)
+        end
+        slots[i].Text = function(self) return self._uc_count ~= nil and self._uc_count.text or nil end
+    end
+    local grown = 0
+    local inst = { prefab = "saltbox", _uc_a = { value = function() return grown end }, replica = {} }
+    inst._uc_b = inst._uc_a
+    P.Decorate(slots, inst)
+    eq(slots[1]:Text(), "x2", "empty")
+    eq(slots[5]:Text(), nil, "the gem's slot needs one")
+    slots[1]:Put("saltrock", 1)
+    eq(slots[1]:Text(), "1/2", "one in")
+    eq(slots[1].tile.quantity(slots[1].tile, 2), nil, "the game still draws the quantity")
+    eq(slots[1]:Text(), nil, "enough")
+    slots[1].tile.quantity(slots[1].tile, 1)
+    eq(slots[1]:Text(), "1/2", "one taken back")
+    slots[1]:Put("fish", 1)
+    eq(slots[1]:Text(), nil, "something else")
+    slots[1]:Put(nil)
+    eq(slots[1]:Text(), "x2", "empty again")
+    grown = 9
+    P.Decorate(slots, inst)
+    eq(slots[1]:Text(), nil, "at the size limit")
+    D.saltbox = real
+end)
+
 print(string.format("%d tests, %d failed", count, failures))
 os.exit(failures == 0 and 0 or 1)

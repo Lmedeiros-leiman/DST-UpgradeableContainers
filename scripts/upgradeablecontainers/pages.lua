@@ -121,10 +121,64 @@ end
 -- Slot looks: a faded "ghost" of the material the next upgrade needs in each
 -- empty slot it needs (option "Show upgrade materials"), and a cold blue tint
 -- on the Insulated Pack's page 1, the only page that keeps food cold.
+-- A slot that needs more than one says so ("x2"), and counts them once one is in
+-- ("1/2", as the crafting menu does) until it has enough.
 -- slots: { [container slot] = slot widget }.
 local GHOST_TINT = { 1, 1, 1, 0.4 }
 local COLD_TINT = { 0.62, 0.82, 1, 1 }
 local PLAIN_TINT = { 1, 1, 1, 1 }
+local COUNT_COLOUR = { 1, 1, 1, 0.6 }
+local SHORT_COLOUR = { 1, 155 / 255, 155 / 255, 1 }
+
+-- quantity: what the tile is about to show, which previews may change.
+local function ShowCount(slot, quantity)
+    local need = slot._uc_need
+    local item = slot.tile ~= nil and slot.tile.item or nil
+    local have = 0
+    if need ~= nil and item ~= nil then
+        local stackable = item.replica.stackable
+        have = item.prefab ~= need.prefab and need.count -- something else is there: nothing to count
+            or quantity or stackable ~= nil and stackable:StackSize() or 1
+    end
+    if need == nil or have >= need.count then
+        if slot._uc_count ~= nil then
+            slot._uc_count:Kill()
+            slot._uc_count = nil
+        end
+        return
+    end
+    if slot._uc_count == nil then
+        slot._uc_count = slot:AddChild(Text(SMALLNUMBERFONT, 24))
+        slot._uc_count:SetPosition(7, -24)
+        slot._uc_count:SetClickable(false)
+    end
+    slot._uc_count:SetString(have == 0 and "x" .. need.count or have .. "/" .. need.count)
+    slot._uc_count:SetColour(have == 0 and COUNT_COLOUR or SHORT_COLOUR)
+    slot._uc_count:MoveToFront()
+end
+
+local function CountTile(slot, tile)
+    if tile ~= nil then
+        tile:SetOnQuantityChangedFn(function(_, quantity)
+            if slot.tile == tile then
+                ShowCount(slot, quantity)
+            end
+        end)
+    end
+    ShowCount(slot)
+end
+
+local function SetNeed(slot, prefab, count)
+    if count > 1 then
+        slot._uc_need = { prefab = prefab, count = count }
+        slot:SetOnTileChangedFn(CountTile)
+        CountTile(slot, slot.tile)
+    elseif slot._uc_need ~= nil then
+        slot._uc_need = nil
+        slot:SetOnTileChangedFn(nil)
+        ShowCount(slot)
+    end
+end
 
 function M.Decorate(slots, inst)
     local cfg = TUNING.UPGRADEABLECONTAINERS
@@ -168,6 +222,7 @@ function M.Decorate(slots, inst)
             slot:SetBGImage2(nil)
             slot._uc_ghost = nil
         end
+        SetNeed(slot, prefab, prefab ~= nil and rules.count(def, prefab) or 0)
         if cold and slot.bgimage ~= nil then
             slot.bgimage:SetTint(unpack(k <= def.n and COLD_TINT or PLAIN_TINT))
         end
