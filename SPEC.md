@@ -45,23 +45,23 @@ While a container can still grow, each empty slot the next upgrade needs shows a
 
 ### Upgrade effects
 
-Each container has its own, all vanilla art and sound; no two share one, except the moon burst of the Elastispacer:
+Each container has its own, all vanilla art and sound; no two share one. None uses fire, ash, a shock or a shadow creature, which mean danger or loss in this game:
 
 | Container | Upgrade | Hammer undo |
 |---|---|---|
 | Chest | shakes twice like the ruins' chests (`chest_retrap`), then the lid drops shut with a sparkle | shake, wood splinters |
-| Scaled Chest | lid drops shut in a burst of fire | shake, ash |
-| Either with the Elastispacer | the same body motion on its rebuild animation, with a moon burst instead of the other effects | as without it |
+| Scaled Chest | lid drops shut in a shower of golden sparkles | shake, loose chips |
+| Either with the Elastispacer | the same body motion on its rebuild animation, with a moon burst | as without it |
 | Ice Box | drops into place in a burst of snow | shake, ice chips |
 | Salt Box | lid drops shut, salt falls and scatters | shake, stone chips |
-| Tin Fishbin | lid shuts, splash and bubbles | shake, a few drops |
+| Tin Fishbin | lid shuts, splash | shake, a bubble |
 | Backpack | sand-colored dust opens around it | loose straw |
-| Piggyback | mud splash, an oink | dirt |
-| Insulated Pack | a cold puff, then snowflakes | an electric spark |
-| Spicepack | red leaves | dead leaves |
-| Krampus Sack | shadow claws, a Krampus growl | black wisps |
+| Piggyback | swells and settles, an oink, a little mud | shrinks and settles, loose twine |
+| Insulated Pack | a cold puff, then snowflakes | cold shards |
+| Spicepack | a cloud of paprika, the Portable Seasoning Station's lid | dried peppers |
+| Krampus Sack | a black haze, the sound of the sack set down | black wisps |
 
-Chests play the end of their build animation, with their build sound (skins included), from the frame where they're whole again, so they never vanish; opening, burning or kitting the chest during the shake cancels the rest. The undo plays the hit animation with the hammer's sound. Backpacks have a single pose, so theirs is all effects, where they land; the player who wore it also hears the sewing kit on an upgrade. A chest from another mod gets the effects of its animation bank if it's one of these; any other container gets the Backpack's dust and, on the undo, a small dark smoke. Played once when the upgrade or undo happens: not on load, not on `SetSteps`, and not when the Elastispacer closes the chest, which has its own dust. Option "Upgrade effects", default on.
+Chests play the end of their build animation, with their build sound (skins included), from the frame where they're whole again, so they never vanish; opening, burning or kitting the chest during the shake cancels the rest. The undo plays the hit animation with the hammer's sound. Backpacks have a single pose, so theirs is all effects, just after they land (or it would look like dust from the fall), with the sewing kit for the player who wore it on an upgrade and the hammer on an undo. Two effects are the game's own animations in another color (`uc_gold_sparkle`, `uc_spice_cloud`), added to its effect list. A chest from another mod gets the effects of its animation bank if it's one of these; any other container gets the Backpack's dust and, on the undo, a small dark smoke. Played once when the upgrade or undo happens: not on load, not on `SetSteps`, and not when the Elastispacer closes the chest, which has its own dust. Option "Upgrade effects", default on.
 
 ## Backpack upgrades
 

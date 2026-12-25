@@ -670,7 +670,7 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
             count = count + 1
             eq(exists, true, name)
         end
-        eq(count, 24, "different effects")
+        eq(count, 25, "different effects")
     end)
     -- Rattles for 26 frames, then pops, unless opened or changed meanwhile.
     check("chest rattle setup", function()
@@ -698,6 +698,25 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
             for name, chest in pairs({ opened = opened, changed = changed, undone = undone, burnt = burnt }) do
                 report("a chest " .. name .. " while rattling is left alone", chest.AnimState:IsCurrentAnimation("closed"), "not closed")
             end
+        end)
+    end)
+    check("piggyback swell setup", function()
+        local function swelling()
+            local pack = spawn("piggyback")
+            pack.entity:SetCanSleep(false)
+            pack.components.inventoryitem.is_landed = true
+            pack:PushEvent("upgradeablecontainer_upgraded", {})
+            return pack
+        end
+        local pack, picked = swelling(), swelling()
+        TheWorld:DoTaskInTime(12 * FRAMES, function()
+            local size = pack.Transform:GetScale()
+            report("an upgraded piggyback swells", size > 1.15 and size < 1.4, size)
+            picked:PushEvent("onputininventory")
+        end)
+        TheWorld:DoTaskInTime(1.5, function()
+            local a, b = pack.Transform:GetScale(), picked.Transform:GetScale()
+            report("a piggyback ends at its own size", math.abs(a - 1) < 0.001 and math.abs(b - 1) < 0.001, a .. ", " .. b)
         end)
     end)
     -- Starts after the packs above have played theirs. No player is near, so the

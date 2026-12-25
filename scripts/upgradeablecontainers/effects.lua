@@ -5,11 +5,12 @@ local M = {}
 local HAMMER_SOUND = "dontstarve/wilson/hit"
 local RATTLE_SOUND = "dontstarve/common/together/chest_retrap"
 
--- Effects are { prefab, scale, frames to wait }. No two containers share one,
--- except a chest with the Elastispacer: any of those gets the moon's.
+-- Effects are { prefab, scale, frames to wait }. No two containers share one:
+-- a chest with the Elastispacer adds the moon's to what it already has. None is
+-- fire, ash, a shock or a shadow creature, which mean danger or loss here.
 local DUST = { { "sand_puff_large_back", 0.7 }, { "sand_puff_large_front", 0.7 } }
-local SPLINTERS = { { "wood_splinter_jump", 1.5 } }
-local ASH = { { "erode_ash", 1.5 } }
+local SPLINTERS = { { "wood_splinter_jump", 1.3 } }
+local CHIPS = { { "wood_splinter_drill", 2.2 } }
 -- The undo of a container this mod doesn't know, small enough not to hide it.
 local SMOKE = { { "small_puff", 0.45 } }
 
@@ -35,58 +36,88 @@ local BANKS = {
     dragonfly_chest = {
         up = "place", from = 4, down = "hit",
         sound = "dontstarve/common/dragonfly_chest_craft",
-        upfx = { { "halloween_firepuff_1", 0.9 } }, downfx = ASH,
+        upfx = { { "uc_gold_sparkle", 1.3, 2 } }, downfx = CHIPS,
     },
     dragonfly_chest_upgraded = {
         up = "rebuild", from = 4, down = "hit",
         sound = "dontstarve/common/dragonfly_chest_craft",
-        upfx = { { "halloween_moonpuff", 1 } }, downfx = ASH,
+        upfx = { { "halloween_moonpuff", 1 } }, downfx = CHIPS,
     },
     icebox = {
         up = "place", from = 9, down = "hit",
         sound = "dontstarve/common/icebox_craft",
-        upfx = { { "splash_snow_fx", 0.8 } }, downfx = { { "mining_ice_fx", 1 } },
+        upfx = { { "splash_snow_fx", 0.8 } }, downfx = { { "mining_ice_fx", 1.35 } },
     },
     saltbox = {
         up = "place", from = 14, down = "hit",
         sound = "saltydog/common/saltbox/place",
         upfx = { { "quagmire_salting_plate_fx", 1.3 }, { "icing_splash_fx_low", 1, 4 } },
-        downfx = { { "mining_fx", 1 } },
+        downfx = { { "mining_fx", 1.25 } },
     },
     fish_box = {
         up = "place", from = 6, down = "hit_closed",
         sound = "hookline/common/fishbox/place",
-        upfx = { { "frogsplash", 1.5, 4 }, { "crab_king_bubble1", 1, 6 } },
-        downfx = { { "frogsplash", 0.8 } },
+        upfx = { { "frogsplash", 1.5, 4 } },
+        downfx = { { "crab_king_bubble1", 1 } },
     },
 }
 local HIT_FRAMES = 13 -- of "hit", in the banks that rattle
 
--- Backpacks have a single pose, so all of it is effects, where they land.
---   sound: with the upgrade's.
+-- Backpacks have a single pose, so theirs is effects, where they land.
+--   swell, shrink: the pack itself grows or shrinks to this and back.
+--   sound: with the upgrade.
 local PACKS = {
     backpack = { upfx = DUST, downfx = { { "fx_grass_boat_fluff", 1.3 } } },
     piggyback = {
-        upfx = { { "mudpuddle_splash", 0.9 } }, downfx = { { "slide_puff", 1 } },
-        sound = "dontstarve/pig/oink",
+        swell = 1.35, upfx = { { "mudpuddle_splash", 0.5 } }, sound = "dontstarve/pig/oink",
+        shrink = 0.75, downfx = { { "bundle_unwrap", 0.7 } },
     },
     icepack = { -- the flakes take a while to show
-        upfx = { { "halloween_firepuff_cold_2", 0.8 }, { "crab_king_icefx", 0.8 } }, downfx = { { "shock_fx", 0.8 } },
+        upfx = { { "halloween_firepuff_cold_2", 0.8 }, { "crab_king_icefx", 0.8 } },
+        downfx = { { "mining_moonglass_fx", 1.3 } },
     },
     spicepack = {
-        upfx = { { "red_leaves_chop", 1 } }, downfx = { { "sugarwood_leaf_withered_fx_chop", 0.9 } },
+        upfx = { { "uc_spice_cloud", 0.35 } }, sound = "dontstarve/common/together/portable/spicer/lid_close",
+        downfx = { { "red_leaves_chop", 0.8 } },
     },
     krampus_sack = {
-        upfx = { { "statue_transition", 0.7 } }, downfx = { { "pandorachest_reset", 0.8 } },
-        sound = "dontstarve/creatures/krampus/growlshort",
+        upfx = { { "shadow_puff_large_back", 0.75 }, { "shadow_puff_large_front", 0.75 } },
+        sound = "dontstarve/creatures/krampus/bag_drop",
+        downfx = { { "pandorachest_reset", 0.8 } },
+    },
+}
+
+-- The game's animations in other colors, added to its own effects (fx.lua).
+M.FX = {
+    {
+        name = "uc_gold_sparkle",
+        bank = "carnival_sparkle",
+        build = "carnival_sparkle",
+        anim = "sparkle",
+        tint = Vector3(1, 0.8, 0.3),
+        fn = function(inst) inst.AnimState:SetFinalOffset(1) end,
+    },
+    {
+        name = "uc_spice_cloud", -- paprika
+        bank = "cavein_dust_fx",
+        build = "cavein_dust_fx",
+        anim = "dust_low",
+        tint = Vector3(1, 0.45, 0.2),
+        fn = function(inst)
+            inst.AnimState:SetFinalOffset(1)
+            inst.AnimState:SetFrame(14) -- already a cloud, about to open
+        end,
     },
 }
 
 -- A container another mod registered.
 local UNKNOWN = { upfx = DUST, downfx = SMOKE }
 
--- A pack taken off is thrown up and lands within this many seconds.
+-- A pack taken off is thrown up and lands within this many seconds. Its effect
+-- waits a little more, or it would look like dust from the fall.
 local LANDING = 2
+local AFTER_LANDING = 5 * FRAMES
+local SWELL_FRAMES = 14
 
 local byhash
 local function BankOf(inst)
@@ -161,9 +192,51 @@ end
 
 -- The sewing kit's sound, heard only by the player who wore the pack.
 local function SewSound(owner)
-    local classified = owner ~= nil and owner.player_classified or nil
+    local classified = owner ~= nil and owner:IsValid() and owner.player_classified or nil
     if classified ~= nil and classified.repairevent ~= nil then
         classified.repairevent:push()
+    end
+end
+
+-- Grows (or shrinks) to `peak` times its size and back, or straight back if
+-- someone picks it up.
+local function Swell(inst, peak)
+    local x, y, z = inst.Transform:GetScale()
+    local frame, task = 0, nil
+    local function Stop()
+        task:Cancel()
+        inst:RemoveEventCallback("onputininventory", Stop)
+        inst.Transform:SetScale(x, y, z)
+    end
+    task = inst:DoPeriodicTask(FRAMES, function()
+        frame = frame + 1
+        if frame >= SWELL_FRAMES then
+            Stop()
+            return
+        end
+        local k = 1 + (peak - 1) * math.sin(math.pi * frame / SWELL_FRAMES)
+        inst.Transform:SetScale(x * k, y * k, z * k)
+    end)
+    inst:ListenForEvent("onputininventory", Stop)
+end
+
+local function PlayPack(inst, entry, way, owner)
+    if inst:IsInLimbo() then
+        return -- picked up already
+    end
+    local up = way == "up"
+    PlayFx(inst, up and entry.upfx or entry.downfx)
+    local peak = up and entry.swell or not up and entry.shrink or nil
+    if peak ~= nil then
+        Swell(inst, peak)
+    end
+    if up then
+        SewSound(owner)
+    end
+    local sound = not up and HAMMER_SOUND or entry.sound
+    if sound ~= nil then
+        -- The Krampus Sack can't make a sound: whoever dropped it is near.
+        PlaySound(inst.SoundEmitter ~= nil and inst or owner ~= nil and owner:IsValid() and owner or inst, sound)
     end
 end
 
@@ -212,18 +285,10 @@ end
 -- way: "up" for an upgrade, "down" for the hammer undo.
 function M.Play(inst, kind, way)
     if kind == "pack" then
-        local entry = PACKS[inst.prefab] or UNKNOWN
         local item = inst.components.inventoryitem
         local owner = item ~= nil and item.owner or nil
-        if way == "up" then
-            SewSound(owner)
-        end
         OnLanding(inst, function()
-            PlayFx(inst, way == "up" and entry.upfx or entry.downfx)
-            if way == "up" and entry.sound ~= nil then
-                -- The Krampus Sack can't make a sound: whoever dropped it is near.
-                PlaySound(inst.SoundEmitter ~= nil and inst or owner ~= nil and owner:IsValid() and owner or inst, entry.sound)
-            end
+            inst:DoTaskInTime(AFTER_LANDING, PlayPack, PACKS[inst.prefab] or UNKNOWN, way, owner)
         end)
         return
     end

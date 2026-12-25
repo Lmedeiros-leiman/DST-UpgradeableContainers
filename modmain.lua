@@ -10,12 +10,14 @@ local effects = G.require("upgradeablecontainers/effects")
 -- What effects.lua plays, in case nothing else in the world loads it.
 Assets = {
     Asset("ANIM", "anim/attune_fx.zip"),
+    Asset("ANIM", "anim/bundle.zip"),
+    Asset("ANIM", "anim/carnival_sparkle.zip"),
+    Asset("ANIM", "anim/cavein_dust_fx.zip"),
     Asset("ANIM", "anim/cookiecutter_fx.zip"),
     Asset("ANIM", "anim/crab_king_bubble_fx.zip"),
     Asset("ANIM", "anim/deer_ice_flakes.zip"),
-    Asset("ANIM", "anim/erode_ash.zip"),
     Asset("ANIM", "anim/fx_portal_items.zip"),
-    Asset("ANIM", "anim/halloween_embers.zip"),
+    Asset("ANIM", "anim/glass_mining_fx.zip"),
     Asset("ANIM", "anim/halloween_embers_cold.zip"),
     Asset("ANIM", "anim/mining_fx.zip"),
     Asset("ANIM", "anim/mining_ice_fx.zip"),
@@ -23,16 +25,18 @@ Assets = {
     Asset("ANIM", "anim/mudsplash.zip"),
     Asset("ANIM", "anim/quagmire_salting_fx.zip"),
     Asset("ANIM", "anim/sand_puff.zip"),
-    Asset("ANIM", "anim/shock_fx.zip"),
-    Asset("ANIM", "anim/slide_puff.zip"),
     Asset("ANIM", "anim/smoke_puff_small.zip"),
     Asset("ANIM", "anim/splash.zip"),
     Asset("ANIM", "anim/splash_snow.zip"),
-    Asset("ANIM", "anim/statue_ruins_fx.zip"),
-    Asset("ANIM", "anim/tree_leaf_fx_quagmire_withered.zip"),
     Asset("ANIM", "anim/tree_leaf_fx_red.zip"),
     Asset("ANIM", "anim/warg_gingerbread_splash.zip"),
 }
+
+-- The game turns this list into prefabs after the mods load.
+local fxlist = G.require("fx")
+for _, fx in ipairs(effects.FX) do
+    fxlist[#fxlist + 1] = fx
+end
 
 local builtin_defs = {}
 for prefab, def in pairs(rules.DEFS) do
