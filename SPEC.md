@@ -41,27 +41,27 @@ The vanilla chest upgrade kit (Elastispacer, `chestupgrade_stacksize`: infinite 
 
 ### Material hints
 
-While a container can still grow, each empty slot the next upgrade needs shows a faded picture of its material (40% opacity, the same `SetBGImage2` construction sites use), under any item put there (option "Show upgrade materials", default on). Row/column mode shows the right column and the bottom row; "both" shows the ring while it fits. Backpacks show it on every slot that needs the material (every page, or page 1 with the cost option on "first page"). Nothing shows at the size limit, with the container's upgrades off, or on a kitted chest (even with the Elastispacer rule off, where rings still work). Vanilla closes the chest when the kit goes on, so the hints are gone the next time it opens. Client only.
+While a container can still grow, each empty slot the next upgrade needs shows a faded picture of its material (40% opacity, the same `SetBGImage2` construction sites use), under any item put there (option "Show upgrade materials", default on). A slot that needs more than one (Salt Box) says "x2", then "1/2" in the crafting menu's red over the first one, until it has enough. Row/column mode shows the right column and the bottom row; "both" shows the ring while it fits. Backpacks show it on every slot that needs the material (every page, or page 1 with the cost option on "first page"). Nothing shows at the size limit, with the container's upgrades off, or on a kitted chest (even with the Elastispacer rule off, where rings still work). Vanilla closes the chest when the kit goes on, so the hints are gone the next time it opens. Client only.
 
 ### Upgrade effects
 
-Each container has its own, all vanilla art and sound; no two share one. None uses fire, ash, a shock or a shadow creature, which mean danger or loss in this game:
+Each container has its own gesture, 1 to 1.5 s for an upgrade and under a second for an undo, all vanilla art and sound. No two share an effect or a sound (a chest sounds the same with the Elastispacer). None uses fire, ash, a shock, a shadow creature or a death's puff, which mean danger or loss in this game:
 
 | Container | Upgrade | Hammer undo |
 |---|---|---|
-| Chest | shakes twice like the ruins' chests (`chest_retrap`), then the lid drops shut with a sparkle | shake, wood splinters |
-| Scaled Chest | lid drops shut in a shower of golden sparkles | shake, loose chips |
-| Either with the Elastispacer | the same body motion on its rebuild animation, with a moon burst | as without it |
-| Ice Box | drops into place in a burst of snow | shake, ice chips |
-| Salt Box | lid drops shut, salt falls and scatters | shake, stone chips |
-| Tin Fishbin | lid shuts, splash | shake, a bubble |
-| Backpack | sand-colored dust opens around it | loose straw |
-| Piggyback | swells and settles, an oink, a little mud | shrinks and settles, loose twine |
-| Insulated Pack | a cold puff, then snowflakes | cold shards |
-| Spicepack | a cloud of paprika, the Portable Seasoning Station's lid | dried peppers |
-| Krampus Sack | a black haze, the sound of the sack set down | black wisps |
+| Chest | hammered on: shakes harder each time, then the lid pops and drops shut | a knock on wood and a splinter, the lid hops and clatters shut |
+| Scaled Chest | breathes in like a sleepy Dragonfly, yawns, and the lid drops shut in a puff of dust and golden sparkles | sags with a knock on scales and loses a few |
+| Either with the Elastispacer | the same on its rebuild animation, with a moon burst | as without it |
+| Ice Box | the door springs open crackling, two knocks, and it slams with a burst of snow | shut too hard: ice breaks off, the gears clink |
+| Salt Box | too full, pops its lid in a spray of salt and packs it down | lumps of salt crack off |
+| Tin Fishbin | hauled wider by the rope, a fish splashes, the lid rolls shut | the rope slips, it draws in and drops back with a gulp and bubbles |
+| Backpack | pulls in grass and is cinched with two knots | a knot gives, it slumps and sheds straw |
+| Piggyback | crouches, swells with an oink, and flops back into a little mud | a grunt, and a layer of hide peels off |
+| Insulated Pack | the gears catch, it shivers, fluffs up and vents cold air | a part clunks loose, and it sheds fur |
+| Spicepack | patted, plumps up in turmeric and paprika, a lid closes | pressed flat, dried pepper jumps out |
+| Krampus Sack | slurps the rope down and swells against its chains, then shifts once more | coughs the rope back up |
 
-Chests play the end of their build animation, with their build sound (skins included), from the frame where they're whole again, so they never vanish; opening, burning or kitting the chest during the shake cancels the rest. The undo plays the hit animation with the hammer's sound. Backpacks have a single pose, so theirs is all effects, just after they land (or it would look like dust from the fall), with the sewing kit for the player who wore it on an upgrade and the hammer on an undo. Five effects are the game's own animations in another color or without their sound (`uc_*` in `effects.lua`), added to its effect list. A chest from another mod gets the effects of its animation bank if it's one of these; any other container gets the Backpack's dust and, on the undo, a small dark smoke. Played once when the upgrade or undo happens: not on load, not on `SetSteps`, and not when the Elastispacer closes the chest, which has its own dust. Option "Upgrade effects", default on.
+Each gesture is a list of timed cues in `effects.lua`: an animation of the container's own from a frame and at a speed, a stretch of its size, sounds, effects. The Chest, the Scaled Chest and the Ice Box play their build sound (the skin's, if it has one), and a build animation only runs from where the container is whole again, so they never vanish. Opening, hitting, burning or kitting the chest, or picking the pack up, ends the gesture and puts the size and speed back. Backpacks have a single pose, so theirs is stretching and effects, just after they land (or it would look like part of the fall). `uc_*` effects are the game's own animations in another color, from a later frame or without their sound, added to its effect list. A chest from another mod gets the gesture of its animation bank if it's one of these; any other container stretches a little with a pat and a puff of dust. Played once when the upgrade or undo happens: not on load, not on `SetSteps`, and not when the Elastispacer closes the chest, which has its own dust. Option "Upgrade effects", default on.
 
 ## Backpack upgrades
 

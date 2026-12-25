@@ -607,96 +607,150 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
         end
     end)
 
-    check("upgrade and undo play the chests' own animations", function()
-        for prefab, down in pairs({ treasurechest = "hit", dragonflychest = "hit", icebox = "hit", saltbox = "hit", fish_box = "hit_closed" }) do
+    check("only an upgrade or an undo starts a gesture", function()
+        for prefab in pairs({ treasurechest = true, dragonflychest = true, icebox = true, saltbox = true, fish_box = true }) do
             local chest = spawn(prefab)
             local c = chest.components.container
             close(chest)
-            eq(chest.AnimState:IsCurrentAnimation("place"), false, prefab .. " closed without an upgrade")
+            eq(chest._uc_gesture, nil, prefab .. " closed without an upgrade")
             local def = rules.DEFS[prefab]
             for slot, item in pairs(rules.required(def, "ring", def.cols, def.rows)) do
                 put(c, slot, item, rules.count(def, item))
             end
             close(chest)
             eq(c.numslots, size_slots(prefab, { "ring" }), prefab .. " grew")
-            if prefab == "treasurechest" then
-                eq(chest.AnimState:IsCurrentAnimation("hit"), true, prefab .. " rattles first")
-            else
-                eq(chest.AnimState:IsCurrentAnimation("place"), true, prefab .. " builds itself again")
-                within(chest.AnimState:GetCurrentAnimationFrame(), 4, 14, prefab .. " starts whole, not from nothing")
-            end
+            local up = chest._uc_gesture
+            eq(up ~= nil, true, prefab .. " shows it grew")
             put(c, 1, "hammer")
             close(chest)
             eq(c.numslots, size_slots(prefab, {}), prefab .. " shrank")
-            eq(chest.AnimState:IsCurrentAnimation(down), true, prefab .. " shakes")
+            eq(chest._uc_gesture ~= nil and chest._uc_gesture ~= up, true, prefab .. " shows it shrank")
         end
     end)
-    check("a scaled chest with the Elastispacer plays its rebuild animation", function()
-        local chest = spawn("dragonflychest")
-        chest.AnimState:SetBank("dragonfly_chest_upgraded")
-        chest:PushEvent("upgradeablecontainer_upgraded", {})
-        eq(chest.AnimState:IsCurrentAnimation("rebuild"), true, "rebuild")
-    end)
-    check("every effect exists in the game", function()
-        local real, playing, names = SpawnPrefab, false, {
-            uc_moon_burst = SpawnPrefab("uc_moon_burst") ~= nil,
-            small_puff = SpawnPrefab("small_puff") ~= nil,
-        }
+    check("every effect and animation exists in the game", function()
+        local real, playing, names, inst = SpawnPrefab, false, { uc_moon_burst = SpawnPrefab("uc_moon_burst") ~= nil }, nil
         SpawnPrefab = function(name, ...)
             local fx = real(name, ...)
             if playing then names[name] = fx ~= nil end
             return fx
         end
         local effects = require("upgradeablecontainers/effects")
+        local function play(kind, way)
+            local step, run
+            inst.DoPeriodicTask = function(_, _, fn, _, arg)
+                step, run = fn, arg
+                return { Cancel = function() end }
+            end
+            effects.Play(inst, kind, way)
+            eq(run ~= nil, true, inst.prefab .. " has a gesture " .. way)
+            while inst._uc_gesture ~= nil do
+                step(inst, run)
+                if run.anim ~= nil then
+                    -- An animation the bank lacks has no length.
+                    eq(inst.AnimState:GetCurrentAnimationLength() > 0, true, inst.prefab .. " has " .. run.anim)
+                end
+            end
+            eq(run.next, #run.cues + 1, inst.prefab .. " finished " .. way)
+        end
         local ok, err = pcall(function()
-            for prefab, def in pairs(rules.DEFS) do
-                local inst = spawn(prefab)
+            local list = { { "treasurechest", "chest_upgraded" }, { "dragonflychest", "dragonfly_chest_upgraded" } }
+            for prefab in pairs(rules.DEFS) do list[#list + 1] = { prefab } end
+            for _, case in ipairs(list) do
+                inst = spawn(case[1])
+                if case[2] ~= nil then inst.AnimState:SetBank(case[2]) end
+                if inst.components.inventoryitem == nil then inst.AnimState:PlayAnimation("closed") end
                 -- No waiting: neither for the landing nor between effects.
                 inst.DoTaskInTime = function(self, _, fn, ...) fn(self, ...) end
                 if inst.components.inventoryitem ~= nil then
                     inst.components.inventoryitem.is_landed = true
                 end
                 playing = true
-                effects.Play(inst, def.kind, "up")
-                effects.Play(inst, def.kind, "down")
+                play(rules.DEFS[case[1]].kind, "up")
+                play(rules.DEFS[case[1]].kind, "down")
                 playing = false
-                inst.DoTaskInTime = nil
+                inst.DoTaskInTime, inst.DoPeriodicTask = nil, nil
             end
         end)
         SpawnPrefab = real
         if not ok then error(err) end
+        -- Only clients draw these.
+        local drawn = CreateEntity()
+        drawn.entity:AddTransform()
+        drawn.entity:AddAnimState()
+        for _, fx in ipairs(effects.FX) do
+            drawn.AnimState:SetBank(fx.bank)
+            drawn.AnimState:SetBuild(fx.build)
+            drawn.AnimState:PlayAnimation(fx.anim)
+            eq(drawn.AnimState:IsCurrentAnimation(fx.anim) and drawn.AnimState:GetCurrentAnimationLength() > 0, true, fx.name .. " has its animation")
+        end
+        drawn:Remove()
         local count = 0
         for name, exists in pairs(names) do
             count = count + 1
             eq(exists, true, name)
         end
-        eq(count, 25, "different effects")
+        eq(count, 22, "different effects")
     end)
-    -- Rattles for 26 frames, then pops, unless opened or changed meanwhile.
-    check("chest rattle setup", function()
-        local function rattling(bank)
-            local chest = spawn("treasurechest")
+    check("chest gesture setup", function()
+        local function start(prefab, way, bank)
+            local chest = spawn(prefab)
             chest.entity:SetCanSleep(false)
-            if bank ~= nil then chest.AnimState:SetBank(bank) end
-            chest:PushEvent("upgradeablecontainer_upgraded", {})
-            eq(chest.AnimState:IsCurrentAnimation("hit"), true, "rattles")
+            if bank ~= nil then
+                chest.AnimState:SetBank(bank)
+                chest.AnimState:PlayAnimation("closed")
+            end
+            chest:PushEvent("upgradeablecontainer_" .. way, {})
             return chest
         end
-        local plain, kitted, opened, changed = rattling(), rattling("chest_upgraded"), rattling(), rattling()
-        local undone, burnt = rattling(), rattling()
-        opened:PushEvent("onopen", {})
-        close(opened)
-        opened.AnimState:PlayAnimation("closed")
-        undone:PushEvent("upgradeablecontainer_downgraded", {})
-        burnt:RemoveComponent("container")
-        burnt.AnimState:PlayAnimation("closed")
-        changed.AnimState:SetBank("chest_upgraded")
-        changed.AnimState:PlayAnimation("closed")
-        TheWorld:DoTaskInTime(1, function()
-            report("a chest pops after its rattle", plain.AnimState:IsCurrentAnimation("place"), "place")
-            report("a chest with the Elastispacer pops too", kitted.AnimState:IsCurrentAnimation("rebuild"), "rebuild")
-            for name, chest in pairs({ opened = opened, changed = changed, undone = undone, burnt = burnt }) do
-                report("a chest " .. name .. " while rattling is left alone", chest.AnimState:IsCurrentAnimation("closed"), "not closed")
+        -- One frame in the middle of each, then closed and at its own size.
+        for _, case in ipairs({
+            { "treasurechest", "upgraded", 24, "place" },
+            { "treasurechest", "downgraded", 5, "open" },
+            { "treasurechest", "upgraded", 24, "rebuild", "chest_upgraded" },
+            { "dragonflychest", "upgraded", 22, "open" },
+            { "dragonflychest", "downgraded", 3, "hit" },
+            { "dragonflychest", "upgraded", 22, "rebuild", "dragonfly_chest_upgraded" },
+            { "icebox", "upgraded", 12, "open" },
+            { "icebox", "downgraded", 10, "hit" },
+            { "saltbox", "upgraded", 22, "place" },
+            { "saltbox", "downgraded", 13, "hit" },
+            { "fish_box", "upgraded", 14, "splash" },
+            { "fish_box", "downgraded", 4, "hit_closed" },
+        }) do
+            local prefab, way, frame, anim, bank = unpack(case, 1, 5)
+            local name = (bank or prefab) .. " " .. way
+            local size = SpawnPrefab(prefab)
+            local own = size.Transform:GetScale()
+            size:Remove()
+            local chest = start(prefab, way, bank)
+            TheWorld:DoTaskInTime(frame * FRAMES, function()
+                report(name .. " plays " .. anim, chest.AnimState:IsCurrentAnimation(anim), "another animation")
+            end)
+            TheWorld:DoTaskInTime(2, function()
+                local now = chest.Transform:GetScale()
+                report(name .. " ends closed, at its own size", chest._uc_gesture == nil
+                    and chest.AnimState:IsCurrentAnimation("closed") and math.abs(now - own) < 0.001, now .. " of " .. own)
+            end)
+        end
+        local cut = {}
+        for _, name in ipairs({ "opened", "hit", "changed", "undone", "burnt" }) do cut[name] = start("treasurechest", "upgraded") end
+        TheWorld:DoTaskInTime(3 * FRAMES, function()
+            local size = cut.opened.Transform:GetScale()
+            report("a chest stretches", size > 1.01, size)
+            cut.opened:PushEvent("onopen", {})
+            cut.hit.components.workable:WorkedBy(cut.hit, 0)
+            cut.undone:PushEvent("upgradeablecontainer_downgraded", {})
+            cut.burnt:RemoveComponent("container")
+            cut.changed.AnimState:SetBank("chest_upgraded")
+            for name, chest in pairs(cut) do
+                if name ~= "undone" and name ~= "hit" then chest.AnimState:PlayAnimation("closed") end
+            end
+        end)
+        TheWorld:DoTaskInTime(24 * FRAMES, function()
+            for name, chest in pairs(cut) do
+                local now = chest.Transform:GetScale()
+                report("a chest " .. name .. " halfway is left alone", chest.AnimState:IsCurrentAnimation("closed")
+                    and chest._uc_gesture == nil and math.abs(now - 1) < 0.001, now)
             end
         end)
     end)
@@ -710,20 +764,21 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
         end
         local pack, picked, early = swelling(), swelling(), swelling()
         TheWorld:DoTaskInTime(3 * FRAMES, function() early:PushEvent("onputininventory") end)
-        TheWorld:DoTaskInTime(12 * FRAMES, function()
+        TheWorld:DoTaskInTime(18 * FRAMES, function()
             local size = pack.Transform:GetScale()
             report("an upgraded piggyback swells", size > 1.15 and size < 1.4, size)
             report("one picked up as it lands doesn't", early.Transform:GetScale() == 1, early.Transform:GetScale())
             picked:PushEvent("onputininventory")
+            report("one picked up is its own size at once", math.abs(picked.Transform:GetScale() - 1) < 0.001, picked.Transform:GetScale())
         end)
-        TheWorld:DoTaskInTime(1.5, function()
+        TheWorld:DoTaskInTime(2, function()
             local a, b = pack.Transform:GetScale(), picked.Transform:GetScale()
             report("a piggyback ends at its own size", math.abs(a - 1) < 0.001 and math.abs(b - 1) < 0.001, a .. ", " .. b)
         end)
     end)
     -- Starts after the packs above have played theirs. No player is near, so the
     -- pack is kept awake: asleep, it would hang in the air.
-    TheWorld:DoTaskInTime(1, function()
+    TheWorld:DoTaskInTime(2, function()
         local real, puffs = SpawnPrefab, {}
         TheWorld:DoTaskInTime(10, function() SpawnPrefab = real end) -- even if a stage fails
         local wilson, pack, c
@@ -743,7 +798,7 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
             for slot = 1, 8 do put(c, slot, "rope") end
             SpawnPrefab = function(name, ...)
                 local fx = real(name, ...)
-                if name:find("puff") or name:find("fluff") then
+                if name:find("grass_") then
                     -- on_landed comes a frame before the ground: under 0.75, thrown from 1 up.
                     local _, y = pack.Transform:GetWorldPosition()
                     TheWorld:DoTaskInTime(0, function()
@@ -760,12 +815,12 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
         TheWorld:DoTaskInTime(3, function()
             table.sort(puffs)
             local got = table.concat(puffs, ", ")
-            report("backpack lands in dust", got == "sand_puff_large_back, sand_puff_large_front", got)
+            report("backpack pulls in grass as it lands", got == "uc_grass_pull", got)
             puffs = {}
             wilson.components.inventory:Equip(pack)
             take_off()
             TheWorld:DoTaskInTime(3, function()
-                report("no dust when no page is gained", #puffs == 0, table.concat(puffs, ", "))
+                report("no effect when no page is gained", #puffs == 0, table.concat(puffs, ", "))
                 put(c, 1, "hammer")
                 wilson.components.inventory:Equip(pack)
                 take_off()
