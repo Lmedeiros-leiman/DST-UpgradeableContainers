@@ -31,7 +31,7 @@ local BANKS = {
     chest_upgraded = {
         up = "rebuild", from = 4, rattle = 2, down = "hit",
         sound = "dontstarve/common/chest_craft",
-        upfx = { { "halloween_moonpuff", 0.8 } }, downfx = SPLINTERS,
+        upfx = { { "uc_moon_burst", 0.8 } }, downfx = SPLINTERS,
     },
     dragonfly_chest = {
         up = "place", from = 4, down = "hit",
@@ -41,7 +41,7 @@ local BANKS = {
     dragonfly_chest_upgraded = {
         up = "rebuild", from = 4, down = "hit",
         sound = "dontstarve/common/dragonfly_chest_craft",
-        upfx = { { "halloween_moonpuff", 1 } }, downfx = CHIPS,
+        upfx = { { "uc_moon_burst", 1 } }, downfx = CHIPS,
     },
     icebox = {
         up = "place", from = 9, down = "hit",
@@ -73,7 +73,7 @@ local PACKS = {
         shrink = 0.75, downfx = { { "bundle_unwrap", 0.7 } },
     },
     icepack = { -- the flakes take a while to show
-        upfx = { { "halloween_firepuff_cold_2", 0.8 }, { "crab_king_icefx", 0.8 } },
+        upfx = { { "uc_cold_puff", 0.8 }, { "crab_king_icefx", 0.8 } },
         downfx = { { "mining_moonglass_fx", 1.3 } },
     },
     spicepack = {
@@ -103,6 +103,22 @@ M.FX = {
             inst.AnimState:Hide("back")
         end,
         onrecyclefn = function(inst) inst.AnimState:Show("back") end,
+    },
+    {
+        name = "uc_moon_burst", -- halloween_moonpuff, which sounds like fuel on a fire
+        bank = "fx_moon_tea",
+        build = "moon_tea_fx",
+        anim = "puff",
+        bloom = true,
+        fn = function(inst) inst.AnimState:SetFinalOffset(3) end,
+    },
+    {
+        name = "uc_cold_puff", -- halloween_firepuff_cold_2, the same
+        bank = "halloween_embers_cold",
+        build = "halloween_embers_cold",
+        anim = "puff_2",
+        bloom = true,
+        fn = function(inst) inst.AnimState:SetFinalOffset(3) end,
     },
     {
         name = "uc_gold_sparkle",

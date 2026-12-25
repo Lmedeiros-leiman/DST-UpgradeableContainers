@@ -639,7 +639,7 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
     end)
     check("every effect exists in the game", function()
         local real, playing, names = SpawnPrefab, false, {
-            halloween_moonpuff = SpawnPrefab("halloween_moonpuff") ~= nil,
+            uc_moon_burst = SpawnPrefab("uc_moon_burst") ~= nil,
             small_puff = SpawnPrefab("small_puff") ~= nil,
         }
         SpawnPrefab = function(name, ...)
