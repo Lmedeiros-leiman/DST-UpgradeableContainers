@@ -266,7 +266,7 @@ Picked from each client's language, English for any other: first the code a lang
 
 ## CPU
 
-Nothing of the mod's own runs per tick or on a timer. (A refund stack that smolders, off by default, uses the game's smolder timer until it lights or cools.) Code runs when a container closes, a backpack is unequipped, a container comes apart or burns, on save and load, and on a page click (client only).
+Nothing of the mod's own runs per tick or on a timer, except the upgrade effects for a second or two after an upgrade or an undo. (A refund stack that smolders, off by default, uses the game's smolder timer until it lights or cools.) Code runs when a container closes, a backpack is unequipped, a container comes apart or burns, on save and load, and on a page click (client only).
 
 ## Not in this mod
 
