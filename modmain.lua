@@ -5,6 +5,13 @@ local widgets = G.require("upgradeablecontainers/widgets")
 local UpgradeableContainer = G.require("components/upgradeablecontainer")
 local pages = G.require("upgradeablecontainers/pages")
 local AllStrings = G.require("upgradeablecontainers/strings")
+local effects = G.require("upgradeablecontainers/effects")
+
+-- The dust of effects.lua, in case nothing else in the world loads it.
+Assets = {
+    Asset("ANIM", "anim/sand_puff.zip"),
+    Asset("ANIM", "anim/smoke_puff_small.zip"),
+}
 
 local builtin_defs = {}
 for prefab, def in pairs(rules.DEFS) do
@@ -55,6 +62,7 @@ local cfg = {
     wortox_no_hop = GetModConfigData("wortox_no_hop"),
     wortox_explore = GetModConfigData("wortox_explore"),
     heavy_lines = GetModConfigData("heavy_lines"),
+    effects = GetModConfigData("effects") ~= false,
 }
 rules.PACK_FILL_ALL = GetModConfigData("pack_fill") ~= "first"
 if GetModConfigData("salt_two_per_slot") then
@@ -152,7 +160,7 @@ end
 widgets.set_resolver(ResolvePrefab)
 
 local OnSizeDirty, OnPackEquipped, OnPackWorn, OnPackOff, OnPackClose, UpdateWeight, WeighPages
-local OnClose, OnBurnt, OnDeconstruct, WrapFinish
+local OnClose, OnUpgraded, OnDowngraded, OnBurnt, OnDeconstruct, WrapFinish
 
 local function HookPrefab(prefab)
     if type(prefab) ~= "string" or hooked[prefab] then
@@ -244,6 +252,10 @@ local function HookPrefab(prefab)
         inst:ListenForEvent("onclose", def.kind == "pack" and OnPackClose or OnClose)
         if def.kind == "pack" then
             inst:ListenForEvent("unequipped", OnClose)
+        end
+        if cfg.effects then
+            inst:ListenForEvent("upgradeablecontainer_upgraded", OnUpgraded)
+            inst:ListenForEvent("upgradeablecontainer_downgraded", OnDowngraded)
         end
         inst:ListenForEvent("onburnt", OnBurnt)
         inst:ListenForEvent("burntup", OnBurnt)
@@ -726,6 +738,14 @@ OnPackClose = function(inst)
     if inst.components.equippable == nil then
         inst.components.upgradeablecontainer:TryUpgrade()
     end
+end
+
+OnUpgraded = function(inst)
+    effects.Play(inst, inst.components.upgradeablecontainer.def.kind, "up")
+end
+
+OnDowngraded = function(inst)
+    effects.Play(inst, inst.components.upgradeablecontainer.def.kind, "down")
 end
 
 OnBurnt = function(inst)

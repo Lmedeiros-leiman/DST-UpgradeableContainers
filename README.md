@@ -32,6 +32,8 @@ This mod doesn't share the original's code: it was written from scratch, from th
 | Salt Box | 2 salt crystals in each border slot, a blue gem in the center slot |
 | Tin Fishbin | rope |
 
+When it works, the chest builds itself again; a backpack lands in a puff of dust.
+
 A chest takes either rings or the Elastispacer, not both.
 
 **Backpacks.** Fill every slot of every page with the material (one in each slot) and unequip the backpack: it gains a page, and each new page costs more than the last, up to 48 slots, 56 for the Krampus Sack (Backpack 6 pages, Spicepack 8, Piggyback 4, Krampus Sack 4). Arrows above and below the backpack switch pages. With a controller, open the inventory and press L1 or R1 (the camera's rotate buttons), or push the cursor past the last backpack slot (or before the first).
@@ -55,7 +57,7 @@ The staff can also take the extra pages off a Krampus Sack lying on the ground. 
 
 ## Options
 
-All server options; see `modinfo.lua`. Each container type can be turned off, along with upgrades registered by other mods, each refund, the max size, the upgrade mode (ring, row/column, both), the backpack upgrade cost (every slot or only the first page), the backpack slot cap, the weight and who feels it, the Insulated Pack's cold page, the Elastispacer rule, the Salt Box and Scaled Chest costs, refund decay, the material hints, the hammer undo and the Krampus Sack staff.
+All server options; see `modinfo.lua`. Each container type can be turned off, along with upgrades registered by other mods, each refund, the max size, the upgrade mode (ring, row/column, both), the backpack upgrade cost (every slot or only the first page), the backpack slot cap, the weight and who feels it, the Insulated Pack's cold page, the Elastispacer rule, the Salt Box and Scaled Chest costs, refund decay, the material hints, the upgrade effects, the hammer undo and the Krampus Sack staff.
 
 **Languages.** Speech and page buttons in English, Portuguese, Spanish, Russian and Chinese (simplified and traditional), each written after the game's own translation of that character. Options in English and Portuguese.
 

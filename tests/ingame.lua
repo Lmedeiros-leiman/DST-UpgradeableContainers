@@ -607,6 +607,96 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
         end
     end)
 
+    -- Prefabs spawned while fn runs, besides doing it.
+    local function spawned(fn)
+        local real, seen = SpawnPrefab, {}
+        SpawnPrefab = function(name, ...)
+            seen[name] = (seen[name] or 0) + 1
+            return real(name, ...)
+        end
+        local ok, err = pcall(fn)
+        SpawnPrefab = real
+        if not ok then error(err, 0) end
+        return seen
+    end
+    check("upgrade and undo play the chests' own animations", function()
+        for prefab, down in pairs({ treasurechest = "hit", dragonflychest = "hit", icebox = "hit", saltbox = "hit", fish_box = "hit_closed" }) do
+            local chest = spawn(prefab)
+            local c = chest.components.container
+            close(chest)
+            eq(chest.AnimState:IsCurrentAnimation("place"), false, prefab .. " closed without an upgrade")
+            local def = rules.DEFS[prefab]
+            for slot, item in pairs(rules.required(def, "ring", def.cols, def.rows)) do
+                put(c, slot, item, rules.count(def, item))
+            end
+            local seen = spawned(function() close(chest) end)
+            eq(c.numslots, size_slots(prefab, { "ring" }), prefab .. " grew")
+            eq(chest.AnimState:IsCurrentAnimation("place"), true, prefab .. " builds itself again")
+            eq(seen.sand_puff_large_front, nil, prefab .. " needs no dust")
+            put(c, 1, "hammer")
+            close(chest)
+            eq(c.numslots, size_slots(prefab, {}), prefab .. " shrank")
+            eq(chest.AnimState:IsCurrentAnimation(down), true, prefab .. " shakes")
+        end
+    end)
+    check("a chest with the Elastispacer plays its rebuild animation", function()
+        local chest = spawn("treasurechest")
+        chest.AnimState:SetBank("chest_upgraded")
+        chest:PushEvent("upgradeablecontainer_upgraded", {})
+        eq(chest.AnimState:IsCurrentAnimation("rebuild"), true, "rebuild")
+    end)
+    -- Starts after the packs above have played theirs. No player is near, so the
+    -- pack is kept awake: asleep, it would hang in the air.
+    TheWorld:DoTaskInTime(1, function()
+        local real, puffs = SpawnPrefab, {}
+        local wilson, pack, c
+        local function take_off()
+            local inventory = wilson.components.inventory
+            inventory:DropItem(inventory:Unequip(EQUIPSLOTS.BODY), true, true)
+        end
+        check("backpack effects setup", function()
+            local x, z
+            wilson, x, z = spawn("wilson")
+            wilson.entity:SetCanSleep(false)
+            pack = SpawnPrefab("backpack")
+            pack.entity:SetCanSleep(false)
+            pack.Transform:SetPosition(x, 0, z)
+            c = pack.components.container
+            wilson.components.inventory:Equip(pack)
+            for slot = 1, 8 do put(c, slot, "rope") end
+            SpawnPrefab = function(name, ...)
+                if name:find("puff") then
+                    local _, y = pack.Transform:GetWorldPosition()
+                    puffs[#puffs + 1] = name .. (y < 0.3 and "" or " in the air")
+                end
+                return real(name, ...)
+            end
+            take_off()
+            eq(c.numslots, 16, "2 pages")
+            eq(#puffs, 0, "no dust before it lands")
+        end)
+        TheWorld:DoTaskInTime(3, function()
+            local got = table.concat(puffs, ", ")
+            report("backpack lands in dust", got == "sand_puff_large_back, sand_puff_large_front", got)
+            puffs = {}
+            wilson.components.inventory:Equip(pack)
+            take_off()
+            TheWorld:DoTaskInTime(3, function()
+                report("no dust when no page is gained", #puffs == 0, table.concat(puffs, ", "))
+                put(c, 1, "hammer")
+                wilson.components.inventory:Equip(pack)
+                take_off()
+                TheWorld:DoTaskInTime(3, function()
+                    SpawnPrefab = real
+                    got = table.concat(puffs, ", ")
+                    report("backpack undo lands in smoke", c.numslots == 8 and got == "small_puff", c.numslots .. " slots, " .. got)
+                    pack:Remove()
+                    wilson:Remove()
+                end)
+            end)
+        end)
+    end)
+
     TheWorld:DoTaskInTime(20, function()
         c_save()
         print("UCTEST PHASE1 DONE")
