@@ -638,13 +638,13 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
         eq(chest.AnimState:IsCurrentAnimation("rebuild"), true, "rebuild")
     end)
     check("every effect exists in the game", function()
-        local real, names = SpawnPrefab, {
+        local real, playing, names = SpawnPrefab, false, {
             halloween_moonpuff = SpawnPrefab("halloween_moonpuff") ~= nil,
             small_puff = SpawnPrefab("small_puff") ~= nil,
         }
         SpawnPrefab = function(name, ...)
             local fx = real(name, ...)
-            names[name] = fx ~= nil
+            if playing then names[name] = fx ~= nil end
             return fx
         end
         local effects = require("upgradeablecontainers/effects")
@@ -656,8 +656,10 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
                 if inst.components.inventoryitem ~= nil then
                     inst.components.inventoryitem.is_landed = true
                 end
+                playing = true
                 effects.Play(inst, def.kind, "up")
                 effects.Play(inst, def.kind, "down")
+                playing = false
                 inst.DoTaskInTime = nil
             end
         end)
@@ -681,14 +683,21 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
             return chest
         end
         local plain, kitted, opened, changed = rattling(), rattling("chest_upgraded"), rattling(), rattling()
-        opened.AnimState:PlayAnimation("open")
+        local undone, burnt = rattling(), rattling()
+        opened:PushEvent("onopen", {})
+        close(opened)
+        opened.AnimState:PlayAnimation("closed")
+        undone:PushEvent("upgradeablecontainer_downgraded", {})
+        burnt:RemoveComponent("container")
+        burnt.AnimState:PlayAnimation("closed")
         changed.AnimState:SetBank("chest_upgraded")
         changed.AnimState:PlayAnimation("closed")
         TheWorld:DoTaskInTime(1, function()
             report("a chest pops after its rattle", plain.AnimState:IsCurrentAnimation("place"), "place")
             report("a chest with the Elastispacer pops too", kitted.AnimState:IsCurrentAnimation("rebuild"), "rebuild")
-            report("a chest opened or changed while rattling is left alone",
-                opened.AnimState:IsCurrentAnimation("open") and changed.AnimState:IsCurrentAnimation("closed"), "open, closed")
+            for name, chest in pairs({ opened = opened, changed = changed, undone = undone, burnt = burnt }) do
+                report("a chest " .. name .. " while rattling is left alone", chest.AnimState:IsCurrentAnimation("closed"), "not closed")
+            end
         end)
     end)
     -- Starts after the packs above have played theirs. No player is near, so the

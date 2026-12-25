@@ -63,7 +63,7 @@ local BANKS = {
 local HIT_FRAMES = 13 -- of "hit", in the banks that rattle
 
 -- Backpacks have a single pose, so all of it is effects, where they land.
---   sound: heard around whoever took it off.
+--   sound: with the upgrade's.
 local PACKS = {
     backpack = { upfx = DUST, downfx = { { "fx_grass_boat_fluff", 1.3 } } },
     piggyback = {
@@ -122,13 +122,19 @@ local function PlayFx(inst, list)
     end
 end
 
+local function PlaySound(inst, sound)
+    if inst.SoundEmitter ~= nil then
+        inst.SoundEmitter:PlaySound(sound)
+    end
+end
+
 -- The upgrade happens as the pack comes off, before it's dropped: wait for it
 -- to touch the ground.
-local function PlayFxOnLanding(inst, list)
+local function OnLanding(inst, fn)
     inst:DoTaskInTime(0, function()
         local item = inst.components.inventoryitem
         if item == nil or item.is_landed then
-            PlayFx(inst, list)
+            fn()
             return
         end
         if item:IsHeld() then
@@ -143,7 +149,7 @@ local function PlayFxOnLanding(inst, list)
         end
         OnLanded = function()
             Stop()
-            PlayFx(inst, list)
+            fn()
         end
         task = inst:DoTaskInTime(LANDING, Stop)
         inst:ListenForEvent("on_landed", OnLanded)
@@ -151,26 +157,11 @@ local function PlayFxOnLanding(inst, list)
     end)
 end
 
--- The sewing kit's sound, heard only by the player who wore the pack, and the
--- pack's own, heard by everyone near.
-local function PackSounds(inst, sound)
-    local item = inst.components.inventoryitem
-    local owner = item ~= nil and item.owner or nil
-    if owner == nil then
-        return
-    end
-    local classified = owner.player_classified
+-- The sewing kit's sound, heard only by the player who wore the pack.
+local function SewSound(owner)
+    local classified = owner ~= nil and owner.player_classified or nil
     if classified ~= nil and classified.repairevent ~= nil then
         classified.repairevent:push()
-    end
-    if sound ~= nil and owner.SoundEmitter ~= nil then
-        owner.SoundEmitter:PlaySound(sound)
-    end
-end
-
-local function PlayChestSound(inst, sound)
-    if inst.SoundEmitter ~= nil then
-        inst.SoundEmitter:PlaySound(sound)
     end
 end
 
@@ -180,29 +171,58 @@ local function Rebuild(inst, entry)
     inst.AnimState:SetFrame(entry.from)
     inst.AnimState:PushAnimation("closed", false)
     PlayFx(inst, entry.upfx)
-    PlayChestSound(inst, inst.skin_place_sound
+    PlaySound(inst, inst.skin_place_sound
         or type(inst.sounds) == "table" and inst.sounds.built
         or entry.sound)
 end
 
--- After the rattle, unless something else happened to the chest meanwhile:
--- opened, burnt, or changed by the Elastispacer.
-local function RebuildIfStill(inst, entry)
+-- Shakes, then rebuilds. Opening the chest or another upgrade or undo calls the
+-- rest off, and so does whatever else changed it: burnt (which also takes its
+-- container away), or the Elastispacer.
+local function StopRattle(inst)
+    if inst._uc_rattle ~= nil then
+        inst._uc_rattle:Cancel()
+        inst._uc_rattle = nil
+        inst:RemoveEventCallback("onopen", StopRattle)
+    end
+end
+
+local function EndRattle(inst, entry)
+    StopRattle(inst)
     local anim = inst.AnimState
-    if BankOf(inst) == entry and not inst.components.container:IsOpen()
+    if BankOf(inst) == entry and inst.components.container ~= nil
         and (anim:IsCurrentAnimation("hit") or anim:IsCurrentAnimation("closed")) then
         Rebuild(inst, entry)
     end
+end
+
+local function Rattle(inst, entry)
+    inst.AnimState:PlayAnimation("hit")
+    for _ = 2, entry.rattle do
+        inst.AnimState:PushAnimation("hit", false)
+    end
+    inst.AnimState:PushAnimation("closed", false)
+    PlaySound(inst, RATTLE_SOUND)
+    inst:ListenForEvent("onopen", StopRattle)
+    inst._uc_rattle = inst:DoTaskInTime(entry.rattle * HIT_FRAMES * FRAMES, EndRattle, entry)
 end
 
 -- way: "up" for an upgrade, "down" for the hammer undo.
 function M.Play(inst, kind, way)
     if kind == "pack" then
         local entry = PACKS[inst.prefab] or UNKNOWN
+        local item = inst.components.inventoryitem
+        local owner = item ~= nil and item.owner or nil
         if way == "up" then
-            PackSounds(inst, entry.sound)
+            SewSound(owner)
         end
-        PlayFxOnLanding(inst, way == "up" and entry.upfx or entry.downfx)
+        OnLanding(inst, function()
+            PlayFx(inst, way == "up" and entry.upfx or entry.downfx)
+            if way == "up" and entry.sound ~= nil then
+                -- The Krampus Sack can't make a sound: whoever dropped it is near.
+                PlaySound(inst.SoundEmitter ~= nil and inst or owner ~= nil and owner:IsValid() and owner or inst, entry.sound)
+            end
+        end)
         return
     end
 
@@ -212,6 +232,7 @@ function M.Play(inst, kind, way)
         -- Closed by the Elastispacer going on: the game plays its own dust.
         return
     end
+    StopRattle(inst)
     local entry = BankOf(inst)
     if entry == nil then
         PlayFx(inst, way == "up" and UNKNOWN.upfx or UNKNOWN.downfx)
@@ -219,15 +240,9 @@ function M.Play(inst, kind, way)
         inst.AnimState:PlayAnimation(entry.down)
         inst.AnimState:PushAnimation("closed", false)
         PlayFx(inst, entry.downfx)
-        PlayChestSound(inst, HAMMER_SOUND)
+        PlaySound(inst, HAMMER_SOUND)
     elseif entry.rattle ~= nil then
-        inst.AnimState:PlayAnimation("hit")
-        for _ = 2, entry.rattle do
-            inst.AnimState:PushAnimation("hit", false)
-        end
-        inst.AnimState:PushAnimation("closed", false)
-        PlayChestSound(inst, RATTLE_SOUND)
-        inst:DoTaskInTime(entry.rattle * HIT_FRAMES * FRAMES, RebuildIfStill, entry)
+        Rattle(inst, entry)
     else
         Rebuild(inst, entry)
     end

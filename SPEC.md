@@ -61,7 +61,7 @@ Each container has its own, all vanilla art and sound; no two share one, except 
 | Spicepack | red leaves | dead leaves |
 | Krampus Sack | shadow claws, a Krampus growl | black wisps |
 
-Chests play the end of their build animation, with their build sound (skins included), from the frame where they're whole again, so they never vanish; opening, burning or kitting the chest during the shake cancels the rest. The undo plays the hit animation with the hammer's sound. Backpacks have a single pose, so theirs is all effects, where they land; the player who wore it also hears the sewing kit on an upgrade. A container from another mod gets the effects of its animation bank if it's one of these, or else the Backpack's dust and, on the undo, a small dark smoke. Played once when the upgrade or undo happens: not on load, not on `SetSteps`, and not when the Elastispacer closes the chest, which has its own dust. Option "Upgrade effects", default on.
+Chests play the end of their build animation, with their build sound (skins included), from the frame where they're whole again, so they never vanish; opening, burning or kitting the chest during the shake cancels the rest. The undo plays the hit animation with the hammer's sound. Backpacks have a single pose, so theirs is all effects, where they land; the player who wore it also hears the sewing kit on an upgrade. A chest from another mod gets the effects of its animation bank if it's one of these; any other container gets the Backpack's dust and, on the undo, a small dark smoke. Played once when the upgrade or undo happens: not on load, not on `SetSteps`, and not when the Elastispacer closes the chest, which has its own dust. Option "Upgrade effects", default on.
 
 ## Backpack upgrades
 
