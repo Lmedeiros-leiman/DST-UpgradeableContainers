@@ -30,32 +30,92 @@ function M.Pages(inst)
     return math.max(1, inst._uc_a:value()), def
 end
 
+-- The game's own page arrow (the crafting menu's pinned pages), so that mods
+-- which reskin the HUD reskin these too. It points right; turned for the rest.
+local function Arrow(root, hover, onclick, scale)
+    local arrow = root:AddChild(ImageButton("images/crafting_menu.xml", "page_arrow.tex", "page_arrow_hl.tex"))
+    arrow:SetScale(scale)
+    arrow:SetHoverText(hover)
+    arrow:SetOnClick(onclick)
+    return arrow
+end
+
 -- bar: the integrated bar's pager, one slot tall: "< 1/3 >". Otherwise the
 -- panel's: up and down arrows the caller places above and below it.
 local function Controls(parent, onstep, bar)
     local root = parent:AddChild(Widget("upgradeablecontainers_pages"))
-    root.prev = root:AddChild(ImageButton("images/ui.xml", bar and "arrow2_left.tex" or "arrow2_up.tex"))
-    root.prev:SetHoverText(M.strings.PREV)
-    root.prev:SetOnClick(function() onstep(-1) end)
+    local scale = bar and 0.75 or 0.9
+    root.prev = Arrow(root, M.strings.PREV, function() onstep(-1) end, scale)
     root.label = root:AddChild(Text(NUMBERFONT, bar and 34 or 30, ""))
-    root.next = root:AddChild(ImageButton("images/ui.xml", bar and "arrow2_right.tex" or "arrow2_down.tex"))
-    root.next:SetHoverText(M.strings.NEXT)
-    root.next:SetOnClick(function() onstep(1) end)
-    root.prev:SetScale(bar and 0.42 or 0.5)
-    root.next:SetScale(bar and 0.42 or 0.5)
+    root.next = Arrow(root, M.strings.NEXT, function() onstep(1) end, scale)
     if bar then
+        root.prev:SetScale(-scale, scale)
         root.prev:SetPosition(-52, 0)
         root.next:SetPosition(52, 0)
+    else
+        root.prev:SetRotation(-90)
+        root.next:SetRotation(90)
+    end
+    -- The controller's buttons, shown in place of the arrows (see Shoulders).
+    root.prevkey = root:AddChild(Text(DEFAULTFONT, 30))
+    root.nextkey = root:AddChild(Text(DEFAULTFONT, 30))
+    root.prevkey:Hide()
+    root.nextkey:Hide()
+    function root:ShowButtons(prev, next)
+        local on = prev ~= nil and next ~= nil
+        for _, v in ipairs({ { self.prev, self.prevkey, prev }, { self.next, self.nextkey, next } }) do
+            local arrow, key, name = unpack(v)
+            if on then
+                key:SetString(name)
+                key:SetPosition(arrow:GetPosition())
+                key:Show()
+                arrow:Hide()
+            else
+                key:Hide()
+                arrow:Show()
+            end
+        end
     end
     function root:Set(page, pages)
         self.label:SetString(page .. "/" .. pages)
         if page > 1 then self.prev:Enable() else self.prev:Disable() end
         if page < pages then self.next:Enable() else self.next:Disable() end
         -- The arrows have no disabled texture: fade the one that leads nowhere.
-        self.prev.image:SetTint(1, 1, 1, page > 1 and 1 or 0.3)
-        self.next.image:SetTint(1, 1, 1, page < pages and 1 or 0.3)
+        local prev, next = page > 1 and 1 or 0.45, page < pages and 1 or 0.45
+        self.prev.image:SetTint(1, 1, 1, prev)
+        self.next.image:SetTint(1, 1, 1, next)
+        self.prevkey:SetColour(1, 1, 1, prev)
+        self.nextkey:SetColour(1, 1, 1, next)
     end
     return root
+end
+
+-- Controller: with the inventory open the camera is locked, so the buttons that
+-- rotate it (L1 and R1 unless remapped) are free to turn pages. Returns their
+-- names, or nil when they can't: one is unbound, or doubles as the modifier
+-- button of the player's control scheme, held to move the cursor.
+local function Shoulders()
+    if not TheInput:ControllerAttached() then
+        return
+    end
+    local id = TheInput:GetControllerID()
+    local prev = TheInput:GetLocalizedControl(id, CONTROL_ROTATE_LEFT)
+    local next = TheInput:GetLocalizedControl(id, CONTROL_ROTATE_RIGHT)
+    if prev == "" or next == "" then
+        return
+    end
+    if TheInput:ResolveVirtualControls(CONTROL_CAM_AND_INV_MODIFIER) ~= nil then
+        local modifier = TheInput:GetLocalizedControl(id, CONTROL_CAM_AND_INV_MODIFIER)
+        if modifier == prev or modifier == next then
+            return
+        end
+    end
+    return prev, next
+end
+
+local function InventoryBar()
+    local hud = ThePlayer ~= nil and ThePlayer.HUD or nil
+    return hud ~= nil and hud.controls ~= nil and hud.controls.inv or nil
 end
 
 -- Slot looks: a faded "ghost" of the material the next upgrade needs in each
@@ -158,6 +218,10 @@ local function AttachPanel(w, container)
     ctl.label:SetPosition(0, top + 72)
     ctl.prev:SetPosition(0, top + 108)
     ctl.next:SetPosition(0, bottom - 118)
+    local bar = InventoryBar()
+    if bar ~= nil and bar.open then
+        ctl:ShowButtons(Shoulders())
+    end
     SetPanelPage(w, container._uc_page or 1)
 end
 
@@ -204,7 +268,83 @@ local function SetBarPage(bar, page)
     uc.ctl:Set(page, uc.pages)
 end
 
+local function Panels(bar)
+    local controls = bar.owner.HUD ~= nil and bar.owner.HUD.controls or nil
+    return controls ~= nil and controls.containers or {}
+end
+
+local function RefreshButtons(bar)
+    local prev, next
+    if bar.open then
+        prev, next = Shoulders()
+    end
+    if bar._uc ~= nil then
+        bar._uc.ctl:ShowButtons(prev, next)
+    end
+    for _, panel in pairs(Panels(bar)) do
+        if panel._uc ~= nil then
+            panel._uc.ctl:ShowButtons(prev, next)
+        end
+    end
+end
+
+-- Turns the paged panel the cursor is in; else the backpack row; else any
+-- paged panel. The cursor stays on its slot widget. False with nothing paged.
+local function StepPage(bar, step)
+    local target
+    for _, panel in pairs(Panels(bar)) do
+        if panel._uc ~= nil then
+            for _, slot in ipairs(panel._uc.slots) do
+                if slot == bar.active_slot then
+                    target = panel
+                end
+            end
+            if target == nil and bar._uc == nil then
+                target = panel
+            end
+        end
+    end
+    local uc = (target or bar)._uc
+    if uc == nil then
+        return false
+    end
+    local page = rules.clamp_page(uc.page + step, uc.pages)
+    if page ~= uc.page then
+        ThePlayer.components.playercontroller:CancelDeployPlacement() -- as vanilla CursorNav does
+        if target ~= nil then
+            local inside = bar.current_list == target.inv
+            SetPanelPage(target, page)
+            if inside then
+                bar.current_list = target.inv
+            end
+        else
+            SetBarPage(bar, page)
+        end
+        TheFrontEnd:GetSound():PlaySound("dontstarve/HUD/click_move")
+    end
+    return true
+end
+
 function M.HookInventoryBar(bar)
+    local OnControl = bar.OnControl
+    function bar:OnControl(control, down, ...)
+        if OnControl(self, control, down, ...) then
+            return true
+        end
+        return self.open and down and (control == CONTROL_ROTATE_LEFT or control == CONTROL_ROTATE_RIGHT)
+            and Shoulders() ~= nil and StepPage(self, control == CONTROL_ROTATE_LEFT and -1 or 1) or nil
+    end
+
+    local OpenInv, CloseInv = bar.OpenControllerInventory, bar.CloseControllerInventory
+    function bar:OpenControllerInventory(...)
+        OpenInv(self, ...)
+        RefreshButtons(self)
+    end
+    function bar:CloseControllerInventory(...)
+        CloseInv(self, ...)
+        RefreshButtons(self)
+    end
+
     local Rebuild = bar.Rebuild
     function bar:Rebuild(...)
         if self._uc ~= nil then
@@ -244,6 +384,9 @@ function M.HookInventoryBar(bar)
         end, true)
         -- Right of the bar's own arrow, centred on the slot row.
         uc.ctl:SetPosition(self.integrated_arrow:GetPosition().x + 150, 0)
+        if self.open then
+            uc.ctl:ShowButtons(Shoulders())
+        end
         SetBarPage(self, overflow.inst._uc_page or 1)
     end
 

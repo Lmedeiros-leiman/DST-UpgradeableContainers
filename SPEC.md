@@ -58,7 +58,8 @@ While a container can still grow, each empty slot the next upgrade needs shows a
 - A page is N more real container slots: a backpack with p pages has `N * p` slots. Items on hidden pages behave exactly like items in a vanilla backpack (they spoil, count for crafting, and get picked up into the first empty slot).
 - The backpack's panel shows one page at a time. The previous-page arrow and a "2/5" label sit above the panel, the next-page arrow below it. Switching pages is a client-only view change: the server is not asked, nothing moves.
 - With the integrated backpack (the inventory bar option, always on with a controller), the bar shows one page too, with the same buttons next to it.
-- With a controller, in the open inventory: moving the cursor right from the last backpack slot turns to the next page and puts the cursor on its first slot; moving left from the first slot goes back a page, to its last slot. On the last (or first) page the cursor moves as in vanilla. No button is added, so nothing clashes with the game's controller bindings.
+- With a controller, in the open inventory: moving the cursor right from the last backpack slot turns to the next page and puts the cursor on its first slot; moving left from the first slot goes back a page, to its last slot. On the last (or first) page the cursor moves as in vanilla.
+- With a controller and the inventory open, the camera's rotate buttons (L1 and R1 by default) turn to the previous and next page from any slot; the cursor keeps its place. The game locks the camera and the character while the inventory is open, so the buttons are free then. Their icons replace the pager's arrows. In a control scheme whose modifier is one of those two buttons, they don't turn pages and the arrows stay; the ends of the row still do.
 
 ### Insulated Pack
 

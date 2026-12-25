@@ -585,5 +585,111 @@ test("widget params", function()
     eq(#b.widget.slotpos, 8, "one page on view")
 end)
 
+-- Controller page buttons (stub widgets) --------------------------------------------
+
+local function fakewidget()
+    local w = { shown = true }
+    w.image = { SetTint = function(self, r, g, b, a) self.alpha = a end }
+    function w:AddChild(c) return c end
+    function w:Show() self.shown = true end
+    function w:Hide() self.shown = false end
+    function w:SetString(t) self.text = t end
+    return setmetatable(w, { __index = function() return function() end end })
+end
+for _, name in ipairs({ "imagebutton", "itemtile", "text", "widget" }) do
+    package.preload["widgets/" .. name] = function() return fakewidget end
+end
+DEFAULTFONT, NUMBERFONT = "d", "n"
+CONTROL_ROTATE_LEFT, CONTROL_ROTATE_RIGHT, CONTROL_CAM_AND_INV_MODIFIER = 11, 12, 90
+TUNING = {}
+local names, scheme = { [11] = "L1", [12] = "R1", [90] = "L1" }, 1
+TheInput = {
+    ControllerAttached = const(true),
+    GetControllerID = const(1),
+    GetLocalizedControl = function(_, _, c) return names[c] end,
+    ResolveVirtualControls = function(_, c) return scheme ~= 1 and c or nil end,
+}
+TheFrontEnd = { GetSound = function() return { PlaySound = function() end } end }
+ThePlayer = { components = { playercontroller = { CancelDeployPlacement = function() end } } }
+local P = require("upgradeablecontainers/pages")
+
+local function fakebar()
+    local overflow = { GetItemInSlot = function() end, inst = { prefab = "backpack", _uc_a = { value = const(3) } } }
+    overflow.inst._uc_b = { value = const(0) }
+    local bar = { backpackinv = {}, inv = {}, seen = 0 }
+    bar.owner = { HUD = { controls = { containers = {} } }, replica = { inventory = { GetOverflowContainer = const(overflow) } } }
+    function bar:Rebuild()
+        for i = 1, overflow.GetNumSlots() do
+            self.backpackinv[i] = fakewidget()
+        end
+        self.bottomrow = fakewidget()
+        self.integrated_arrow = { GetPosition = const({ x = 0 }) }
+    end
+    function bar:RefreshIntegratedContainer() end
+    function bar:CursorNav() end
+    function bar:OnControl() self.seen = self.seen + 1 end
+    function bar:OpenControllerInventory() self.open = true end
+    function bar:CloseControllerInventory() self.open = false end
+    P.HookInventoryBar(bar)
+    bar:Rebuild()
+    return bar
+end
+
+test("controller: L1 and R1 turn backpack pages only with the inventory open", function()
+    scheme = 1
+    local bar = fakebar()
+    eq(bar._uc.pages, 3, "3 pages")
+    eq(bar:OnControl(12, true), nil, "closed: not handled, the camera keeps it")
+    eq(bar._uc.page, 1, "closed: same page")
+    bar:OpenControllerInventory()
+    local ctl = bar._uc.ctl
+    eq(ctl.prevkey.text .. ctl.nextkey.text, "L1R1", "button names")
+    eq(ctl.nextkey.shown and not ctl.next.shown, true, "buttons replace the arrows")
+    bar.active_slot = bar._uc.slots[4]
+    eq(bar:OnControl(12, true), true, "R1 handled")
+    eq(bar._uc.page, 2, "R1: next page")
+    eq(bar:OnControl(12, false), nil, "release does nothing")
+    eq(bar._uc.page, 2, "one page per press")
+    eq(bar.active_slot.num, 12, "same column, slot of page 2")
+    eq(bar.backpackinv[12], bar.active_slot, "the cursor's list follows")
+    bar:OnControl(12, true)
+    bar:OnControl(12, true)
+    eq(bar._uc.page, 3, "stops at the last page")
+    bar:OnControl(11, true)
+    eq(bar._uc.page, 2, "L1: previous page")
+    eq(bar:OnControl(5, true), nil, "other buttons untouched")
+    bar:CloseControllerInventory()
+    eq(ctl.next.shown and not ctl.nextkey.shown, true, "arrows back on close")
+end)
+
+test("controller: no page buttons when one is the scheme's modifier", function()
+    scheme = 4
+    local bar = fakebar()
+    bar:OpenControllerInventory()
+    eq(bar._uc.ctl.next.shown, true, "arrows stay")
+    eq(bar:OnControl(12, true), nil, "not handled")
+    eq(bar._uc.page, 1, "same page")
+    names[90] = "L3"
+    bar = fakebar()
+    bar:OpenControllerInventory()
+    eq(bar:OnControl(12, true), true, "works with another modifier")
+    names[90], scheme = "L1", 1
+end)
+
+test("controller: the cursor's own paged panel turns, not the backpack row", function()
+    local bar = fakebar()
+    local slots = {}
+    for i = 1, 8 do slots[i] = fakewidget() end
+    local panel = { inv = slots, Refresh = function() end }
+    panel._uc = { slots = slots, n = 8, pages = 2, page = 1, container = { prefab = "x" }, ctl = bar._uc.ctl }
+    bar.owner.HUD.controls.containers.x = panel
+    bar.open, bar.active_slot, bar.current_list = true, slots[3], slots
+    eq(bar:OnControl(12, true), true, "handled")
+    eq(panel._uc.page, 2, "panel turned")
+    eq(bar._uc.page, 1, "backpack row did not")
+    eq(bar.current_list, panel.inv, "the cursor's list follows")
+    eq(slots[3].num, 11, "slot of page 2")
+end)
+
 print(string.format("%d tests, %d failed", count, failures))
 os.exit(failures == 0 and 0 or 1)
