@@ -1,154 +1,287 @@
 -- Server side: shows that an upgrade or a hammer undo worked, with animations,
 -- effects and sounds the game already has. Each plays once per upgrade.
+--
+-- Each container has its own gesture for both, a list of cues at 30 frames a
+-- second:
+--   { frame,
+--     anim, from, speed: one of the container's animations, from a frame, at a
+--       speed. Then it sits closed.
+--     squash = { x, y, frames }: stretches it to these factors and back.
+--     sound, volume: one with several takes, as these are heard often; the build
+--       sounds have a single one.
+--     fx = { { prefab, scale, frames to wait } } }
+-- No two of the game's containers share an effect or a sound. None is fire, ash,
+-- a shock, a shadow creature or a death's puff, which mean danger or loss here.
+-- The container never disappears: "place" starts where it's whole again, or it
+-- would look like losing a chest that holds your things. Volumes even out the
+-- events' own, which run from 0.04 to 1.
 local M = {}
 
-local HAMMER_SOUND = "dontstarve/wilson/hit"
-local RATTLE_SOUND = "dontstarve/common/together/chest_retrap"
+local TAP = "turnoftides/common/together/boat/repair_with_wood"
+local CHAIN = "dontstarve/creatures/together/klaus/chain_foley"
+local KNOCK = "dontstarve/impacts/impact_metal_armour_dull"
+local PAT = "aqol/new_test/cloth"
 
--- Effects are { prefab, scale, frames to wait }. No two containers share one:
--- a chest with the Elastispacer adds the moon's to what it already has. None is
--- fire, ash, a shock or a shadow creature, which mean danger or loss here.
-local DUST = { { "sand_puff_large_back", 0.7 }, { "sand_puff_large_front", 0.7 } }
-local SPLINTERS = { { "wood_splinter_jump", 1.3 } }
-local CHIPS = { { "wood_splinter_drill", 2.2 } }
--- The undo of a container this mod doesn't know, small enough not to hide it.
-local SMOKE = { { "small_puff", 0.45 } }
+-- Shaken harder and harder by the hammering, then the lid pops and drops shut.
+local function Chest(...)
+    return {
+        up = {
+            { 0, anim = "hit", from = 1, sound = TAP, volume = 0.8, squash = { 1.03, 0.97, 5 } },
+            { 9, anim = "hit", from = 1, sound = TAP, squash = { 1.05, 0.94, 5 } },
+            { 16, anim = "hit", from = 1, sound = TAP, squash = { 1.08, 0.9, 4 } },
+            ...
+        },
+        -- A knock, the lid hops and clatters shut.
+        down = {
+            { 0, anim = "hit", from = 1, sound = "dontstarve/wilson/hit_wood", volume = 0.8, fx = { { "wood_splinter_jump", 1.2 } } },
+            { 3, anim = "open", from = 1 },
+            { 7, anim = "close", from = 3 },
+            { 8, sound = "aqol/new_test/wood", volume = 0.9, squash = { 0.94, 0.9, 9 } },
+        },
+    }
+end
+
+-- A sleepy dragon: breathes in, yawns, and its jaw drops shut.
+local function ScaledChest(...)
+    return {
+        up = {
+            ...
+        },
+        -- Sags, and loses a few scales.
+        down = {
+            { 0, anim = "hit", from = 2, speed = 0.8, fx = { { "uc_scale_fall", 1.25, 1 } } },
+            { 5, sound = "dontstarve/wilson/hit_scalemail", volume = 0.7, squash = { 1.07, 0.83, 15 } },
+        },
+    }
+end
+local LID = "monkeyisland/trawlingpole/close"
+local SNORE = "dontstarve_DLC001/creatures/dragonfly/sleep_pre"
+local JAW = "rifts4/mimic/mimic_chest/taunt_step"
 
 -- Chests, by animation bank, since skins keep the bank and a missing animation
--- would hide the chest.
---   up, from: the animation it plays when built (or rebuilt, for a chest with
---     the Elastispacer), from the frame where it's whole again: before that it
---     isn't there, which looks like losing a chest that holds your things.
---   rattle: first shakes this many times, like the chests of the ruins.
---   down: when hit. sound: when built, for chests that don't carry their own.
---   upfx, downfx: effects on top.
+-- would hide the chest. The *_upgraded ones have the Elastispacer.
 local BANKS = {
-    chest = {
-        up = "place", from = 9, rattle = 2, down = "hit",
-        sound = "dontstarve/common/chest_craft",
-        downfx = SPLINTERS,
-    },
-    chest_upgraded = {
-        up = "rebuild", from = 4, rattle = 2, down = "hit",
-        sound = "dontstarve/common/chest_craft",
-        upfx = { { "uc_moon_burst", 0.8 } }, downfx = SPLINTERS,
-    },
-    dragonfly_chest = {
-        up = "place", from = 4, down = "hit",
-        sound = "dontstarve/common/dragonfly_chest_craft",
-        upfx = { { "uc_gold_sparkle", 1.3, 2 } }, downfx = CHIPS,
-    },
-    dragonfly_chest_upgraded = {
-        up = "rebuild", from = 4, down = "hit",
-        sound = "dontstarve/common/dragonfly_chest_craft",
-        upfx = { { "uc_moon_burst", 1 } }, downfx = CHIPS,
-    },
+    chest = Chest(
+        { 21, anim = "place", from = 9, speed = 0.72, squash = { 1.04, 1.14, 7 } },
+        { 28, anim = "place", from = 14, sound = LID, volume = 0.9, squash = { 1.15, 1.03, 8 } }
+    ),
+    chest_upgraded = Chest(
+        { 21, anim = "rebuild", from = 4, speed = 1.58, squash = { 1.03, 1.08, 7 }, fx = { { "uc_moon_burst", 0.8 } } },
+        { 28, anim = "rebuild", from = 15, sound = LID, volume = 0.9, squash = { 1.11, 1.03, 8 } }
+    ),
+    dragonfly_chest = ScaledChest(
+        { 0, sound = SNORE, squash = { 1.06, 1.22, 28 } },
+        { 18, anim = "open", from = 1, speed = 0.5 },
+        { 25, anim = "close", from = 3 },
+        { 27, sound = JAW, squash = { 1.14, 0.86, 16 }, fx = { { "slide_puff", 1.3 }, { "uc_gold_sparkle", 1, 2 } } }
+    ),
+    dragonfly_chest_upgraded = ScaledChest(
+        { 0, sound = SNORE, squash = { 1.05, 1.16, 28 } },
+        { 17, anim = "rebuild", from = 7 },
+        { 26, sound = JAW, squash = { 1.06, 0.92, 16 }, fx = { { "uc_moon_burst", 1.2 }, { "uc_gold_sparkle", 1, 8 } } }
+    ),
+    -- Both start with the door closing, on the thud the game plays for it.
     icebox = {
-        up = "place", from = 9, down = "hit",
-        sound = "dontstarve/common/icebox_craft",
-        upfx = { { "splash_snow_fx", 0.8 } }, downfx = { { "mining_ice_fx", 1.35 } },
+        -- The door springs open crackling, two knocks, and it slams: snow.
+        up = {
+            { 0, anim = "close", speed = 0.8 },
+            { 8, anim = "open", from = 1, speed = 0.5, sound = "dontstarve/winter/pondfreeze" },
+            { 17, sound = KNOCK, volume = 0.5, squash = { 1.1, 0.9, 4 } },
+            { 20, anim = "open", from = 6, speed = 0.1 },
+            { 21, sound = KNOCK, volume = 0.5, squash = { 1.1, 0.9, 4 } },
+            { 23, anim = "close", from = 1 },
+            { 26, anim = "close", from = 4, speed = 0.5, sound = "meta4/winona_UI/close", fx = { { "uc_snow_burst", 0.9 } } },
+            { 29, squash = { 1.12, 1.12, 13 } },
+        },
+        -- Shut too hard: ice breaks off, the gears clink.
+        down = {
+            { 0, anim = "close", speed = 0.7 },
+            { 6, anim = "close", from = 4, sound = "dontstarve_DLC001/common/iceboulder_hit", fx = { { "mining_ice_fx", 1.35 } } },
+            { 8, anim = "hit", from = 2, speed = 0.7, squash = { 0.92, 0.9, 13 } },
+            { 10, sound = "rifts5/generic_metal/mult_small_misc" },
+        },
     },
+    -- Both let the lid land first, as it closes.
     saltbox = {
-        up = "place", from = 14, down = "hit",
-        sound = "saltydog/common/saltbox/place",
-        upfx = { { "quagmire_salting_plate_fx", 1.3 }, { "icing_splash_fx_low", 1, 4 } },
-        downfx = { { "mining_fx", 1.25 } },
+        -- Too full: pops its lid in a spray of salt.
+        up = {
+            { 0, anim = "close", from = 3 },
+            { 10, anim = "open", from = 1 },
+            { 16, sound = "meta4/fancy_saltlick/repair", volume = 0.7 },
+            { 18, anim = "place", from = 14, speed = 0.7, fx = { { "icing_splash_fx_full", 0.9 } } },
+            { 20, sound = "dontstarve/wilson/ice_skate_stop", volume = 0.5 },
+            { 30, squash = { 1.12, 1.1, 9 } },
+        },
+        -- Lumps of salt crack off.
+        down = {
+            { 0, anim = "close", from = 3 },
+            { 11, anim = "hit", from = 1, sound = "dontstarve/common/salt_lick_hit", squash = { 0.92, 0.9, 11 }, fx = { { "snowball_shatter_fx", 0.75 } } },
+        },
     },
     fish_box = {
-        up = "place", from = 6, down = "hit_closed",
-        sound = "hookline/common/fishbox/place",
-        upfx = { { "frogsplash", 1.5, 4 } },
-        downfx = { { "crab_king_bubble1", 1.4 } },
+        -- The rope hauls it wider, a fish splashes, the lid rolls shut.
+        up = {
+            { 0, anim = "open", from = 3, speed = 1.3, sound = "turnoftides/common/together/boat/mast/sail_up", squash = { 1.16, 0.9, 10 } },
+            { 10, anim = "splash", sound = "turnoftides/common/together/water/splash/jump_small", squash = { 0.97, 1.14, 8 }, fx = { { "uc_fish_splash", 1.2 } } },
+            { 19, anim = "close", from = 1, speed = 0.9, sound = "hookline/common/fishbox/close" },
+        },
+        -- The rope slips: it draws in and drops back with a gulp.
+        down = {
+            { 0, anim = "hit_closed", sound = "turnoftides/common/together/boat/mast/sail_down", squash = { 0.84, 1.12, 9 } },
+            { 8, anim = "hit_closed", from = 2, sound = "dontstarve/wilson/hit_metal", volume = 0.45, squash = { 1.09, 0.9, 8 }, fx = { { "uc_tub_bubbles", 0.95 } } },
+            { 10, sound = "turnoftides/common/together/water/submerge/small" },
+        },
     },
 }
-local HIT_FRAMES = 13 -- of "hit", in the banks that rattle
 
--- Backpacks have a single pose, so theirs is effects, where they land.
---   swell, shrink: the pack itself grows or shrinks to this and back.
---   sound: with the upgrade.
+-- Backpacks have a single pose. Theirs start where they land.
 local PACKS = {
-    backpack = { upfx = DUST, downfx = { { "fx_grass_boat_fluff", 1.3 } } },
-    piggyback = {
-        swell = 1.35, upfx = { { "mudpuddle_splash", 0.5 } }, sound = "dontstarve/pig/oink",
-        shrink = 0.75, downfx = { { "bundle_unwrap", 0.7 } },
+    backpack = {
+        -- Grass pulled in, knotted and pulled tight.
+        up = {
+            { 0, sound = "dontstarve/wilson/pickup_reeds", squash = { 1.14, 0.84, 11 }, fx = { { "uc_grass_pull", 0.7 } } },
+            { 11, squash = { 0.87, 1.17, 7 } },
+            { 14, sound = "rifts4/rope_bridge/place", volume = 0.8 },
+            { 18, squash = { 0.85, 1.27, 7 } },
+            { 21, sound = "dontstarve/wilson/pickup_reeds", volume = 0.8 },
+            { 25, squash = { 1.16, 1, 9 } },
+        },
+        -- A knot gives, and it slumps.
+        down = {
+            { 0, sound = "aqol/new_test/vegetation_grassy", volume = 0.4, squash = { 0.92, 1.12, 6 }, fx = { { "fx_grass_boat_fluff", 1.3 } } },
+            { 6, sound = "dontstarve/wilson/hit_straw", volume = 0.8, squash = { 1.2, 0.8, 13 } },
+        },
     },
-    icepack = { -- the flakes take a while to show
-        upfx = { { "uc_cold_puff", 0.8 }, { "crab_king_icefx", 0.8 } },
-        downfx = { { "mining_moonglass_fx", 1.3 } },
+    piggyback = {
+        -- Crouches, swells, and flops back into its own mud.
+        up = {
+            { 0, squash = { 1.1, 0.86, 6 } },
+            { 6, squash = { 1.35, 1.4, 14 } },
+            { 9, sound = "dontstarve/pig/oink" },
+            { 20, sound = "aqol/new_test/squidgy", volume = 0.7, squash = { 1.2, 0.84, 8 }, fx = { { "uc_mud_splash", 0.5, 1 } } },
+            { 28, squash = { 0.96, 1.06, 6 } },
+        },
+        -- A hiccup, and a layer of hide peels off.
+        down = {
+            { 0, squash = { 0.92, 1.1, 5 } },
+            { 2, sound = "dontstarve/pig/grunt" },
+            { 5, sound = "turnoftides/common/together/boat/mast/sail_open", volume = 0.7, squash = { 0.85, 0.72, 12 }, fx = { { "uc_hide_peel", 0.8 } } },
+            { 17, squash = { 0.97, 1.04, 5 } },
+        },
+    },
+    icepack = {
+        -- The gears catch, it shivers, fluffs up and vents cold air.
+        up = {
+            { 0, sound = "rifts5/generic_metal/ratchet", volume = 0.8, squash = { 1.09, 0.94, 4 } },
+            { 4, squash = { 0.92, 1.07, 4 } },
+            { 8, squash = { 1.12, 0.9, 4 } },
+            { 12, squash = { 1.2, 1.22, 14 } },
+            { 17, sound = "rifts5/wagstaff_boss/steam_burst", volume = 0.2, fx = { { "uc_cold_vent", 0.5 } } },
+            { 26, squash = { 1.08, 0.92, 8 } },
+        },
+        -- A part clunks loose, and it sheds.
+        down = {
+            { 0, squash = { 1.15, 0.78, 10 } },
+            { 3, sound = "rifts5/generic_metal/clunk", volume = 0.8, fx = { { "uc_fur_tufts", 0.7 } } },
+            { 7, sound = "yotr_2023/common/pillow_hit_beefalowool", volume = 0.3 },
+            { 9, sound = "dontstarve/movement/foley/hidebush", volume = 0.4 },
+            { 10, squash = { 0.95, 1.06, 7 } },
+        },
     },
     spicepack = {
-        upfx = { { "uc_spice_cloud", 0.35 } }, sound = "dontstarve/common/together/portable/spicer/lid_close",
-        downfx = { { "red_leaves_chop", 1.2 } },
+        -- Patted, plumps up in turmeric and paprika, a lid closes.
+        up = {
+            { 0, sound = PAT, volume = 0.7, squash = { 1.15, 0.82, 7 } },
+            { 7, sound = "aqol/new_test/grainy", volume = 0.6, squash = { 0.9, 1.22, 11 }, fx = { { "uc_turmeric_puff", 0.36, 1 }, { "uc_paprika_puff", 0.24, 4 } } },
+            { 17, sound = "summerevent2022/carnivalgame_puckdrop/door_open" },
+            { 18, squash = { 1.1, 0.92, 9 } },
+        },
+        -- Pressed flat: dried pepper jumps out.
+        down = {
+            { 0, sound = PAT, volume = 0.7, squash = { 1.14, 0.76, 12 }, fx = { { "uc_pepper_flakes", 0.8, 3 } } },
+            { 6, sound = "aqol/new_test/grainy", volume = 0.6 },
+            { 12, squash = { 1.05, 0.94, 8 } },
+        },
     },
     krampus_sack = {
-        upfx = { { "shadow_puff_large_back", 0.75 }, { "uc_haze_front", 0.75 } },
-        sound = "dontstarve/creatures/krampus/bag_drop",
-        downfx = { { "pandorachest_reset", 0.8 } },
-    },
-}
-
--- The game's animations in other colors or without their sound, added to its
--- own effects (fx.lua).
-M.FX = {
-    {
-        name = "uc_haze_front", -- shadow_puff_large_front, which sounds like a death
-        bank = "sand_puff",
-        build = "sand_puff",
-        anim = "forage_out",
-        transform = Vector3(1.5, 1.5, 1.5),
-        tint = Vector3(0, 0, 0),
-        tintalpha = 0.5,
-        fn = function(inst)
-            inst.AnimState:SetFinalOffset(2)
-            inst.AnimState:Hide("back")
-        end,
-        onrecyclefn = function(inst) inst.AnimState:Show("back") end,
-    },
-    {
-        name = "uc_moon_burst", -- halloween_moonpuff, which sounds like fuel on a fire
-        bank = "fx_moon_tea",
-        build = "moon_tea_fx",
-        anim = "puff",
-        bloom = true,
-        fn = function(inst) inst.AnimState:SetFinalOffset(3) end,
-    },
-    {
-        name = "uc_cold_puff", -- halloween_firepuff_cold_2, the same
-        bank = "halloween_embers_cold",
-        build = "halloween_embers_cold",
-        anim = "puff_2",
-        bloom = true,
-        fn = function(inst) inst.AnimState:SetFinalOffset(3) end,
-    },
-    {
-        name = "uc_gold_sparkle",
-        bank = "carnival_sparkle",
-        build = "carnival_sparkle",
-        anim = "sparkle",
-        tint = Vector3(1, 0.8, 0.3),
-        fn = function(inst) inst.AnimState:SetFinalOffset(1) end,
-    },
-    {
-        name = "uc_spice_cloud", -- paprika
-        bank = "cavein_dust_fx",
-        build = "cavein_dust_fx",
-        anim = "dust_low",
-        tint = Vector3(1, 0.45, 0.2),
-        fn = function(inst)
-            inst.AnimState:SetFinalOffset(1)
-            inst.AnimState:SetFrame(14) -- already a cloud, about to open
-        end,
+        -- Slurps the rope down and swells against its chains. Then shifts once
+        -- more, by itself.
+        up = {
+            { 0, sound = "dontstarve/creatures/together/antlion/swallow", volume = 0.8, squash = { 0.87, 1.2, 10 }, fx = { { "uc_rope_in", 0.8 } } },
+            { 10, squash = { 1.3, 1.08, 12 } },
+            { 14, sound = CHAIN },
+            { 26, sound = CHAIN, volume = 0.7, squash = { 1.1, 0.91, 7 } },
+        },
+        -- Coughs it back up.
+        down = {
+            { 0, sound = "dontstarve/creatures/krampus/bag_foley", squash = { 1.15, 0.82, 7 }, fx = { { "uc_rope_out", 0.8, 2 } } },
+            { 7, squash = { 0.9, 1.16, 8 } },
+            { 8, sound = "dontstarve/creatures/krampus/bag_swing", volume = 0.4 },
+            { 15, squash = { 1.07, 0.92, 7 } },
+        },
     },
 }
 
 -- A container another mod registered.
-local UNKNOWN = { upfx = DUST, downfx = SMOKE }
+local UNKNOWN = {
+    up = { { 0, sound = PAT, volume = 0.7, squash = { 1.1, 1.1, 12 }, fx = { { "slide_puff", 1 } } } },
+    down = { { 0, sound = PAT, volume = 0.5, squash = { 0.93, 0.9, 12 }, fx = { { "slide_puff", 0.6 } } } },
+}
 
--- A pack taken off is thrown up and lands within this many seconds. Its effect
--- waits a little more, or it would look like dust from the fall.
+-- The game's animations in other colors, from a later frame or without their
+-- sound, added to its own effects (fx.lua).
+local function Fx(name, bank, build, anim, opts)
+    opts = opts or {}
+    local tint = opts.tint
+    return {
+        name = name,
+        bank = bank,
+        build = build,
+        anim = anim,
+        bloom = opts.bloom,
+        tint = tint ~= nil and Vector3(tint[1], tint[2], tint[3]) or nil,
+        tintalpha = opts.alpha,
+        fn = function(inst)
+            inst.AnimState:SetFinalOffset(opts.behind and -1 or 1)
+            if opts.from ~= nil then
+                inst.AnimState:SetFrame(opts.from)
+            end
+            if opts.speed ~= nil then
+                inst.AnimState:SetDeltaTimeMultiplier(opts.speed)
+            end
+        end,
+        onrecyclefn = opts.speed ~= nil and function(inst)
+            inst.AnimState:SetDeltaTimeMultiplier(1)
+        end or nil,
+    }
+end
+local HEMP = { 0.93, 0.86, 0.64 }
+M.FX = {
+    Fx("uc_moon_burst", "fx_moon_tea", "moon_tea_fx", "puff", { bloom = true }),
+    Fx("uc_gold_sparkle", "carnival_sparkle", "carnival_sparkle", "sparkle", { tint = { 1, 0.8, 0.3 } }),
+    Fx("uc_scale_fall", "tree_petal_fx", "tree_petal_fx", "chop", { tint = { 1, 0.5, 0.12 }, from = 6 }),
+    Fx("uc_snow_burst", "splash", "splash_snow", "idle", { from = 2 }),
+    Fx("uc_fish_splash", "splash", "splash", "splash"),
+    Fx("uc_tub_bubbles", "Bubble_fx", "crab_king_bubble_fx", "bubbles_3", { from = 8 }),
+    Fx("uc_grass_pull", "grass", "grass1", "picking", { behind = true }),
+    Fx("uc_mud_splash", "mudsplash", "mudsplash", "anim"),
+    Fx("uc_hide_peel", "wetpouch", "wetpouch", "unwrap", { tint = { 0.74, 0.6, 0.62 }, from = 1 }),
+    Fx("uc_cold_vent", "wagpunk_fx", "wagpunk_fx", "armor_powerup", { tint = { 0.85, 0.97, 1 } }),
+    Fx("uc_fur_tufts", "pillow_equipment_fx", "pillow_equipment_fx", "debris_beefalowool", { tint = { 0.93, 0.95, 1 } }),
+    Fx("uc_turmeric_puff", "cavein_dust_fx", "cavein_dust_fx", "dust_high", { tint = { 0.95, 0.68, 0.2 }, alpha = 0.9, from = 23 }),
+    Fx("uc_paprika_puff", "cavein_dust_fx", "cavein_dust_fx", "dust_high", { tint = { 0.85, 0.36, 0.15 }, alpha = 0.9, from = 22 }),
+    Fx("uc_pepper_flakes", "rose_petals_fx", "rose_petals_fx", "fall", { speed = 1.8 }), -- drift down for 3.5 s
+    Fx("uc_rope_in", "attune_fx", "attune_fx", "attune_in", { tint = HEMP, from = 3 }),
+    Fx("uc_rope_out", "attune_fx", "attune_fx", "attune_out", { tint = HEMP, from = 3 }),
+}
+
+-- A pack taken off is thrown up and lands within this many seconds. Its gesture
+-- waits a little more, or it would look like part of the fall.
 local LANDING = 2
 local AFTER_LANDING = 5 * FRAMES
-local SWELL_FRAMES = 14
+
+-- Ends any gesture, in frames: with nobody near, animations stand still.
+local LONGEST = 60
 
 local byhash
 local function BankOf(inst)
@@ -165,8 +298,8 @@ local function BankOf(inst)
 end
 
 -- Attached to the container, so it moves with it on a boat.
-local function SpawnOn(inst, prefab, scale)
-    if not inst:IsValid() or inst:IsInLimbo() then
+local function SpawnOn(inst, run, prefab, scale)
+    if inst._uc_gesture ~= run or inst:IsInLimbo() then
         return
     end
     local fx = SpawnPrefab(prefab)
@@ -176,20 +309,103 @@ local function SpawnOn(inst, prefab, scale)
     end
 end
 
-local function PlayFx(inst, list)
-    for _, fx in ipairs(list or {}) do
-        if fx[3] ~= nil then
-            inst:DoTaskInTime(fx[3] * FRAMES, SpawnOn, fx[1], fx[2])
-        else
-            SpawnOn(inst, fx[1], fx[2])
-        end
+local function PlaySound(inst, cue, owner)
+    -- The Krampus Sack can't make a sound: whoever dropped it is near.
+    local source = inst.SoundEmitter ~= nil and inst or owner ~= nil and owner:IsValid() and owner or nil
+    if source == nil or source.SoundEmitter == nil then
+        return
+    end
+    source.SoundEmitter:PlaySound(cue.sound, nil, cue.volume)
+end
+
+-- Puts back the size and speed a gesture changed, and drops the rest of it.
+local function Stop(inst)
+    local run = inst._uc_gesture
+    if run == nil then
+        return
+    end
+    inst._uc_gesture = nil
+    run.task:Cancel()
+    inst:RemoveEventCallback("onopen", Stop)
+    inst:RemoveEventCallback("onputininventory", Stop)
+    inst:RemoveEventCallback("worked", Stop)
+    inst.Transform:SetScale(run.x, run.y, run.z)
+    if run.anim ~= nil then
+        inst.AnimState:SetDeltaTimeMultiplier(1)
     end
 end
 
-local function PlaySound(inst, sound)
-    if inst.SoundEmitter ~= nil then
-        inst.SoundEmitter:PlaySound(sound)
+-- Something else changed the chest: burnt (which also takes its container
+-- away), the Elastispacer, or an animation of the game's own.
+local function Changed(inst, run)
+    local anim = inst.AnimState
+    return BankOf(inst) ~= run.entry or inst.components.container == nil
+        or not (anim:IsCurrentAnimation("closed") or anim:IsCurrentAnimation("close")
+            or run.anim ~= nil and anim:IsCurrentAnimation(run.anim))
+end
+
+local function Step(inst, run)
+    if run.entry ~= nil and run.frame > 0 and Changed(inst, run) then
+        Stop(inst)
+        return
     end
+    local cue = run.cues[run.next]
+    while cue ~= nil and cue[1] <= run.frame do
+        if cue.anim ~= nil then
+            run.anim = cue.anim
+            inst.AnimState:SetDeltaTimeMultiplier(cue.speed or 1)
+            inst.AnimState:PlayAnimation(cue.anim)
+            inst.AnimState:SetFrame(cue.from or 0)
+            inst.AnimState:PushAnimation("closed", false)
+        end
+        if cue.squash ~= nil then
+            run.squash, run.since = cue.squash, run.frame
+        end
+        if cue.sound ~= nil then
+            PlaySound(inst, cue, run.owner)
+        end
+        for _, fx in ipairs(cue.fx or {}) do
+            if fx[3] ~= nil then
+                inst:DoTaskInTime(fx[3] * FRAMES, SpawnOn, run, fx[1], fx[2])
+            else
+                SpawnOn(inst, run, fx[1], fx[2])
+            end
+        end
+        run.next = run.next + 1
+        cue = run.cues[run.next]
+    end
+    if run.squash ~= nil then
+        local t = (run.frame - run.since) / run.squash[3]
+        local k = t < 1 and math.sin(math.pi * t) or 0
+        inst.Transform:SetScale(run.x * (1 + (run.squash[1] - 1) * k), run.y * (1 + (run.squash[2] - 1) * k), run.z)
+        if t >= 1 then
+            run.squash = nil
+        end
+    end
+    local moving = run.anim ~= nil and inst.AnimState:IsCurrentAnimation(run.anim)
+    if run.frame >= LONGEST and moving then
+        inst.AnimState:PlayAnimation("closed")
+        moving = false
+    end
+    if cue == nil and run.squash == nil and not moving then
+        Stop(inst)
+        return
+    end
+    run.frame = run.frame + 1
+end
+
+-- Opening or hitting the chest, picking the pack up, or another upgrade or undo
+-- calls the rest off. entry: the chest's, which has animations to watch.
+local function Start(inst, cues, entry, owner)
+    Stop(inst)
+    local x, y, z = inst.Transform:GetScale()
+    local run = { cues = cues, entry = entry, owner = owner, x = x, y = y, z = z, frame = 0, next = 1 }
+    inst._uc_gesture = run
+    inst:ListenForEvent("onopen", Stop)
+    inst:ListenForEvent("onputininventory", Stop)
+    inst:ListenForEvent("worked", Stop)
+    run.task = inst:DoPeriodicTask(FRAMES, Step, nil, run)
+    Step(inst, run)
 end
 
 -- The upgrade happens as the pack comes off, before it's dropped: wait for it
@@ -202,12 +418,12 @@ local function OnLanding(inst, fn)
             return
         end
         local task, OnLanded
-        local function Stop()
+        local function Cancel()
             if task ~= nil then
                 task:Cancel()
             end
             inst:RemoveEventCallback("on_landed", OnLanded)
-            inst:RemoveEventCallback("onputininventory", Stop)
+            inst:RemoveEventCallback("onputininventory", Cancel)
         end
         OnLanded = function()
             if task ~= nil then
@@ -215,110 +431,18 @@ local function OnLanding(inst, fn)
             end
             inst:RemoveEventCallback("on_landed", OnLanded)
             task = inst:DoTaskInTime(AFTER_LANDING, function()
-                Stop()
+                Cancel()
                 fn()
             end)
         end
-        inst:ListenForEvent("onputininventory", Stop)
+        inst:ListenForEvent("onputininventory", Cancel)
         if item == nil or item.is_landed then
             OnLanded()
         else
-            task = inst:DoTaskInTime(LANDING, Stop)
+            task = inst:DoTaskInTime(LANDING, Cancel)
             inst:ListenForEvent("on_landed", OnLanded)
         end
     end)
-end
-
--- The sewing kit's sound, heard only by the player who wore the pack.
-local function SewSound(owner)
-    local classified = owner ~= nil and owner:IsValid() and owner.player_classified or nil
-    if classified ~= nil and classified.repairevent ~= nil then
-        classified.repairevent:push()
-    end
-end
-
--- Grows (or shrinks) to `peak` times its size and back, or straight back if
--- someone picks it up.
-local function Swell(inst, peak)
-    local x, y, z = inst.Transform:GetScale()
-    local frame, task = 0, nil
-    local function Stop()
-        task:Cancel()
-        inst:RemoveEventCallback("onputininventory", Stop)
-        inst.Transform:SetScale(x, y, z)
-    end
-    task = inst:DoPeriodicTask(FRAMES, function()
-        frame = frame + 1
-        if frame >= SWELL_FRAMES then
-            Stop()
-            return
-        end
-        local k = 1 + (peak - 1) * math.sin(math.pi * frame / SWELL_FRAMES)
-        inst.Transform:SetScale(x * k, y * k, z * k)
-    end)
-    inst:ListenForEvent("onputininventory", Stop)
-end
-
-local function PlayPack(inst, entry, way, owner)
-    if inst:IsInLimbo() then
-        return -- hidden without being picked up
-    end
-    local up = way == "up"
-    PlayFx(inst, up and entry.upfx or entry.downfx)
-    local peak = up and entry.swell or not up and entry.shrink or nil
-    if peak ~= nil then
-        Swell(inst, peak)
-    end
-    if up then
-        SewSound(owner)
-    end
-    local sound = not up and HAMMER_SOUND or entry.sound
-    if sound ~= nil then
-        -- The Krampus Sack can't make a sound: whoever dropped it is near.
-        PlaySound(inst.SoundEmitter ~= nil and inst or owner ~= nil and owner:IsValid() and owner or inst, sound)
-    end
-end
-
--- The end of the build animation, with its sound and effects.
-local function Rebuild(inst, entry)
-    inst.AnimState:PlayAnimation(entry.up)
-    inst.AnimState:SetFrame(entry.from)
-    inst.AnimState:PushAnimation("closed", false)
-    PlayFx(inst, entry.upfx)
-    PlaySound(inst, inst.skin_place_sound
-        or type(inst.sounds) == "table" and inst.sounds.built
-        or entry.sound)
-end
-
--- Shakes, then rebuilds. Opening the chest or another upgrade or undo calls the
--- rest off, and so does whatever else changed it: burnt (which also takes its
--- container away), or the Elastispacer.
-local function StopRattle(inst)
-    if inst._uc_rattle ~= nil then
-        inst._uc_rattle:Cancel()
-        inst._uc_rattle = nil
-        inst:RemoveEventCallback("onopen", StopRattle)
-    end
-end
-
-local function EndRattle(inst, entry)
-    StopRattle(inst)
-    local anim = inst.AnimState
-    if BankOf(inst) == entry and inst.components.container ~= nil
-        and (anim:IsCurrentAnimation("hit") or anim:IsCurrentAnimation("closed")) then
-        Rebuild(inst, entry)
-    end
-end
-
-local function Rattle(inst, entry)
-    inst.AnimState:PlayAnimation("hit")
-    for _ = 2, entry.rattle do
-        inst.AnimState:PushAnimation("hit", false)
-    end
-    inst.AnimState:PushAnimation("closed", false)
-    PlaySound(inst, RATTLE_SOUND)
-    inst:ListenForEvent("onopen", StopRattle)
-    inst._uc_rattle = inst:DoTaskInTime(entry.rattle * HIT_FRAMES * FRAMES, EndRattle, entry)
 end
 
 -- way: "up" for an upgrade, "down" for the hammer undo.
@@ -327,7 +451,9 @@ function M.Play(inst, kind, way)
         local item = inst.components.inventoryitem
         local owner = item ~= nil and item.owner or nil
         OnLanding(inst, function()
-            PlayPack(inst, PACKS[inst.prefab] or UNKNOWN, way, owner)
+            if not inst:IsInLimbo() then -- hidden without being picked up
+                Start(inst, (PACKS[inst.prefab] or UNKNOWN)[way], nil, owner)
+            end
         end)
         return
     end
@@ -338,20 +464,8 @@ function M.Play(inst, kind, way)
         -- Closed by the Elastispacer going on: the game plays its own dust.
         return
     end
-    StopRattle(inst)
     local entry = BankOf(inst)
-    if entry == nil then
-        PlayFx(inst, way == "up" and UNKNOWN.upfx or UNKNOWN.downfx)
-    elseif way == "down" then
-        inst.AnimState:PlayAnimation(entry.down)
-        inst.AnimState:PushAnimation("closed", false)
-        PlayFx(inst, entry.downfx)
-        PlaySound(inst, HAMMER_SOUND)
-    elseif entry.rattle ~= nil then
-        Rattle(inst, entry)
-    else
-        Rebuild(inst, entry)
-    end
+    Start(inst, (entry or UNKNOWN)[way], entry)
 end
 
 return M

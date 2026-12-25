@@ -59,7 +59,7 @@ configuration_options = {
     toggle("chest", T("Upgrade Chest", "Ampliar Baú"), T("Boards in every border slot.", "Tábuas em cada slot da borda.")),
     toggle("dragonflychest", T("Upgrade Scaled Chest", "Ampliar Baú Escamoso"), T("Boards in every border slot.", "Tábuas em cada slot da borda.")),
     toggle("icebox", T("Upgrade Ice Box", "Ampliar Geladeira"), T("Gears along the top, a blue gem in the center, cut stone in the other border slots.", "Engrenagens na linha de cima, gema azul no centro, pedra cortada no resto da borda.")),
-    toggle("saltbox", T("Upgrade Salt Box", "Ampliar Caixa de Sal"), T("Salt crystals in every border slot, a blue gem in the center.", "Cristais de sal na borda, gema azul no centro.")),
+    toggle("saltbox", T("Upgrade Salt Box", "Ampliar Caixa de Sal"), T("Salt crystals in every border slot (2 in each, unless changed below), a blue gem in the center.", "Cristais de sal na borda (2 em cada slot, se não mudar abaixo), gema azul no centro.")),
     toggle("fish_box", T("Upgrade Tin Fishbin", "Ampliar Peixeira"), T("Rope in every border slot.", "Corda em cada slot da borda.")),
     toggle("packs", T("Upgrade backpacks", "Ampliar mochilas"), T("Fill every slot with the material and unequip: rope, electrical doodads, nitre, pig skin.", "Encha todos os slots com o material e desequipe: corda, doodad elétrico, salitre, pele de porco.")),
     toggle("other_mods", T("Containers registered by other mods", "Containers registrados por outros mods"), T("Allow upgrades for containers declared in UPGRADEABLECONTAINERS_DEFS.", "Permite ampliar containers declarados em UPGRADEABLECONTAINERS_DEFS.")),
