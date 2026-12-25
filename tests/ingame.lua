@@ -607,6 +607,178 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
         end
     end)
 
+    check("upgrade and undo play the chests' own animations", function()
+        for prefab, down in pairs({ treasurechest = "hit", dragonflychest = "hit", icebox = "hit", saltbox = "hit", fish_box = "hit_closed" }) do
+            local chest = spawn(prefab)
+            local c = chest.components.container
+            close(chest)
+            eq(chest.AnimState:IsCurrentAnimation("place"), false, prefab .. " closed without an upgrade")
+            local def = rules.DEFS[prefab]
+            for slot, item in pairs(rules.required(def, "ring", def.cols, def.rows)) do
+                put(c, slot, item, rules.count(def, item))
+            end
+            close(chest)
+            eq(c.numslots, size_slots(prefab, { "ring" }), prefab .. " grew")
+            if prefab == "treasurechest" then
+                eq(chest.AnimState:IsCurrentAnimation("hit"), true, prefab .. " rattles first")
+            else
+                eq(chest.AnimState:IsCurrentAnimation("place"), true, prefab .. " builds itself again")
+                within(chest.AnimState:GetCurrentAnimationFrame(), 4, 14, prefab .. " starts whole, not from nothing")
+            end
+            put(c, 1, "hammer")
+            close(chest)
+            eq(c.numslots, size_slots(prefab, {}), prefab .. " shrank")
+            eq(chest.AnimState:IsCurrentAnimation(down), true, prefab .. " shakes")
+        end
+    end)
+    check("a scaled chest with the Elastispacer plays its rebuild animation", function()
+        local chest = spawn("dragonflychest")
+        chest.AnimState:SetBank("dragonfly_chest_upgraded")
+        chest:PushEvent("upgradeablecontainer_upgraded", {})
+        eq(chest.AnimState:IsCurrentAnimation("rebuild"), true, "rebuild")
+    end)
+    check("every effect exists in the game", function()
+        local real, playing, names = SpawnPrefab, false, {
+            uc_moon_burst = SpawnPrefab("uc_moon_burst") ~= nil,
+            small_puff = SpawnPrefab("small_puff") ~= nil,
+        }
+        SpawnPrefab = function(name, ...)
+            local fx = real(name, ...)
+            if playing then names[name] = fx ~= nil end
+            return fx
+        end
+        local effects = require("upgradeablecontainers/effects")
+        local ok, err = pcall(function()
+            for prefab, def in pairs(rules.DEFS) do
+                local inst = spawn(prefab)
+                -- No waiting: neither for the landing nor between effects.
+                inst.DoTaskInTime = function(self, _, fn, ...) fn(self, ...) end
+                if inst.components.inventoryitem ~= nil then
+                    inst.components.inventoryitem.is_landed = true
+                end
+                playing = true
+                effects.Play(inst, def.kind, "up")
+                effects.Play(inst, def.kind, "down")
+                playing = false
+                inst.DoTaskInTime = nil
+            end
+        end)
+        SpawnPrefab = real
+        if not ok then error(err) end
+        local count = 0
+        for name, exists in pairs(names) do
+            count = count + 1
+            eq(exists, true, name)
+        end
+        eq(count, 25, "different effects")
+    end)
+    -- Rattles for 26 frames, then pops, unless opened or changed meanwhile.
+    check("chest rattle setup", function()
+        local function rattling(bank)
+            local chest = spawn("treasurechest")
+            chest.entity:SetCanSleep(false)
+            if bank ~= nil then chest.AnimState:SetBank(bank) end
+            chest:PushEvent("upgradeablecontainer_upgraded", {})
+            eq(chest.AnimState:IsCurrentAnimation("hit"), true, "rattles")
+            return chest
+        end
+        local plain, kitted, opened, changed = rattling(), rattling("chest_upgraded"), rattling(), rattling()
+        local undone, burnt = rattling(), rattling()
+        opened:PushEvent("onopen", {})
+        close(opened)
+        opened.AnimState:PlayAnimation("closed")
+        undone:PushEvent("upgradeablecontainer_downgraded", {})
+        burnt:RemoveComponent("container")
+        burnt.AnimState:PlayAnimation("closed")
+        changed.AnimState:SetBank("chest_upgraded")
+        changed.AnimState:PlayAnimation("closed")
+        TheWorld:DoTaskInTime(1, function()
+            report("a chest pops after its rattle", plain.AnimState:IsCurrentAnimation("place"), "place")
+            report("a chest with the Elastispacer pops too", kitted.AnimState:IsCurrentAnimation("rebuild"), "rebuild")
+            for name, chest in pairs({ opened = opened, changed = changed, undone = undone, burnt = burnt }) do
+                report("a chest " .. name .. " while rattling is left alone", chest.AnimState:IsCurrentAnimation("closed"), "not closed")
+            end
+        end)
+    end)
+    check("piggyback swell setup", function()
+        local function swelling()
+            local pack = spawn("piggyback")
+            pack.entity:SetCanSleep(false)
+            pack.components.inventoryitem.is_landed = true
+            pack:PushEvent("upgradeablecontainer_upgraded", {})
+            return pack
+        end
+        local pack, picked, early = swelling(), swelling(), swelling()
+        TheWorld:DoTaskInTime(3 * FRAMES, function() early:PushEvent("onputininventory") end)
+        TheWorld:DoTaskInTime(12 * FRAMES, function()
+            local size = pack.Transform:GetScale()
+            report("an upgraded piggyback swells", size > 1.15 and size < 1.4, size)
+            report("one picked up as it lands doesn't", early.Transform:GetScale() == 1, early.Transform:GetScale())
+            picked:PushEvent("onputininventory")
+        end)
+        TheWorld:DoTaskInTime(1.5, function()
+            local a, b = pack.Transform:GetScale(), picked.Transform:GetScale()
+            report("a piggyback ends at its own size", math.abs(a - 1) < 0.001 and math.abs(b - 1) < 0.001, a .. ", " .. b)
+        end)
+    end)
+    -- Starts after the packs above have played theirs. No player is near, so the
+    -- pack is kept awake: asleep, it would hang in the air.
+    TheWorld:DoTaskInTime(1, function()
+        local real, puffs = SpawnPrefab, {}
+        TheWorld:DoTaskInTime(10, function() SpawnPrefab = real end) -- even if a stage fails
+        local wilson, pack, c
+        local function take_off()
+            local inventory = wilson.components.inventory
+            inventory:DropItem(inventory:Unequip(EQUIPSLOTS.BODY), true, true)
+        end
+        check("backpack effects setup", function()
+            local x, z
+            wilson, x, z = spawn("wilson")
+            wilson.entity:SetCanSleep(false)
+            pack = SpawnPrefab("backpack")
+            pack.entity:SetCanSleep(false)
+            pack.Transform:SetPosition(x, 0, z)
+            c = pack.components.container
+            wilson.components.inventory:Equip(pack)
+            for slot = 1, 8 do put(c, slot, "rope") end
+            SpawnPrefab = function(name, ...)
+                local fx = real(name, ...)
+                if name:find("puff") or name:find("fluff") then
+                    -- on_landed comes a frame before the ground: under 0.75, thrown from 1 up.
+                    local _, y = pack.Transform:GetWorldPosition()
+                    TheWorld:DoTaskInTime(0, function()
+                        if fx:IsNear(pack, 1) then
+                            puffs[#puffs + 1] = name .. (y < 0.75 and "" or " in the air")
+                        end
+                    end)
+                end
+                return fx
+            end
+            take_off()
+            eq(c.numslots, 16, "2 pages")
+        end)
+        TheWorld:DoTaskInTime(3, function()
+            table.sort(puffs)
+            local got = table.concat(puffs, ", ")
+            report("backpack lands in dust", got == "sand_puff_large_back, sand_puff_large_front", got)
+            puffs = {}
+            wilson.components.inventory:Equip(pack)
+            take_off()
+            TheWorld:DoTaskInTime(3, function()
+                report("no dust when no page is gained", #puffs == 0, table.concat(puffs, ", "))
+                put(c, 1, "hammer")
+                wilson.components.inventory:Equip(pack)
+                take_off()
+                TheWorld:DoTaskInTime(3, function()
+                    got = table.concat(puffs, ", ")
+                    report("backpack undo sheds straw", c.numslots == 8 and got == "fx_grass_boat_fluff", c.numslots .. " slots, " .. got)
+                    pack:Remove()
+                    wilson:Remove()
+                end)
+            end)
+        end)
+    end)
+
     TheWorld:DoTaskInTime(20, function()
         c_save()
         print("UCTEST PHASE1 DONE")

@@ -43,6 +43,26 @@ The vanilla chest upgrade kit (Elastispacer, `chestupgrade_stacksize`: infinite 
 
 While a container can still grow, each empty slot the next upgrade needs shows a faded picture of its material (40% opacity, the same `SetBGImage2` construction sites use), under any item put there (option "Show upgrade materials", default on). Row/column mode shows the right column and the bottom row; "both" shows the ring while it fits. Backpacks show it on every slot that needs the material (every page, or page 1 with the cost option on "first page"). Nothing shows at the size limit, with the container's upgrades off, or on a kitted chest (even with the Elastispacer rule off, where rings still work). Vanilla closes the chest when the kit goes on, so the hints are gone the next time it opens. Client only.
 
+### Upgrade effects
+
+Each container has its own, all vanilla art and sound; no two share one. None uses fire, ash, a shock or a shadow creature, which mean danger or loss in this game:
+
+| Container | Upgrade | Hammer undo |
+|---|---|---|
+| Chest | shakes twice like the ruins' chests (`chest_retrap`), then the lid drops shut with a sparkle | shake, wood splinters |
+| Scaled Chest | lid drops shut in a shower of golden sparkles | shake, loose chips |
+| Either with the Elastispacer | the same body motion on its rebuild animation, with a moon burst | as without it |
+| Ice Box | drops into place in a burst of snow | shake, ice chips |
+| Salt Box | lid drops shut, salt falls and scatters | shake, stone chips |
+| Tin Fishbin | lid shuts, splash | shake, a bubble |
+| Backpack | sand-colored dust opens around it | loose straw |
+| Piggyback | swells and settles, an oink, a little mud | shrinks and settles, loose twine |
+| Insulated Pack | a cold puff, then snowflakes | cold shards |
+| Spicepack | a cloud of paprika, the Portable Seasoning Station's lid | dried peppers |
+| Krampus Sack | a black haze, the sound of the sack set down | black wisps |
+
+Chests play the end of their build animation, with their build sound (skins included), from the frame where they're whole again, so they never vanish; opening, burning or kitting the chest during the shake cancels the rest. The undo plays the hit animation with the hammer's sound. Backpacks have a single pose, so theirs is all effects, just after they land (or it would look like dust from the fall), with the sewing kit for the player who wore it on an upgrade and the hammer on an undo. Five effects are the game's own animations in another color or without their sound (`uc_*` in `effects.lua`), added to its effect list. A chest from another mod gets the effects of its animation bank if it's one of these; any other container gets the Backpack's dust and, on the undo, a small dark smoke. Played once when the upgrade or undo happens: not on load, not on `SetSteps`, and not when the Elastispacer closes the chest, which has its own dust. Option "Upgrade effects", default on.
+
 ## Backpack upgrades
 
 | Backpack | Slots per page (N) | Material |
@@ -221,6 +241,7 @@ The mod depends on no other mod and listens to no other mod's events. It only an
 | Salt Box: 2 salt per slot | on, off | on |
 | Scaled Chest: scale in the center | on, off | on |
 | Show upgrade materials | on, off | on |
+| Upgrade effects | on, off | on |
 | Wortox: heavy packs shorten hops | on, off | on |
 | Wortox: exploring eases heavy hops | on, off | on |
 | Heavy backpack lines | off, 10%, 20%, 30% slower | 20% |
@@ -245,7 +266,7 @@ Picked from each client's language, English for any other: first the code a lang
 
 ## CPU
 
-Nothing of the mod's own runs per tick or on a timer. (A refund stack that smolders, off by default, uses the game's smolder timer until it lights or cools.) Code runs when a container closes, a backpack is unequipped, a container comes apart or burns, on save and load, and on a page click (client only).
+Nothing of the mod's own runs per tick or on a timer, except the upgrade effects for a second or two after an upgrade or an undo. (A refund stack that smolders, off by default, uses the game's smolder timer until it lights or cools.) Code runs when a container closes, a backpack is unequipped, a container comes apart or burns, on save and load, and on a page click (client only).
 
 ## Not in this mod
 
@@ -262,6 +283,7 @@ Nothing of the mod's own runs per tick or on a timer. (A refund stack that smold
 | `scripts/upgradeablecontainers/widgets.lua` | builds container params (slot positions, numslots, item tests) from a size |
 | `scripts/components/upgradeablecontainer.lua` | server component: steps, resize, upgrade, downgrade, refunds, save/load |
 | `scripts/upgradeablecontainers/pages.lua` | client page view: panel buttons, integrated bar |
+| `scripts/upgradeablecontainers/effects.lua` | server: animation, dust and sound of an upgrade and of the hammer undo |
 | `scripts/upgradeablecontainers/strings.lua` | strings in six languages |
 | `tests/run.lua` | outside-the-game tests (Lua 5.1) |
 | `tests/ingame.lua` | server-side checks run from a local dedicated server's console |
@@ -270,5 +292,5 @@ Nothing of the mod's own runs per tick or on a timer. (A refund stack that smold
 ## Testing
 
 - **Outside the game (`lua5.1 tests/run.lua`):** border and center slots for every container and size, ring/column/row checks and their limits, step costs (51 boards to 9x9, salt and scales), slot remapping, refund rates and decay, random rounding with a fixed random source, raw returns, grid positions and scale, page math and caps, weight curves and the riding/mighty/wimpy multiplier, hints, string keys per language.
-- **In game, server side (`tests/ingame.lua`):** ring growth and remapping to 9x9, a wrong border slot, Ice Box, Salt Box (2 per slot) and Scaled Chest (scale) upgrades, the Elastispacer rule both ways, the Insulated Pack's cold page, backpack pages to the cap and their speed, Wolfgang mighty and wimpy, per-character lines and Wes's mime, Wortox's hops, hammer inside, hammer, staff, Krampus Sack staff, fire, collapse, and sizes and slots after save and reload.
+- **In game, server side (`tests/ingame.lua`):** ring growth and remapping to 9x9, a wrong border slot, Ice Box, Salt Box (2 per slot) and Scaled Chest (scale) upgrades, the Elastispacer rule both ways, the Insulated Pack's cold page, backpack pages to the cap and their speed, Wolfgang mighty and wimpy, per-character lines and Wes's mime, Wortox's hops, hammer inside, hammer, staff, Krampus Sack staff, fire, collapse, the upgrade and undo effects, and sizes and slots after save and reload.
 - **In game, client side:** `CHECKLIST.md`, by hand.

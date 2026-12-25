@@ -5,6 +5,38 @@ local widgets = G.require("upgradeablecontainers/widgets")
 local UpgradeableContainer = G.require("components/upgradeablecontainer")
 local pages = G.require("upgradeablecontainers/pages")
 local AllStrings = G.require("upgradeablecontainers/strings")
+local effects = G.require("upgradeablecontainers/effects")
+
+-- What effects.lua plays, in case nothing else in the world loads it.
+Assets = {
+    Asset("ANIM", "anim/attune_fx.zip"),
+    Asset("ANIM", "anim/bundle.zip"),
+    Asset("ANIM", "anim/carnival_sparkle.zip"),
+    Asset("ANIM", "anim/cavein_dust_fx.zip"),
+    Asset("ANIM", "anim/cookiecutter_fx.zip"),
+    Asset("ANIM", "anim/crab_king_bubble_fx.zip"),
+    Asset("ANIM", "anim/deer_ice_flakes.zip"),
+    Asset("ANIM", "anim/fx_portal_items.zip"),
+    Asset("ANIM", "anim/glass_mining_fx.zip"),
+    Asset("ANIM", "anim/halloween_embers_cold.zip"),
+    Asset("ANIM", "anim/mining_fx.zip"),
+    Asset("ANIM", "anim/mining_ice_fx.zip"),
+    Asset("ANIM", "anim/moon_tea_fx.zip"),
+    Asset("ANIM", "anim/mudsplash.zip"),
+    Asset("ANIM", "anim/quagmire_salting_fx.zip"),
+    Asset("ANIM", "anim/sand_puff.zip"),
+    Asset("ANIM", "anim/smoke_puff_small.zip"),
+    Asset("ANIM", "anim/splash.zip"),
+    Asset("ANIM", "anim/splash_snow.zip"),
+    Asset("ANIM", "anim/tree_leaf_fx_red.zip"),
+    Asset("ANIM", "anim/warg_gingerbread_splash.zip"),
+}
+
+-- The game turns this list into prefabs after the mods load.
+local fxlist = G.require("fx")
+for _, fx in ipairs(effects.FX) do
+    fxlist[#fxlist + 1] = fx
+end
 
 local builtin_defs = {}
 for prefab, def in pairs(rules.DEFS) do
@@ -55,6 +87,7 @@ local cfg = {
     wortox_no_hop = GetModConfigData("wortox_no_hop"),
     wortox_explore = GetModConfigData("wortox_explore"),
     heavy_lines = GetModConfigData("heavy_lines"),
+    effects = GetModConfigData("effects") ~= false,
 }
 rules.PACK_FILL_ALL = GetModConfigData("pack_fill") ~= "first"
 if GetModConfigData("salt_two_per_slot") then
@@ -152,7 +185,7 @@ end
 widgets.set_resolver(ResolvePrefab)
 
 local OnSizeDirty, OnPackEquipped, OnPackWorn, OnPackOff, OnPackClose, UpdateWeight, WeighPages
-local OnClose, OnBurnt, OnDeconstruct, WrapFinish
+local OnClose, OnUpgraded, OnDowngraded, OnBurnt, OnDeconstruct, WrapFinish
 
 local function HookPrefab(prefab)
     if type(prefab) ~= "string" or hooked[prefab] then
@@ -244,6 +277,10 @@ local function HookPrefab(prefab)
         inst:ListenForEvent("onclose", def.kind == "pack" and OnPackClose or OnClose)
         if def.kind == "pack" then
             inst:ListenForEvent("unequipped", OnClose)
+        end
+        if cfg.effects then
+            inst:ListenForEvent("upgradeablecontainer_upgraded", OnUpgraded)
+            inst:ListenForEvent("upgradeablecontainer_downgraded", OnDowngraded)
         end
         inst:ListenForEvent("onburnt", OnBurnt)
         inst:ListenForEvent("burntup", OnBurnt)
@@ -726,6 +763,14 @@ OnPackClose = function(inst)
     if inst.components.equippable == nil then
         inst.components.upgradeablecontainer:TryUpgrade()
     end
+end
+
+OnUpgraded = function(inst)
+    effects.Play(inst, inst.components.upgradeablecontainer.def.kind, "up")
+end
+
+OnDowngraded = function(inst)
+    effects.Play(inst, inst.components.upgradeablecontainer.def.kind, "down")
 end
 
 OnBurnt = function(inst)
