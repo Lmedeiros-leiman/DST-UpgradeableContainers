@@ -8,16 +8,17 @@ local M = {}
 --     the Elastispacer), from the frame where it's whole again: before that it
 --     isn't there, which looks like losing a chest that holds your things.
 --   down: when hit. sound: when built, for chests that don't carry their own.
---   settles: these move little and have no sparkle, so they get the dust, this
---     many frames after `from`, as the lid or tap settles, and the undo's smoke.
+--   dust, settles: these move little and have no sparkle, so they get the dust
+--     at this scale, this many frames after `from`, as the lid or tap settles,
+--     and the undo's smoke.
 local BANKS = {
     chest = { up = "place", from = 9, down = "hit", sound = "dontstarve/common/chest_craft" },
     chest_upgraded = { up = "rebuild", from = 4, down = "hit", sound = "dontstarve/common/chest_craft" },
     dragonfly_chest = { up = "place", from = 4, down = "hit", sound = "dontstarve/common/dragonfly_chest_craft" },
     dragonfly_chest_upgraded = { up = "rebuild", from = 4, down = "hit", sound = "dontstarve/common/dragonfly_chest_craft" },
-    icebox = { up = "place", from = 9, settles = 0, down = "hit", sound = "dontstarve/common/icebox_craft" },
-    saltbox = { up = "place", from = 14, settles = 8, down = "hit", sound = "saltydog/common/saltbox/place" },
-    fish_box = { up = "place", from = 6, settles = 8, down = "hit_closed", sound = "hookline/common/fishbox/place" },
+    icebox = { up = "place", from = 9, dust = 0.67, settles = 0, down = "hit", sound = "dontstarve/common/icebox_craft" },
+    saltbox = { up = "place", from = 14, dust = 0.67, settles = 8, down = "hit", sound = "saltydog/common/saltbox/place" },
+    fish_box = { up = "place", from = 6, dust = 0.45, settles = 8, down = "hit_closed", sound = "hookline/common/fishbox/place" },
 }
 local HAMMER_SOUND = "dontstarve/wilson/hit"
 
@@ -27,7 +28,7 @@ local PUFFS = {
     up = { "sand_puff_large_back", "sand_puff_large_front" },
     down = { "small_puff" },
 }
-local SMALL_DUST, SMOKE = 0.67, 0.55
+local SMOKE = 0.45
 
 -- A pack taken off is thrown up and lands within this many seconds.
 local LANDING = 2
@@ -46,15 +47,15 @@ local function BankOf(inst)
     return byhash[inst.AnimState:GetBankHash()]
 end
 
+-- Attached to the container, so it moves with it on a boat.
 local function Puff(inst, way, scale)
     if not inst:IsValid() or inst:IsInLimbo() then
         return
     end
-    local x, _, z = inst.Transform:GetWorldPosition()
     for _, prefab in ipairs(PUFFS[way]) do
         local fx = SpawnPrefab(prefab)
         if fx ~= nil then
-            fx.Transform:SetPosition(x, 0, z)
+            fx.entity:SetParent(inst.entity)
             fx.Transform:SetScale(scale, scale, scale)
         end
     end
@@ -125,9 +126,9 @@ function M.Play(inst, kind, way)
         inst.AnimState:SetFrame(anims.from)
     end
     inst.AnimState:PushAnimation("closed", false)
-    if anims.settles ~= nil then
+    if anims.dust ~= nil then
         if way == "up" then
-            inst:DoTaskInTime(anims.settles * FRAMES, Puff, way, SMALL_DUST)
+            inst:DoTaskInTime(anims.settles * FRAMES, Puff, way, anims.dust)
         else
             Puff(inst, way, SMOKE)
         end

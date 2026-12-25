@@ -637,6 +637,7 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
     -- pack is kept awake: asleep, it would hang in the air.
     TheWorld:DoTaskInTime(1, function()
         local real, puffs = SpawnPrefab, {}
+        TheWorld:DoTaskInTime(10, function() SpawnPrefab = real end) -- even if a stage fails
         local wilson, pack, c
         local function take_off()
             local inventory = wilson.components.inventory
@@ -681,7 +682,6 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
                 wilson.components.inventory:Equip(pack)
                 take_off()
                 TheWorld:DoTaskInTime(3, function()
-                    SpawnPrefab = real
                     got = table.concat(puffs, ", ")
                     report("backpack undo lands in smoke", c.numslots == 8 and got == "small_puff", c.numslots .. " slots, " .. got)
                     pack:Remove()
