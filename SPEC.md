@@ -142,9 +142,9 @@ of what it cost, where `depth` counts the upgrades before it: 1 per ring or page
 
 | How | Option | Default base | Base container (vanilla) |
 |---|---|---|---|
-| Deconstruction Staff | "Staff refund" | 80% | 100% of the recipe |
-| Hammer, or an explosion (both finish `workable`) | "Hammer refund" | 50% | 50% of the recipe |
-| Fire | "Fire refund" | 20% | nothing |
+| Deconstruction Staff | "Deconstruction Staff returns" | 80% | 100% of the recipe |
+| Hammer, or an explosion (both finish `workable`) | "Hammer returns" | 50% | 50% of the recipe |
+| Fire | "Fire leaves" | 20% | nothing |
 | Hammer inside the container (one step down) | uses the hammer rate of that step | | |
 
 Amounts per material are summed over all steps, then rounded at random: 4.3 boards give 4, or 5 with 30% chance. On average the return is exact, and a material whose step cost is 1 (gears, blue gem) can come back.
@@ -162,7 +162,7 @@ For each unit lost (cost minus returned), part of that material's recipe comes b
 
 Gears, blue gem, salt crystals, nitre and pig skin have no recipe here; their lost part is gone.
 
-Option "Raw return": off; normal (staff 25%, hammer 25%, fire 10%, default); high (50%, 50%, 20%).
+Option "Return raw ingredients": off; normal (staff 25%, hammer 25%, fire 10%, default); high (50%, 50%, 20%).
 
 ### Hammer inside
 
@@ -176,7 +176,7 @@ A rebuilt container comes back at its base size, including a chest rebuilt from 
 
 ### Krampus Sack
 
-The Krampus Sack has no recipe, so the Deconstruction Staff ignores it in vanilla. With "Krampus Sack: staff returns" above off, the staff can target a Krampus Sack with more than one page, lying on the ground. Everything in it drops, the sack goes back to one page and stays, and the pages return materials at the staff rate times "Krampus Sack refund factor" (25%, 50% default, 75%, 100%).
+The Krampus Sack has no recipe, so the Deconstruction Staff ignores it in vanilla. With "Krampus Sack: staff returns" above off, the staff can target a Krampus Sack with more than one page, lying on the ground. Everything in it drops, the sack goes back to one page and stays, and the pages return materials at the staff rate times that option (25%, 50% default, 75%, 100%).
 
 To let the staff target it, the mod adds a deconstruction-only recipe for `krampus_sack` (`AddDeconstructRecipe`, never craftable) with no ingredients, and `no_deconstruction` true unless the sack has extra pages.
 
