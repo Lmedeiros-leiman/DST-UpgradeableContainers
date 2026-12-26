@@ -128,7 +128,7 @@ local function EffectiveEnabled(prefab)
 end
 
 cfg.enabled_for = EffectiveEnabled
-widgets.set_options(EffectiveEnabled, cfg.hammer_downgrade)
+widgets.set_enabled(EffectiveEnabled)
 
 local function ParamsFor(prefab, def)
     local params = def.params
@@ -193,7 +193,7 @@ end
 widgets.set_resolver(ResolvePrefab)
 
 local OnSizeDirty, OnPackEquipped, OnPackWorn, OnPackOff, OnPackClose, UpdateWeight, WeighPages
-local OnClose, OnUpgraded, OnDowngraded, OnBurnt, OnDeconstruct, WrapFinish
+local OfferHammer, OnClose, OnUpgraded, OnDowngraded, OnBurnt, OnDeconstruct, WrapFinish
 
 local function HookPrefab(prefab)
     if type(prefab) ~= "string" or hooked[prefab] then
@@ -205,6 +205,9 @@ local function HookPrefab(prefab)
         -- geometry validation or options turn upgrades off.
         inst._uc_a = G.net_byte(inst.GUID, "upgradeablecontainers._a", "upgradeablecontainers_dirty")
         inst._uc_b = G.net_byte(inst.GUID, "upgradeablecontainers._b", "upgradeablecontainers_dirty")
+        if cfg.hammer_downgrade then
+            OfferHammer(inst)
+        end
         if not G.TheWorld.ismastersim then
             inst:ListenForEvent("upgradeablecontainers_dirty", OnSizeDirty)
             return
@@ -296,6 +299,7 @@ local function HookPrefab(prefab)
 
         local workable = inst.components.workable
         if workable ~= nil then
+            inst._uc_work = workable.workleft -- hits a whole one takes
             workable.onfinish = WrapFinish(workable.onfinish)
             local SetOnFinishCallback = workable.SetOnFinishCallback
             function workable:SetOnFinishCallback(fn)
@@ -763,12 +767,19 @@ end
 -- Server
 --------------------------------------------------------------------------
 
+-- What a hammer is hitting right now.
+local hammered
+
 OnClose = function(inst)
+    local workable = inst.components.workable
+    if workable ~= nil and workable.lastworktime == G.GetTime() then
+        return -- a blow shut it: not a player closing it to upgrade
+    end
     inst.components.upgradeablecontainer:TryUpgrade()
 end
 
 OnPackClose = function(inst)
-    if inst.components.equippable == nil then
+    if inst.components.equippable == nil and inst ~= hammered then
         inst.components.upgradeablecontainer:TryUpgrade()
     end
 end
@@ -794,6 +805,55 @@ OnDeconstruct = function(inst)
     end
 end
 
+-- A backpack with pages can be hammered on the ground, one page a blow. It gets
+-- no `workable` and no HAMMER_workable tag: the game takes things with those for
+-- structures (monsters and Woodie's charge smash them, the Pig King's games
+-- won't start around them). Both sides ask IsActionValid; the server checks again.
+OfferHammer = function(inst)
+    local IsActionValid = inst.IsActionValid
+    inst.IsActionValid = function(inst, action, right)
+        if action == G.ACTIONS.HAMMER and inst:HasTag("uc_paged") then
+            return right == true
+        end
+        return IsActionValid(inst, action, right)
+    end
+end
+
+local Hammer, ValidHammer = G.ACTIONS.HAMMER.fn, G.ACTIONS.HAMMER.validfn
+local function HitsPages(act)
+    return cfg.hammer_downgrade and act.target ~= nil and act.target:HasTag("uc_paged")
+        and act.target.components.upgradeablecontainer ~= nil
+end
+G.ACTIONS.HAMMER.validfn = function(act)
+    if HitsPages(act) then
+        return act.doer ~= nil and act.doer:HasTag("player") and not act.target:IsInLimbo()
+    end
+    return ValidHammer(act)
+end
+G.ACTIONS.HAMMER.fn = function(act)
+    hammered = act.target
+    local ok, reason
+    if HitsPages(act) then
+        ok = hammered.components.upgradeablecontainer:Undo()
+    else
+        ok, reason = Hammer(act)
+    end
+    hammered = nil
+    return ok, reason
+end
+
+-- A player who hammers an upgraded chest down takes off its last upgrade, and
+-- the chest is whole again. One on fire breaks as usual, which puts it out.
+local function HammeredOff(inst, worker)
+    if not cfg.hammer_downgrade or inst ~= hammered or worker == nil or not worker:HasTag("player")
+        or inst.components.burnable ~= nil and inst.components.burnable:IsBurning()
+        or not inst.components.upgradeablecontainer:Undo() then
+        return false
+    end
+    inst.components.workable:SetWorkLeft(inst._uc_work)
+    return true
+end
+
 -- Hammer and explosions both finish `workable`. Upgraded chests swap the
 -- callback later (chest upgrade kit), so every callback set gets wrapped.
 WrapFinish = function(fn)
@@ -801,6 +861,9 @@ WrapFinish = function(fn)
         return nil
     end
     return function(inst, worker, ...)
+        if HammeredOff(inst, worker) then
+            return
+        end
         local uc = inst.components.upgradeablecontainer
         local pos = inst:GetPosition()
         fn(inst, worker, ...)

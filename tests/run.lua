@@ -369,7 +369,7 @@ test("9x9 chest refunds: staff, hammer, fire, raw return off", function()
     same(R.refund(D.treasurechest, NINE, 1, 0.5, 0, const(0.5)), { boards = 19 }, "raw return off")
 end)
 
-test("hammer inside returns only the last ring", function()
+test("the hammer undo returns only the last ring", function()
     -- 24 boards at 50% * 0.70 = 8.4; 16 lost give 16 logs.
     same(R.refund(D.treasurechest, NINE, 3, 0.5, 0.25, const(0.5)), { boards = 8, log = 16 })
 end)

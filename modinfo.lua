@@ -7,7 +7,7 @@ name = "Frytura's Expandable Containers"
 description = "Fill chests and backpacks with materials to make them bigger while they take up the same space.\n\n"
     .. "Put the material shown in each slot, then close the chest or drop the backpack. "
     .. "Backpacks slow you down as they get bigger. Every container has its own upgrade effect.\n\n"
-    .. "To undo an upgrade, leave only a hammer inside.\n\n"
+    .. "To undo an upgrade, hit the chest or the dropped backpack with a hammer.\n\n"
     .. "Every balancing detail is configurable."
 author = "Frytura"
 version = "0.2.0"
@@ -144,11 +144,13 @@ configuration_options = {
 
     section("title_back", T("Getting materials back", "Materiais de volta")),
     toggle("hammer_downgrade", T("Undo with a hammer", "Desfazer com martelo"),
-        T("Leave only a hammer inside, then close the chest or take the backpack off. The last upgrade comes off for 5 hammer uses.", "Deixe só um martelo dentro e feche o baú ou tire a mochila. A última ampliação sai e gasta 5 usos do martelo.")),
+        T("Hammering a chest, or a backpack on the ground, takes off one upgrade at a time.", "Martelar um baú, ou uma mochila no chão, tira uma ampliação por vez."),
+        T("Hammering breaks the whole chest and does nothing to backpacks.", "Martelar quebra o baú inteiro e não faz nada com mochilas."),
+        T("A chest with no upgrades left breaks as usual.", "Um baú sem ampliações quebra normalmente.")),
     percents("refund_staff", T("Deconstruction Staff returns", "Cajado devolve"),
         T("Share of the first upgrade's materials you get back when you use the Deconstruction Staff.", "Parte dos materiais da primeira ampliação que volta ao usar o Cajado da desconstrução."), { 0, 25, 50, 60, 80, 100 }, 80, RAW_STAYS),
     percents("refund_hammer", T("Hammer returns", "Martelo devolve"),
-        T("Share you get back when you hammer the container, blow it up, or undo an upgrade with a hammer inside.", "Parte que volta ao martelar ou explodir, ou ao desfazer com um martelo dentro."), { 0, 25, 50, 75, 100 }, 50, RAW_STAYS),
+        T("Share you get back when you hammer an upgrade off, or when a monster or explosion breaks the chest.", "Parte que volta ao tirar uma ampliação com o martelo, ou quando um monstro ou explosão quebra o baú."), { 0, 25, 50, 75, 100 }, 50, RAW_STAYS),
     percents("refund_fire", T("Fire leaves", "Fogo deixa"),
         T("Share of the first upgrade's materials left on the ground when the container burns.", "Parte dos materiais da primeira ampliação que sobra no chão quando queima."), { 0, 10, 20, 30, 50 }, 20, RAW_STAYS),
     toggle("refund_decay", T("Later upgrades return less", "Seguintes devolvem menos"),

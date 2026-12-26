@@ -2,7 +2,6 @@
 local rules = require("upgradeablecontainers/rules")
 local widgets = require("upgradeablecontainers/widgets")
 
-local HAMMER_USES = 5
 local CONTAINER_PROPS = {
     "numslots", "acceptsstacks", "usespecificslotsforitems", "issidewidget",
     "type", "widget", "itemtestfn", "priorityfn", "openlimit",
@@ -10,12 +9,6 @@ local CONTAINER_PROPS = {
 
 local function Cfg()
     return TUNING.UPGRADEABLECONTAINERS
-end
-
-local function IsHammer(item)
-    return item.components.tool ~= nil
-        and item.components.tool:CanDoAction(ACTIONS.HAMMER)
-        and item.components.finiteuses ~= nil
 end
 
 local UpgradeableContainer = Class(function(self, inst)
@@ -278,9 +271,6 @@ function UpgradeableContainer:TryUpgrade()
         or widgets.is_disabled(self.inst.prefab) then
         return
     end
-    if Cfg().hammer_downgrade and #self.steps > 0 and self:TryDowngrade() then
-        return
-    end
     if not EnabledFor(self.inst.prefab) then
         return
     end
@@ -324,22 +314,13 @@ function UpgradeableContainer:TryUpgrade()
     self:Announce("upgradeablecontainer_upgraded", { step = kind })
 end
 
-function UpgradeableContainer:TryDowngrade()
+-- Takes off the last upgrade and drops its refund. False if nothing changed.
+function UpgradeableContainer:Undo()
     local container = self.inst.components.container
-    if container == nil or container.readonlycontainer or #self.steps == 0 or widgets.is_disabled(self.inst.prefab) then
+    if container == nil or #self.steps == 0 or widgets.is_disabled(self.inst.prefab) then
         return false
     end
-    local only
-    for _, item in pairs(container.slots) do
-        if only ~= nil then
-            return false
-        end
-        only = item
-    end
-    if only == nil or not IsHammer(only) then
-        return false
-    end
-
+    container:Close()
     local refund = rules.refund(self.def, self.steps, #self.steps, Cfg().refund.hammer, Cfg().raw.hammer, math.random, not Cfg().refund_decay)
     local candidate = self:GetSteps()
     local undone = table.remove(candidate)
@@ -347,13 +328,12 @@ function UpgradeableContainer:TryDowngrade()
         return false
     end
     self:CommitSize(candidate)
-    only.components.finiteuses:Use(HAMMER_USES)
-    self:Spawn(refund, { into = container })
+    self:Spawn(refund, {})
     self:Announce("upgradeablecontainer_downgraded", { step = undone, refund = refund })
     return true
 end
 
--- Spawns { [prefab] = count } as full stacks, into a container or dropped at pos.
+-- Drops { [prefab] = count } as full stacks at pos (the container by default).
 function UpgradeableContainer:Spawn(items, opts)
     local x, y, z
     if opts.pos ~= nil then
@@ -373,17 +353,13 @@ function UpgradeableContainer:Spawn(items, opts)
                 item.components.stackable:SetStackSize(n)
             end
             count = count - n
-            if opts.into ~= nil then
-                opts.into:GiveItem(item)
-            else
-                item.Transform:SetPosition(x, y, z)
-                if item.components.inventoryitem ~= nil then
-                    item.components.inventoryitem:OnDropped(true)
-                end
-                if opts.smolder ~= nil and opts.smolder > 0 and math.random() < opts.smolder
-                    and item.components.burnable ~= nil and not item:HasTag("fireimmune") then
-                    item.components.burnable:StartWildfire()
-                end
+            item.Transform:SetPosition(x, y, z)
+            if item.components.inventoryitem ~= nil then
+                item.components.inventoryitem:OnDropped(true)
+            end
+            if opts.smolder ~= nil and opts.smolder > 0 and math.random() < opts.smolder
+                and item.components.burnable ~= nil and not item:HasTag("fireimmune") then
+                item.components.burnable:StartWildfire()
             end
         end
     end
