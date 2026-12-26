@@ -4,20 +4,11 @@ local function T(en, ptbr)
 end
 
 name = "Frytura's Expandable Containers"
-description = T(
-    "Grow chests and backpacks by filling them with materials.\n\n"
-        .. "Chests: material in every border slot, close the lid, and the grid grows by a ring (3x3 to 5x5 and on). "
-        .. "Backpacks: fill every slot with the material and unequip to add a page; every page weighs you down.\n"
-        .. "A lone hammer inside undoes the last upgrade. Staff, hammer and fire return part of the materials.\n\n"
-        .. "Inspired by \"Upgradeable Chest\", a great mod that gets overpowered in places. This is Frytura's take on keeping it interesting. "
-        .. "Every balance rule has an option to turn it off or relax it.",
-    "Amplie baús e mochilas enchendo-os de materiais.\n\n"
-        .. "Baús: material em cada slot da borda, feche a tampa e a grade cresce um anel (3x3 vira 5x5 e assim por diante). "
-        .. "Mochilas: encha todos os slots com o material e desequipe para ganhar uma página; cada página pesa.\n"
-        .. "Um martelo sozinho dentro desfaz o último upgrade. Cajado, martelo e fogo devolvem parte dos materiais.\n\n"
-        .. "Inspirado no \"Upgradeable Chest\", um ótimo mod que fica forte demais em alguns pontos. Esta é a visão do Frytura para mantê-lo interessante. "
-        .. "Toda regra de balanço tem uma opção para desligar ou afrouxar."
-)
+description = "Fill chests and backpacks with materials to make them bigger.\n\n"
+    .. "Chests: material in every border slot, close the lid. 3x3 becomes 5x5, 7x7, 9x9.\n"
+    .. "Backpacks: material in every slot, unequip. You gain a page, and walk slower.\n"
+    .. "Undo: a lone hammer inside takes off the last upgrade.\n\n"
+    .. "Faded pictures in the slots show what goes where. Every balance rule is an option."
 author = "Frytura"
 version = "0.2.0"
 
