@@ -206,9 +206,6 @@ function UpgradeableContainer:CommitSize(steps)
     SetNet(self.inst, a, b)
     if self.def.kind == "pack" then
         self.inst:AddOrRemoveTag("uc_paged", #self.steps > 0)
-        if self.hammerable then
-            self.inst.components.workable:SetWorkable(#self.steps > 0)
-        end
         self:ApplySpeed()
     end
 end
@@ -315,28 +312,6 @@ function UpgradeableContainer:TryUpgrade()
     end
     self:CommitSize(candidate)
     self:Announce("upgradeablecontainer_upgraded", { step = kind })
-end
-
--- A pack with pages can be hammered on the ground, one page a blow. Only by a
--- player: monsters that smash everything around them do nothing to it.
-function UpgradeableContainer:MakeHammerable()
-    local inst = self.inst
-    if inst.components.workable ~= nil then
-        return
-    end
-    self.hammerable = true
-    local workable = inst:AddComponent("workable")
-    workable:SetWorkAction(ACTIONS.HAMMER)
-    workable:SetWorkLeft(1)
-    workable:SetWorkMultiplierFn(function(_, worker)
-        return worker:HasTag("player") and 1 or 0
-    end)
-    workable:SetOnFinishCallback(function()
-        self:Undo()
-        workable:SetWorkLeft(1)
-        workable:SetWorkable(#self.steps > 0)
-    end)
-    workable:SetWorkable(#self.steps > 0)
 end
 
 -- Takes off the last upgrade and drops its refund. False if nothing changed.

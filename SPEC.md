@@ -143,7 +143,7 @@ of what it cost, where `depth` counts the upgrades before it: 1 per ring or page
 | How | Option | Default base | Base container (vanilla) |
 |---|---|---|---|
 | Deconstruction Staff | "Deconstruction Staff returns" | 80% | 100% of the recipe |
-| Monster or explosion (both finish `workable`), or a hammer with the undo off | "Hammer returns" | 50% | 50% of the recipe |
+| Monster, Woodie's charge or explosion (all finish `workable`), or a hammer with the undo off | "Hammer returns" | 50% | 50% of the recipe |
 | Fire | "Fire leaves" | 20% | nothing |
 | Player's hammer (one step down) | uses the hammer rate of that step | | |
 
@@ -168,7 +168,7 @@ Option "Return raw ingredients": off; normal (staff 25%, hammer 25%, fire 10%, d
 
 A player who hammers down an upgraded chest (2 blows, like any chest) takes off its last upgrade instead of breaking it, and the chest is whole again; one with no upgrades left breaks as in vanilla. The refund of that upgrade drops next to it. As in vanilla, each blow makes a chest drop what it holds (the Tin Fishin' Bin keeps it; what no longer fits drops). A chest on fire breaks at once. Monsters and explosions also break it at once, with the refund of every upgrade.
 
-A backpack on the ground with extra pages can be hammered too (a `workable` that only counts players): each blow takes off the last page, its items move to free slots or drop, and the backpack never breaks. Hammering is the right button, so the left one still picks it up.
+A player can hammer a backpack on the ground with extra pages too: each blow takes off the last page, its items move to free slots or drop, and the backpack never breaks. Hammering is the right button, so the left one still picks it up. The backpack gets no `workable` and no `HAMMER_workable` tag, because the game treats things with those as structures (monsters smash them, the Pig King's games won't start near them): the mod answers `IsActionValid` for it and wraps `ACTIONS.HAMMER.fn` and `validfn`. Woodie's charge breaks a chest at once, like a monster.
 
 Option "Undo with a hammer", default on. Off: a hammer breaks the whole chest and does nothing to backpacks.
 
