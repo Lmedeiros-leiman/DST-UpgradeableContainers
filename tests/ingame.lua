@@ -88,6 +88,11 @@ local function fill_ring(container, cols, rows, material)
         end
     end
 end
+-- One blow of a player's hammer, through the game's own action.
+local function blow(inst, player, hammer)
+    eq(inst:IsActionValid(ACTIONS.HAMMER, true), true, inst.prefab .. " can be hammered")
+    return ACTIONS.HAMMER.fn(BufferedAction(player, inst, ACTIONS.HAMMER, hammer))
+end
 local function with_steps(inst, steps)
     inst.components.upgradeablecontainer:SetSteps(steps)
 end
@@ -426,37 +431,81 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
         end)
     end)
 
-    check("hammer inside undoes the last ring", function()
-        local chest = spawn("treasurechest")
+    check("hammering takes off one ring at a time, then breaks the chest", function()
+        local chest, x, z = spawn("treasurechest")
+        local wilson, hammer = SpawnPrefab("wilson"), SpawnPrefab("hammer")
+        wilson.Transform:SetPosition(x, 0, z)
         local c = chest.components.container
-        with_steps(chest, { "ring" })
+        with_steps(chest, { "ring", "ring" })
+        put(c, 40, "goldnugget", 3)
+        blow(chest, wilson, hammer)
+        eq(c.numslots, 49, "one blow is not enough")
+        blow(chest, wilson, hammer)
         eq(c.numslots, 25, "5x5")
-        local hammer = SpawnPrefab("hammer")
-        c:GiveItem(hammer, 20)
-        close(chest)
+        blow(chest, wilson, hammer)
+        eq(c.numslots, 25, "a whole chest again")
+        local before = ground(x, z)
+        eq(before.goldnugget, 3, "what was inside dropped")
+        blow(chest, wilson, hammer)
         eq(c.numslots, 9, "3x3")
-        eq(hammer.components.finiteuses:GetUses(), TUNING.HAMMER_USES - 5, "hammer uses")
-        local boards, logs = 0, 0
-        for _, item in pairs(c.slots) do
-            if item.prefab == "boards" then boards = boards + item.components.stackable:StackSize() end
-            if item.prefab == "log" then logs = logs + item.components.stackable:StackSize() end
-        end
-        eq(boards, 4, "8 boards at 50%")
-        eq(logs, 4, "4 lost boards at 25% of 4 logs")
+        local g = ground(x, z)
+        eq(g.boards - (before.boards or 0), 4, "8 boards at 50%")
+        eq(g.log - (before.log or 0), 4, "4 lost boards at 25% of 4 logs")
         eq(#chest.components.upgradeablecontainer.steps, 0, "steps")
         eq(last_event().name, "upgradeablecontainer_downgraded", "event")
         eq(last_event().data.step, "ring", "event step")
         eq(last_event().data.refund.boards, 4, "event refund")
+        blow(chest, wilson, hammer)
+        eq(chest:IsValid(), true, "still standing")
+        blow(chest, wilson, hammer)
+        eq(chest:IsValid(), false, "a bare chest breaks")
+        eq(ground(x, z).boards, g.boards + 2, "vanilla loot")
+        wilson:Remove()
+        hammer:Remove()
     end)
 
-    check("hammer inside works in an ice box too", function()
-        local box = spawn("icebox")
-        local c = box.components.container
-        with_steps(box, { "ring" })
-        local hammer = SpawnPrefab("hammer")
-        eq(c:GiveItem(hammer, 20, nil, false), true, "ice box takes the hammer")
-        close(box)
-        eq(c.numslots, 9, "3x3")
+    check("every other chest is hammered down a ring too", function()
+        local wilson, hammer = spawn("wilson"), SpawnPrefab("hammer")
+        for _, prefab in ipairs({ "dragonflychest", "icebox", "saltbox", "fish_box" }) do
+            local box = spawn(prefab)
+            local c = box.components.container
+            eq(c:CanTakeItemInSlot(hammer, 1), prefab == "dragonflychest", prefab .. " takes a hammer only if vanilla does")
+            with_steps(box, { "ring" })
+            for _ = 1, 2 do blow(box, wilson, hammer) end
+            eq(c.numslots, size_slots(prefab, {}), prefab .. " back to its size")
+            eq(box:IsValid(), true, prefab .. " still standing")
+        end
+        wilson:Remove()
+        hammer:Remove()
+    end)
+
+    check("a backpack on the ground loses a page a blow and never breaks", function()
+        local pack, x, z = spawn("backpack")
+        local wilson, hammer = SpawnPrefab("wilson"), SpawnPrefab("hammer")
+        wilson.Transform:SetPosition(x, 0, z)
+        local c = pack.components.container
+        eq(pack:IsActionValid(ACTIONS.HAMMER, true), false, "nothing to take off")
+        with_steps(pack, { "page", "page" })
+        eq(pack:IsActionValid(ACTIONS.HAMMER, false), false, "left click still picks it up")
+        put(c, 2, "flint")
+        put(c, 20, "goldnugget")
+        pack.components.workable:Destroy(TheWorld)
+        eq(c.numslots, 24, "a monster does nothing to it")
+        blow(pack, wilson, hammer)
+        eq(c.numslots, 16, "2 pages")
+        eq(select(1, at(c, 2)), "flint", "page 1 stays")
+        eq(c:Has("goldnugget", 1), true, "page 3 moved to a free slot")
+        eq((ground(x, z).rope or 0) > 0, true, "rope on the ground")
+        blow(pack, wilson, hammer)
+        eq(c.numslots, 8, "1 page")
+        eq(pack:IsActionValid(ACTIONS.HAMMER, true), false, "nothing left to take off")
+        wilson.components.inventory:Equip(pack)
+        for slot = 1, 8 do if c.slots[slot] ~= nil then c:RemoveItemBySlot(slot):Remove() end put(c, slot, "rope") end
+        wilson.components.inventory:DropItem(pack)
+        eq(c.numslots, 16, "grows again")
+        pack:Remove()
+        wilson:Remove()
+        hammer:Remove()
     end)
 
     check("a kit-upgraded chest that collapses refunds and shrinks", function()
@@ -608,6 +657,7 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
     end)
 
     check("only an upgrade or an undo starts a gesture", function()
+        local wilson, hammer = spawn("wilson"), SpawnPrefab("hammer")
         for prefab in pairs({ treasurechest = true, dragonflychest = true, icebox = true, saltbox = true, fish_box = true }) do
             local chest = spawn(prefab)
             local c = chest.components.container
@@ -621,11 +671,12 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
             eq(c.numslots, size_slots(prefab, { "ring" }), prefab .. " grew")
             local up = chest._uc_gesture
             eq(up ~= nil, true, prefab .. " shows it grew")
-            put(c, 1, "hammer")
-            close(chest)
+            for _ = 1, 2 do blow(chest, wilson, hammer) end
             eq(c.numslots, size_slots(prefab, {}), prefab .. " shrank")
             eq(chest._uc_gesture ~= nil and chest._uc_gesture ~= up, true, prefab .. " shows it shrank")
         end
+        wilson:Remove()
+        hammer:Remove()
     end)
     check("every effect and animation exists in the game", function()
         local real, playing, names, inst = SpawnPrefab, false, { uc_moon_burst = SpawnPrefab("uc_moon_burst") ~= nil }, nil
@@ -821,9 +872,9 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
             take_off()
             TheWorld:DoTaskInTime(3, function()
                 report("no effect when no page is gained", #puffs == 0, table.concat(puffs, ", "))
-                put(c, 1, "hammer")
-                wilson.components.inventory:Equip(pack)
-                take_off()
+                local hammer = SpawnPrefab("hammer")
+                blow(pack, wilson, hammer)
+                hammer:Remove()
                 TheWorld:DoTaskInTime(3, function()
                     got = table.concat(puffs, ", ")
                     report("backpack undo sheds straw", c.numslots == 8 and got == "fx_grass_boat_fluff", c.numslots .. " slots, " .. got)
@@ -861,6 +912,7 @@ else
         local f = assert(found[9], "piggyback not found")
         eq(f.inst.components.container.numslots, 36, "slots")
         eq(f.slot, 30, "gold slot")
+        eq(f.inst:HasTag("HAMMER_workable"), true, "can be hammered")
     end)
     check("ice box loads at 5x5", function()
         local f = assert(found[11], "ice box not found")

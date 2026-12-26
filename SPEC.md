@@ -143,9 +143,9 @@ of what it cost, where `depth` counts the upgrades before it: 1 per ring or page
 | How | Option | Default base | Base container (vanilla) |
 |---|---|---|---|
 | Deconstruction Staff | "Deconstruction Staff returns" | 80% | 100% of the recipe |
-| Hammer, or an explosion (both finish `workable`) | "Hammer returns" | 50% | 50% of the recipe |
+| Monster or explosion (both finish `workable`), or a hammer with the undo off | "Hammer returns" | 50% | 50% of the recipe |
 | Fire | "Fire leaves" | 20% | nothing |
-| Hammer inside the container (one step down) | uses the hammer rate of that step | | |
+| Player's hammer (one step down) | uses the hammer rate of that step | | |
 
 Amounts per material are summed over all steps, then rounded at random: 4.3 boards give 4, or 5 with 30% chance. On average the return is exact, and a material whose step cost is 1 (gears, blue gem) can come back.
 
@@ -164,9 +164,13 @@ Gears, blue gem, salt crystals, nitre and pig skin have no recipe here; their lo
 
 Option "Return raw ingredients": off; normal (staff 25%, hammer 25%, fire 10%, default); high (50%, 50%, 20%).
 
-### Hammer inside
+### Hammer undo
 
-Empty the container except for one hammer and close it (chests) or unequip it (backpacks). The hammer loses 5 uses (and breaks if it had 5 or fewer), the last upgrade is undone, and its refund goes into the container; what doesn't fit drops on the ground. A backpack loses its last page. Option "Undo with a hammer", default on.
+A player who hammers down an upgraded chest (2 blows, like any chest) takes off its last upgrade instead of breaking it, and the chest is whole again; one with no upgrades left breaks as in vanilla. The refund of that upgrade drops next to it. As in vanilla, each blow makes a chest drop what it holds (the Tin Fishin' Bin keeps it; what no longer fits drops). A chest on fire breaks at once. Monsters and explosions also break it at once, with the refund of every upgrade.
+
+A backpack on the ground with extra pages can be hammered too (a `workable` that only counts players): each blow takes off the last page, its items move to free slots or drop, and the backpack never breaks. Hammering is the right button, so the left one still picks it up.
+
+Option "Undo with a hammer", default on. Off: a hammer breaks the whole chest and does nothing to backpacks.
 
 ### Fire
 
@@ -187,7 +191,7 @@ Chest at 9x9 (48 boards in upgrades), expected values:
 | How | Upgrades return | Base chest |
 |---|---|---|
 | Staff | ~31 boards, ~17 logs | 3 boards |
-| Hammer | ~19 boards, ~29 logs | 2 boards |
+| Broken at once (monster, explosion) | ~19 boards, ~29 logs | 2 boards |
 | Fire | ~8 boards, ~16 logs | nothing |
 
 ## Network and client layout
@@ -197,7 +201,7 @@ Chest at 9x9 (48 boards in upgrades), expected values:
 - Client widget data is applied before the container's classified attaches, so its slot count matches the server. If a client's definition is unsupported, it builds a centered plain chest grid at the vanilla chest spacing, or pages of the server's slots per page.
 - `containers.MAXITEMSLOTS` is raised to at least 110 (the Tin Fishin' Bin at 11 by 10; every backpack cap fits under it). It doesn't depend on options, so clients and servers always agree. Each container entity keeps that many slot net vars; only slots that change send anything.
 - Upgraded chest panels use the vanilla background scaled to the grid. Slots shrink when the grid passes 600 widget units tall or 900 wide, and the top edge stays where the vanilla panel's top is.
-- Ice Box, Salt Box and Tin Fishin' Bin also accept their upgrade materials in any slot, and hammers while "Undo with a hammer" is on.
+- Ice Box, Salt Box and Tin Fishin' Bin also accept their upgrade materials in any slot.
 
 ## Compatibility phase 1
 
@@ -299,5 +303,5 @@ Nothing of the mod's own runs per tick or on a timer, except the upgrade effects
 ## Testing
 
 - **Outside the game (`lua5.1 tests/run.lua`):** border and center slots for every container and size, ring/column/row checks and their limits, step costs (51 boards to 9x9, salt and scales), slot remapping, refund rates and decay, random rounding with a fixed random source, raw returns, grid positions and scale, page math and caps, weight curves and the riding/mighty/wimpy multiplier, hints, string keys per language.
-- **In game, server side (`tests/ingame.lua`):** ring growth and remapping to 9x9, a wrong border slot, Ice Box, Salt Box (2 per slot) and Scaled Chest (scale) upgrades, the Elastispacer rule both ways, the Insulated Pack's cold page, backpack pages to the cap and their speed, Wolfgang mighty and wimpy, per-character lines and Wes's mime, Wortox's hops, hammer inside, hammer, staff, Krampus Sack staff, fire, collapse, the upgrade and undo effects, and sizes and slots after save and reload.
+- **In game, server side (`tests/ingame.lua`):** ring growth and remapping to 9x9, a wrong border slot, Ice Box, Salt Box (2 per slot) and Scaled Chest (scale) upgrades, the Elastispacer rule both ways, the Insulated Pack's cold page, backpack pages to the cap and their speed, Wolfgang mighty and wimpy, per-character lines and Wes's mime, Wortox's hops, hammering chests and backpacks down, breaking a chest at once, staff, Krampus Sack staff, fire, collapse, the upgrade and undo effects, and sizes and slots after save and reload.
 - **In game, client side:** `CHECKLIST.md`, by hand.

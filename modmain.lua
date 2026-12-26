@@ -128,7 +128,7 @@ local function EffectiveEnabled(prefab)
 end
 
 cfg.enabled_for = EffectiveEnabled
-widgets.set_options(EffectiveEnabled, cfg.hammer_downgrade)
+widgets.set_enabled(EffectiveEnabled)
 
 local function ParamsFor(prefab, def)
     local params = def.params
@@ -296,11 +296,15 @@ local function HookPrefab(prefab)
 
         local workable = inst.components.workable
         if workable ~= nil then
+            inst._uc_work = workable.workleft -- hits a whole one takes
             workable.onfinish = WrapFinish(workable.onfinish)
             local SetOnFinishCallback = workable.SetOnFinishCallback
             function workable:SetOnFinishCallback(fn)
                 SetOnFinishCallback(self, WrapFinish(fn))
             end
+        end
+        if def.kind == "pack" and cfg.hammer_downgrade then
+            inst.components.upgradeablecontainer:MakeHammerable()
         end
         if prefab == "krampus_sack" and cfg.krampus_staff then
             inst.no_delete_on_deconstruct = true
@@ -794,6 +798,18 @@ OnDeconstruct = function(inst)
     end
 end
 
+-- A player who hammers an upgraded chest down takes off its last upgrade, and
+-- the chest is whole again. One on fire breaks as usual, which puts it out.
+local function HammeredOff(inst, worker)
+    if not cfg.hammer_downgrade or worker == nil or not worker:HasTag("player")
+        or inst.components.burnable ~= nil and inst.components.burnable:IsBurning()
+        or not inst.components.upgradeablecontainer:Undo() then
+        return false
+    end
+    inst.components.workable:SetWorkLeft(inst._uc_work)
+    return true
+end
+
 -- Hammer and explosions both finish `workable`. Upgraded chests swap the
 -- callback later (chest upgrade kit), so every callback set gets wrapped.
 WrapFinish = function(fn)
@@ -801,6 +817,9 @@ WrapFinish = function(fn)
         return nil
     end
     return function(inst, worker, ...)
+        if HammeredOff(inst, worker) then
+            return
+        end
         local uc = inst.components.upgradeablecontainer
         local pos = inst:GetPosition()
         fn(inst, worker, ...)

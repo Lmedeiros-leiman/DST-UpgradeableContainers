@@ -12,7 +12,7 @@
 - [ ] Ice Box: you can place gears, blue gems and cut stone into it.
 - [ ] Empty chest: border slots show faded boards (Ice Box: gears, blue gem, cut stone; Scaled Chest: a scale in the center). Items put on them cover the picture; at 9x9 no picture shows. Salt Box: each border slot says "x2"; with one salt in, "1/2" in red, readable next to the item's own number; with two, nothing.
 - [ ] Grow each chest, about 1.4 s each: the Chest is hammered on, shakes harder, then its lid pops and drops; the Scaled Chest breathes in, yawns, and shuts with dust and golden sparkles; the Ice Box springs open, knocks twice and slams with snow; the Salt Box pops its lid in a spray of salt; the Tin Fishin' Bin is hauled wider and a fish splashes. Each in front of the chest, never disappearing, then it sits closed; opening it halfway through works and leaves it at its normal size. No sound is too loud, too quiet or tiresome the fifth time. A close that upgrades nothing shows nothing. Same with a skinned chest.
-- [ ] Hammer inside a chest, shorter: the Chest's lid hops and drops a splinter, the Scaled Chest sags and sheds scales, the Ice Box breaks off ice, the Salt Box lumps of salt, the Tin Fishin' Bin draws in and bubbles, each with its own sound.
+- [ ] Hammer an upgraded chest, shorter: the Chest's lid hops and drops a splinter, the Scaled Chest sags and sheds scales, the Ice Box breaks off ice, the Salt Box lumps of salt, the Tin Fishin' Bin draws in and bubbles, each with its own sound.
 - [ ] Chest with a ring, Elastispacer on it: nothing is used, your character says a line about the chest being grown already. Plain chest with the Elastispacer: no faded materials, and boards in the border don't grow it.
 
 ## Backpacks
@@ -28,14 +28,14 @@
 - [ ] Insulated Pack with 2 pages: page 1 slots are blue, page 2 slots are not; in the integrated bar too.
 - [ ] Backpack with pages: empty slots on every page show faded rope; at the cap they don't. Rope on page 1 only: unequipping adds no page.
 - [ ] Integrated backpack: "< 1/3 >" sits beside the row, readable, no taller than a slot, without covering the equip slots or the bar's arrow. Left is the previous page, right the next. The arrows are the carved wooden ones of the crafting menu and turn gold under the mouse.
-- [ ] Take off each backpack as it gains a page: just after it lands, the Backpack pulls in grass and is knotted and pulled tight, the Piggyback swells (oink) and flops into mud, the Insulated Pack shivers and vents cold air, the Chef Pouch puffs turmeric and paprika, the Krampus Sack slurps in rope and rattles its chains, each with its own sound. None looks like danger or like the fall. By swapping it for armor too. With a hammer inside, in the same order: slumps and sheds straw, peels off hide (grunt), clunks and sheds fur, drops dried pepper, coughs up rope. Picked up mid-swell, the Piggyback is its normal size when dropped again. Nothing when no page is gained.
+- [ ] Take off each backpack as it gains a page: just after it lands, the Backpack pulls in grass and is knotted and pulled tight, the Piggyback swells (oink) and flops into mud, the Insulated Pack shivers and vents cold air, the Chef Pouch puffs turmeric and paprika, the Krampus Sack slurps in rope and rattles its chains, each with its own sound. None looks like danger or like the fall. By swapping it for armor too. Hammered on the ground, in the same order: slumps and sheds straw, peels off hide (grunt), clunks and sheds fur, drops dried pepper, coughs up rope. Picked up mid-swell, the Piggyback is its normal size when dropped again. Nothing when no page is gained.
 - [ ] Put on a 6-page Backpack as Wilson, Wolfgang and Wes: each says their own line in a speech bubble (Wes mimes).
 - [ ] As Wilson, take the 6-page Backpack off and put it back on right away: no second line. Wait 30 seconds and put it on again: he speaks.
 - [ ] Wortox in a Backpack with 2 extra pages: a right-click hop on a far spot makes him walk closer than without the pack before hopping; the map hop shows more souls for the same spot. With 4 extra pages: no hop on right-click or map, and he says why when he puts it on.
 
 ## Refunds
 
-- [ ] Hammer inside: chest shrinks by a ring, materials appear inside.
+- [ ] Two blows with a hammer: the chest shrinks by a ring and materials drop. With a hammer in hand, right click on a dropped backpack with pages takes one off; left click still picks it up.
 - [ ] Deconstruction Staff on an upgraded chest, on a Krampus Sack with pages (sack stays, one page), and on a Krampus Sack with one page (staff can't target it).
 - [ ] Set fire to an upgraded chest: materials drop as it burns; with "Smoldering refund" above 0%, some smolder.
 

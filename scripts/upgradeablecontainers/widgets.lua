@@ -9,7 +9,6 @@ local cache = {}
 local unresolved = {} -- prefab -> { kind, params } for layouts this side cannot use
 local resolver
 local enabled
-local hammer_downgrade = false
 local disabled = {}
 
 local function copy(t)
@@ -93,15 +92,12 @@ local function itemtest(data, prefab, def)
     if original == nil then
         return
     end
-    local allow_materials = enabled ~= nil and enabled(prefab) or false
-    local materials = allow_materials and rules.materials(def) or {}
-    local allow_hammer = hammer_downgrade
-    if not allow_materials and not allow_hammer then
+    if enabled == nil or not enabled(prefab) then
         return
     end
+    local materials = rules.materials(def)
     data.itemtestfn = function(container, item, slot)
         return materials[item.prefab] == true
-            or (allow_hammer and item:HasTag("HAMMER_tool"))
             or original(container, item, slot)
     end
 end
@@ -110,9 +106,8 @@ function M.set_resolver(fn)
     resolver = fn
 end
 
-function M.set_options(enabledfn, allow_hammer)
+function M.set_enabled(enabledfn)
     enabled = enabledfn
-    hammer_downgrade = allow_hammer == true
 end
 
 -- A def whose layout this side can't use. If the server still sends a size

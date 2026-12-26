@@ -49,9 +49,9 @@ Only the Insulated Pack's first page keeps food cold; its slots are tinted blue.
 
 **Weight.** Every extra page slows you down, the first ones the most: a full Backpack walks at 0.60, a full Piggyback at 0.72, a full Krampus Sack at 0.67 (never slower than carrying a statue). Riding and mighty Wolfgang, who ignore slow gear in vanilla, still feel half of it; wimpy Wolfgang feels a quarter more. Put on a heavy one and your character will let you know, in their own words. Wortox can wear any backpack, but an upgraded one other than the Krampus Sack shortens his soul hops by its weight (half again as much on an unexplored map, down to a tenth once he has explored it all), and a very heavy one (past 1.5x) keeps him from hopping at all.
 
-**Undo.** Leave only a hammer inside and close the container (backpacks: unequip it). The last upgrade comes off, 5 hammer uses are spent, and part of its materials goes back into the container.
+**Undo.** Hammer the chest: its last upgrade comes off instead of the chest breaking, and part of the materials drops. Keep going to take off the rest; with none left, it breaks as usual. Like any hammered chest, it drops what it holds. For a backpack, drop it and hammer it: each blow takes off a page, and the backpack itself never breaks.
 
-**Taking it apart.** With default options, the first upgrade returns 80% of its materials with the Deconstruction Staff, 50% with a hammer or an explosion, and 20% when the container burns. Each later ring or page returns 15% less of that rate, down to 40% of it (staff: 80, 68, 56, 44, then 32%). Part of what's lost comes back as raw ingredients (logs for boards, cut grass for rope). An option makes stacks dropped by fire start smoldering.
+**Taking it apart.** With default options, the first upgrade returns 80% of its materials with the Deconstruction Staff, 50% with a hammer or when a monster or an explosion breaks it, and 20% when the container burns. Each later ring or page returns 15% less of that rate, down to 40% of it (staff: 80, 68, 56, 44, then 32%). Part of what's lost comes back as raw ingredients (logs for boards, cut grass for rope). An option makes stacks dropped by fire start smoldering.
 
 The staff can also take the extra pages off a Krampus Sack lying on the ground. The sack stays, back at one page.
 
@@ -106,8 +106,8 @@ A container that burns or comes apart loses its steps right after its refund dro
 | Event | When | Extra data |
 |---|---|---|
 | `upgradeablecontainer_upgraded` | a container grew | `step`: the step added |
-| `upgradeablecontainer_downgraded` | the hammer inside undid a step | `step`: the step removed; `refund`: `{ [prefab] = count }` put into the container |
-| `upgradeablecontainer_refunded` | the staff, a hammer, an explosion or fire took all upgrades off | `way`: `"staff"`, `"hammer"` or `"fire"`; `lost`: the steps before; `refund`: `{ [prefab] = count }` dropped |
+| `upgradeablecontainer_downgraded` | a player's hammer took off a step | `step`: the step removed; `refund`: `{ [prefab] = count }` dropped |
+| `upgradeablecontainer_refunded` | the staff, a monster, an explosion, fire, or a hammer with the undo option off took all upgrades off | `way`: `"staff"`, `"hammer"` or `"fire"`; `lost`: the steps before; `refund`: `{ [prefab] = count }` dropped |
 
 When a hammer or an explosion removes the container, the refund comes after the removal, so only `TheWorld` listeners get `upgradeablecontainer_refunded`; listen there for refunds. When the container survives (a Krampus Sack, a chest collapsed into a pile), it still has its old slot count during the event and shrinks right after.
 
