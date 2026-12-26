@@ -54,15 +54,22 @@ local RAW = {
 -- Backpack slowdown option: how much of the page weight curve applies.
 local SLOW_SCALE = { off = 0, light = 0.5, normal = 1, heavy = 1.3 }
 
+-- These three also set the cost: true is on with the full cost, a string is on
+-- with the cheaper one, false is off (containers already expanded keep the full
+-- cost for their refunds).
 local packs = GetModConfigData("packs")
+local scaled = GetModConfigData("dragonflychest")
+local salt = GetModConfigData("saltbox")
+local hops = GetModConfigData("wortox_hops")
+local packs_on = packs ~= false
 local cfg = {
     enabled = {
         treasurechest = GetModConfigData("chest"),
-        dragonflychest = GetModConfigData("dragonflychest"),
+        dragonflychest = scaled ~= false,
         icebox = GetModConfigData("icebox"),
-        saltbox = GetModConfigData("saltbox"),
+        saltbox = salt ~= false,
         fish_box = GetModConfigData("fish_box"),
-        backpack = packs, icepack = packs, spicepack = packs, piggyback = packs, krampus_sack = packs,
+        backpack = packs_on, icepack = packs_on, spicepack = packs_on, piggyback = packs_on, krampus_sack = packs_on,
     },
     other_mods = GetModConfigData("other_mods") ~= false,
     max_extra = GetModConfigData("max_size"),
@@ -77,7 +84,7 @@ local cfg = {
     raw = RAW[GetModConfigData("raw")] or RAW.normal,
     refund_decay = GetModConfigData("refund_decay"),
     smolder = GetModConfigData("smolder"),
-    krampus_staff = GetModConfigData("krampus_staff"),
+    krampus_staff = GetModConfigData("krampus_factor") ~= 0,
     krampus_factor = GetModConfigData("krampus_factor"),
     slow_scale = SLOW_SCALE[GetModConfigData("pack_slow")] or SLOW_SCALE.normal,
     mount_share = GetModConfigData("mount_weight"),
@@ -85,16 +92,16 @@ local cfg = {
     insulated_first_page = GetModConfigData("insulated_first_page"),
     kit_exclusive = GetModConfigData("kit_exclusive"),
     hints = GetModConfigData("hints"),
-    wortox_no_hop = GetModConfigData("wortox_no_hop"),
-    wortox_explore = GetModConfigData("wortox_explore"),
+    wortox_no_hop = hops ~= "off",
+    wortox_explore = hops ~= "off" and hops ~= "weight",
     heavy_lines = GetModConfigData("heavy_lines"),
     effects = GetModConfigData("effects") ~= false,
 }
-rules.PACK_FILL_ALL = GetModConfigData("pack_fill") ~= "first"
-if GetModConfigData("salt_two_per_slot") then
+rules.PACK_FILL_ALL = packs ~= "first"
+if salt ~= "one" then
     rules.salt_two_per_slot(rules.DEFS)
 end
-if GetModConfigData("scale_in_center") then
+if scaled ~= "boards" then
     rules.scale_in_center(rules.DEFS)
 end
 for prefab, enabled in pairs(cfg.enabled) do

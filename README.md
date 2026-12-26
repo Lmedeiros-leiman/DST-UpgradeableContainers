@@ -30,19 +30,19 @@ This mod doesn't share the original's code: it was written from scratch, from th
 | Scaled Chest | boards, a dragon scale in the center slot |
 | Ice Box | gears along the top row, a blue gem in the center slot, cut stone in the other border slots |
 | Salt Box | 2 salt crystals in each border slot, a blue gem in the center slot |
-| Tin Fishbin | rope |
+| Tin Fishin' Bin | rope |
 
 When it works you see it: a chest is hammered on and pops its lid, a Scaled Chest yawns, an Ice Box slams in a burst of snow, a Piggyback swells up, and so on, one for each container.
 
 A chest takes either rings or the Elastispacer, not both.
 
-**Backpacks.** Fill every slot of every page with the material (one in each slot) and unequip the backpack: it gains a page, and each new page costs more than the last, up to 48 slots, 56 for the Krampus Sack (Backpack 6 pages, Spicepack 8, Piggyback 4, Krampus Sack 4). Arrows above and below the backpack switch pages. With a controller, open the inventory and press L1 or R1 (the camera's rotate buttons), or push the cursor past the last backpack slot (or before the first).
+**Backpacks.** Fill every slot of every page with the material (one in each slot) and unequip the backpack: it gains a page, and each new page costs more than the last, up to 48 slots, 56 for the Krampus Sack (Backpack 6 pages, Chef Pouch 8, Piggyback 4, Krampus Sack 4). Arrows above and below the backpack switch pages. With a controller, open the inventory and press L1 or R1 (the camera's rotate buttons), or push the cursor past the last backpack slot (or before the first).
 
 | Backpack | Material |
 |---|---|
 | Backpack, Krampus Sack | rope |
 | Insulated Pack | electrical doodads |
-| Spicepack | nitre |
+| Chef Pouch | nitre |
 | Piggyback | pig skin |
 
 Only the Insulated Pack's first page keeps food cold; its slots are tinted blue.
@@ -57,7 +57,15 @@ The staff can also take the extra pages off a Krampus Sack lying on the ground. 
 
 ## Options
 
-All server options; see `modinfo.lua`. Each container type can be turned off, along with upgrades registered by other mods, each refund, the max size, the upgrade mode (ring, row/column, both), the backpack upgrade cost (every slot or only the first page), the backpack slot cap, the weight and who feels it, the Insulated Pack's cold page, the Elastispacer rule, the Salt Box and Scaled Chest costs, refund decay, the material hints, the upgrade effects, the hammer undo and the Krampus Sack staff.
+All server options, in five groups on the mod's configuration screen; the defaults and values are in [SPEC.md](SPEC.md#options-server).
+
+- **Chests:** turn each one off, pick the cheaper Scaled Chest or Salt Box cost, the largest size, growing by full border or by row and column, and whether the Elastispacer and upgrades go together.
+- **Backpacks:** off, or fill every page or only the first for a new one; the slot limit; the slowdown; which Insulated Pack pages are cold.
+- **Who the slowdown affects:** riders, Wolfgang, Wortox's hops, and when characters complain.
+- **Getting materials back:** the hammer undo, and what the staff, a hammer and fire return.
+- **Visuals and other mods:** the material pictures, the upgrade effects, and containers added by other mods.
+
+For an easier game, change three: "Expand backpacks" to "Fill first page", "Backpack slot limit" to "Max" and "Backpack slowdown" to "Off".
 
 **Languages.** Speech and page buttons in English, Portuguese, Spanish, Russian and Chinese (simplified and traditional), each written after the game's own translation of that character. Options in English and Portuguese.
 
@@ -82,7 +90,7 @@ defs.some_vanilla_prefab = false -- opt out
 
 Set `all_clients_require_mod = true` so every client registers the same rule. Chests need `border`; optional material fields are `top`, `center`, `line_first`, `col_first` and `row_first`, with per-material `counts` (whole numbers from 1 to 999). Packs need `material` and `full` (the walk speed the pages approach, absolute: a pack's own speed is 1, the Piggyback's 0.9); `r` defaults to the Backpack curve, and `round_up` lets the last page pass the configured cap. Either kind can set `params` to a widget params table or to the name of an entry in `containers.params`.
 
-The mod reads chest columns, rows and spacing from the real row-major slot positions. It reads pack page size from the real slot count. It never changes shared `containers.params` entries. A registry rule replaces the built-in rule for that prefab; `false` opts out. The `Containers registered by other mods` option controls these rules, and a registered vanilla prefab also needs its built-in option enabled.
+The mod reads chest columns, rows and spacing from the real row-major slot positions. It reads pack page size from the real slot count. It never changes shared `containers.params` entries. A registry rule replaces the built-in rule for that prefab; `false` opts out. The `Containers from other mods` option controls these rules, and a registered vanilla prefab also needs its built-in option enabled.
 
 Unsupported layouts are skipped with one log line per prefab. This includes specific-item slots, dynamic slot positions or scale, non-grid chest positions, mismatched chest slot counts, malformed rules, and packs whose second page would exceed 110 slots. A client that cannot resolve an upgraded layout uses a centered plain grid, or the server's slots per page, so the slots remain reachable. Containers that redo their widget setup after spawn (Chester-style forms) aren't supported.
 
@@ -103,7 +111,7 @@ A container that burns or comes apart loses its steps right after its refund dro
 
 When a hammer or an explosion removes the container, the refund comes after the removal, so only `TheWorld` listeners get `upgradeablecontainer_refunded`; listen there for refunds. When the container survives (a Krampus Sack, a chest collapsed into a pile), it still has its old slot count during the event and shrinks right after.
 
-**Other changes.** `containers.MAXITEMSLOTS` is raised to at least 110 (a Tin Fishbin at 11 by 10). Each prefab and size gets its own widget params table, shared by instances of that size; shared `containers.params` tables are not changed. Register a rule before prefab registration so the hook can be installed.
+**Other changes.** `containers.MAXITEMSLOTS` is raised to at least 110 (a Tin Fishin' Bin at 11 by 10). Each prefab and size gets its own widget params table, shared by instances of that size; shared `containers.params` tables are not changed. Register a rule before prefab registration so the hook can be installed.
 
 ## Development
 
