@@ -2,3 +2,4 @@
 # The newest line per channel is what that item has now.
 #
 # uploaded (UTC)       | channel | version | commit  | workshop id
+2026-12-26T16:09:38Z | test    | 0.2.0   | ce2224a | 3863714775
