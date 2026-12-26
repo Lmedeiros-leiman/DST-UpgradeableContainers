@@ -308,6 +308,14 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
         eq(c.numslots, def.n * 2, "page added")
         eq(pack._uc_a:value(), 2, "absolute page count")
         for slot = 1, def.n do eq(c.slots[slot], nil, "material consumed in slot " .. slot) end
+        local wilson, hammer = SpawnPrefab("wilson"), SpawnPrefab("hammer")
+        wilson.Transform:SetPosition(pack.Transform:GetWorldPosition())
+        for slot = 1, def.n * 2 do put(c, slot, def.material) end
+        c:Open(wilson)
+        blow(pack, wilson, hammer)
+        eq(c.numslots, def.n, "hammered open: loses its page, no upgrade first")
+        wilson:Remove()
+        hammer:Remove()
     end)
 
     -- The state is set directly: other mods (e.g. difficulty mods) move the
@@ -501,7 +509,12 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
         eq(c:IsOpen(), false, "shut by the blow")
         eq(c.numslots, 20, "no upgrade")
         eq(c:Has("rope", 14), true, "rope still inside")
+        c:Open(wilson)
         bin.components.workable:SetWorkLeft(2)
+        bin.components.workable:WorkedBy(wilson, 1) -- a charge, not a hammer
+        eq(c.numslots, 20, "no upgrade by a charge")
+        bin.components.workable:SetWorkLeft(2)
+        bin.components.workable.lastworktime = nil -- later
         c:Open(wilson)
         c:Close(wilson)
         eq(c.numslots, 42, "a player closing it does upgrade")

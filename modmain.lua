@@ -771,14 +771,15 @@ end
 local hammered
 
 OnClose = function(inst)
-    if inst == hammered then
-        return -- the blow shut it: not a player closing it to upgrade
+    local workable = inst.components.workable
+    if workable ~= nil and workable.lastworktime == G.GetTime() then
+        return -- a blow shut it: not a player closing it to upgrade
     end
     inst.components.upgradeablecontainer:TryUpgrade()
 end
 
 OnPackClose = function(inst)
-    if inst.components.equippable == nil then
+    if inst.components.equippable == nil and inst ~= hammered then
         inst.components.upgradeablecontainer:TryUpgrade()
     end
 end
@@ -830,11 +831,13 @@ G.ACTIONS.HAMMER.validfn = function(act)
     return ValidHammer(act)
 end
 G.ACTIONS.HAMMER.fn = function(act)
-    if HitsPages(act) then
-        return act.target.components.upgradeablecontainer:Undo()
-    end
     hammered = act.target
-    local ok, reason = Hammer(act)
+    local ok, reason
+    if HitsPages(act) then
+        ok = hammered.components.upgradeablecontainer:Undo()
+    else
+        ok, reason = Hammer(act)
+    end
     hammered = nil
     return ok, reason
 end
