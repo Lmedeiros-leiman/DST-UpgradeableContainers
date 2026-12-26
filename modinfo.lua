@@ -64,7 +64,7 @@ configuration_options = {
         { description = T("Boards only", "Só tábuas"), data = "boards" },
         { description = T("Off", "Desligado"), data = false, hover = KEEPS },
     }, true, "dragonflychest",
-        T("Boards in every border slot, then close the lid. With the scale, each upgrade costs a Dragonfly drop.", "Tábuas em todos os slots da borda, depois feche a tampa. Com a escama, cada ampliação custa um item da Libélula.")),
+        T("Boards in every border slot, then close the lid. The scale is a Dragonfly drop, so upgrades cost more.", "Tábuas em todos os slots da borda, depois feche a tampa. A escama vem da Libélula, então ampliar custa mais.")),
     toggle("icebox", T("Ice Box", "Geladeira"),
         T("Gears along the top row, a blue gem in the center, cut stone in the other border slots.", "Engrenagens na linha de cima, pedra preciosa azul no centro, pedra cortada no resto da borda."), KEEPS),
     choice(T("Salt Box", "Caixa de Sal"), {
@@ -86,7 +86,7 @@ configuration_options = {
         { description = T("Row or column", "Linha ou coluna"), data = "rowcol", hover = T("Fill the right column or the bottom row: it grows on that side.", "Encha a coluna da direita ou a linha de baixo: cresce naquele lado.") },
         { description = T("Both", "Os dois"), data = "both", hover = T("Players choose which slots to fill.", "O jogador escolhe quais slots encher.") },
     }, "ring", "mode",
-        T("Which slots to fill for an upgrade. A row or column is smaller and cheaper.", "Quais slots encher para ampliar. Linha ou coluna cresce menos e custa menos.")),
+        T("Which slots to fill. A row or column is smaller and cheaper. The materials above are for the full border.", "Quais slots encher. Linha ou coluna cresce menos e custa menos. Os materiais acima são os da borda inteira.")),
     choice(T("Elastispacer + upgrades", "Elastispaçador + ampliação"), {
         { description = T("Not together", "Não juntos"), data = true, hover = T("Each chest takes one or the other.", "Cada baú aceita um ou outro.") },
         { description = T("Allowed", "Permitido"), data = false, hover = T("A 9x9 chest can hold endless stacks.", "Um baú 9x9 pode ter pilhas infinitas.") },
@@ -99,7 +99,7 @@ configuration_options = {
         { description = T("Fill first page", "Encher a 1ª"), data = "first", hover = T("Fill only the first page: every page costs the same.", "Encha só a primeira página: toda página custa o mesmo.") },
         { description = T("Off", "Desligado"), data = false, hover = T("Ones already expanded keep their size.", "As já ampliadas mantêm o tamanho.") },
     }, true, "packs",
-        T("Fill the slots with rope (some packs take doodads, nitre or pig skin), then drop the backpack: it gains a page.", "Encha os slots de corda (algumas pedem treco elétrico, salitre ou pele de porco) e largue a mochila: ela ganha uma página.")),
+        T("Fill the slots with rope (some packs take doodads, nitre or pig skin), then take the backpack off: it gains a page.", "Encha os slots de corda (algumas pedem treco elétrico, salitre ou pele de porco) e tire a mochila: ela ganha uma página.")),
     choice(T("Backpack slot limit", "Limite de slots da mochila"), {
         { description = "32", data = 32, hover = T("Pages: Backpack 4, Chef Pouch 5, Piggyback 2, Krampus 3 (42 slots)", "Páginas: Mochila 4, Mestre-cuca 5, Porco 2, Krampus 3 (42 slots)") },
         { description = "48", data = 48, hover = T("Pages: Backpack 6, Chef Pouch 8, Piggyback 4, Krampus 4 (56 slots)", "Páginas: Mochila 6, Mestre-cuca 8, Porco 4, Krampus 4 (56 slots)") },
@@ -131,7 +131,7 @@ configuration_options = {
         T("Backpack pages slow wimpy Wolfgang a bit more: 54% speed instead of 60% with a 6-page Backpack.", "As páginas atrasam mais o Wolfgang fraco: 54% da velocidade em vez de 60% com a Mochila de 6 páginas.")),
     choice(T("Wortox: shorter soul hops", "Wortox: saltos mais curtos"), {
         { description = T("Weight + map", "Peso + mapa"), data = "explore", hover = T("Shorter on an unexplored map, almost normal once it is all explored.", "Mais curto no mapa inexplorado, quase normal com tudo explorado.") },
-        { description = T("Weight only", "Só o peso"), data = "weight", hover = T("Hops shrink as much as his walking speed.", "O salto encurta tanto quanto a velocidade dele.") },
+        { description = T("Weight only", "Só o peso"), data = "weight", hover = T("Hops shrink as much as the extra pages slow him.", "O salto encurta tanto quanto as páginas extras o atrasam.") },
         { description = T("Off", "Desligado"), data = "off" },
     }, "explore", "wortox_hops",
         T("Expanded backpacks shorten his soul hops. If one slows him by over a third, he can't hop. The Krampus Sack doesn't count.", "Mochila ampliada encurta o salto de alma. Se atrasar mais de um terço, ele não salta. A do Krampus não conta.")),
@@ -141,11 +141,11 @@ configuration_options = {
         { description = T("20% slower", "20% mais lento"), data = 0.20 },
         { description = T("30% slower", "30% mais lento"), data = 0.30 },
     }, 0.20, "heavy_lines",
-        T("They say a line when they put on an expanded backpack that slows them at least this much.", "Eles soltam uma fala ao vestir uma mochila ampliada que os atrasa pelo menos isto.")),
+        T("They say a line when they put on an expanded backpack that slows walking at least this much.", "Eles soltam uma fala ao vestir uma mochila ampliada que atrasa o andar pelo menos isto.")),
 
     section("title_back", T("Getting materials back", "Materiais de volta")),
     toggle("hammer_downgrade", T("Undo with a hammer", "Desfazer com martelo"),
-        T("Leave only a hammer inside, then close the chest or drop the backpack. The last upgrade comes off for 5 hammer uses.", "Deixe só um martelo dentro e feche o baú ou largue a mochila. A última ampliação sai e gasta 5 usos do martelo.")),
+        T("Leave only a hammer inside, then close the chest or take the backpack off. The last upgrade comes off for 5 hammer uses.", "Deixe só um martelo dentro e feche o baú ou tire a mochila. A última ampliação sai e gasta 5 usos do martelo.")),
     percents("refund_staff", T("Deconstruction Staff returns", "Cajado devolve"),
         T("Share of the first upgrade's materials you get back when you use the Deconstruction Staff.", "Parte dos materiais da primeira ampliação que volta ao usar o Cajado da desconstrução."), { 0, 25, 50, 60, 80, 100 }, 80, RAW_STAYS),
     percents("refund_hammer", T("Hammer returns", "Martelo devolve"),
@@ -163,7 +163,7 @@ configuration_options = {
     }, "normal", "raw",
         T("Part of the boards, rope, cut stone and doodads you lose comes back as logs, grass, rocks and so on.", "Parte das tábuas, cordas, pedras e trecos perdidos volta como toras, grama, rochas e assim por diante.")),
     percents("smolder", T("Fire leftovers smolder", "Sobras do fogo fumegam"),
-        T("Chance that each stack left by a fire is smoldering and may burn too.", "Chance de cada pilha que sobra do fogo sair fumegando e poder queimar também."), { 0, 10, 30, 50 }, 0),
+        T("Chance that each stack that can burn is left smoldering and may burn too.", "Chance de cada pilha inflamável que sobra sair fumegando e poder queimar também."), { 0, 10, 30, 50 }, 0),
     choice(T("Krampus Sack: staff returns", "Krampus: cajado devolve"), {
         { description = T("Off", "Desligado"), data = 0, hover = T("The staff does nothing to a Krampus Sack.", "O cajado não faz nada na Mochila do Krampus.") },
         { description = "25%", data = 0.25 },

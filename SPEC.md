@@ -116,7 +116,7 @@ Wortox can wear any backpack. A backpack with extra pages, other than the Krampu
 
 The penalty follows the actual speed, so the "Backpack slowdown" option moves it too (off: full hops).
 
-Exploring shapes it ("Weight + map" in the same option, the default; no skill needed). With `explored` the share of the map he has seen (`GetSeeableTilePercent`, the same number vanilla's Capricious Movement reads on both sides), the reach penalty is `1 + (penalty - 1) * (0.10 + 1.40 * (1 - explored)^2)`: unexplored the weight counts 1.5 times, it falls fast at first (half the map explored: 0.45 times) and ends at 0.10 times with the whole map. The cut past `HOP_LIMIT` uses the raw penalty and doesn't move. Capricious Movement still cheapens map hops on top, as in vanilla. Option off: the plain penalty, reach = speed.
+Exploring shapes it ("Weight + map" in the same option, the default; no skill needed). With `explored` the share of the map he has seen (`GetSeeableTilePercent`, the same number vanilla's Capricious Movement reads on both sides), the reach penalty is `1 + (penalty - 1) * (0.10 + 1.40 * (1 - explored)^2)`: unexplored the weight counts 1.5 times, it falls fast at first (half the map explored: 0.45 times) and ends at 0.10 times with the whole map. The cut past `HOP_LIMIT` uses the raw penalty and doesn't move. Capricious Movement still cheapens map hops on top, as in vanilla. "Weight only": the plain penalty. Off: hops as in vanilla.
 
 | Pack (normal weight), reach | 1 extra page | 2 | 3 | 4 |
 |---|---|---|---|---|
@@ -170,13 +170,13 @@ Empty the container except for one hammer and close it (chests) or unequip it (b
 
 ### Fire
 
-Chests and backpacks that burn push `onburnt` before the game empties and removes their container. On that event the mod drops the fire refund next to the container. Each dropped stack that can burn starts smoldering with the chance set in "Smoldering refund" (0% default, 10%, 30%, 50%). The container's upgrade list is then cleared and saved that way, so hammering the burnt remains returns only the vanilla burnt loot.
+Chests and backpacks that burn push `onburnt` before the game empties and removes their container. On that event the mod drops the fire refund next to the container. Each dropped stack that can burn starts smoldering with the chance set in "Fire leftovers smolder" (0% default, 10%, 30%, 50%). The container's upgrade list is then cleared and saved that way, so hammering the burnt remains returns only the vanilla burnt loot.
 
 A rebuilt container comes back at its base size, including a chest rebuilt from a collapsed pile.
 
 ### Krampus Sack
 
-The Krampus Sack has no recipe, so the Deconstruction Staff ignores it in vanilla. With "Krampus Sack staff" on, the staff can target a Krampus Sack with more than one page, lying on the ground. Everything in it drops, the sack goes back to one page and stays, and the pages return materials at the staff rate times "Krampus Sack refund factor" (25%, 50% default, 75%, 100%).
+The Krampus Sack has no recipe, so the Deconstruction Staff ignores it in vanilla. With "Krampus Sack: staff returns" above off, the staff can target a Krampus Sack with more than one page, lying on the ground. Everything in it drops, the sack goes back to one page and stays, and the pages return materials at the staff rate times "Krampus Sack refund factor" (25%, 50% default, 75%, 100%).
 
 To let the staff target it, the mod adds a deconstruction-only recipe for `krampus_sack` (`AddDeconstructRecipe`, never craftable) with no ingredients, and `no_deconstruction` true unless the sack has extra pages.
 
