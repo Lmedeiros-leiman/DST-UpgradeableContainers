@@ -737,5 +737,57 @@ test("hints: a slot that needs 2 counts them until it has enough", function()
     D.saltbox = real
 end)
 
+-- modinfo.lua as the game runs it: no ipairs, no pairs, only the locale.
+local function Modinfo(locale)
+    local env = { locale = locale }
+    local fn = assert(loadfile("modinfo.lua"))
+    setfenv(fn, env)
+    fn()
+    return env
+end
+
+local function Letters(text)
+    return select(2, text:gsub("[^\128-\191]", ""))
+end
+
+test("options: names, defaults and text lengths", function()
+    for _, locale in ipairs({ "en", "br" }) do
+        local seen = {}
+        for _, option in ipairs(Modinfo(locale).configuration_options) do
+            local what = locale .. " " .. tostring(option.name)
+            assert(option.name ~= nil and not seen[option.name], what .. ": missing or repeated name")
+            seen[option.name] = true
+            local default, title = false, #option.options == 1 and option.options[1].description == ""
+            for _, value in ipairs(option.options) do
+                default = default or value.data == option.default
+                assert(title or value.description ~= "", what .. ": empty choice")
+                assert(Letters(value.description) <= 18, what .. ": choice too long: " .. value.description)
+                assert(Letters(value.hover or "") <= 80, what .. ": choice hover too long: " .. (value.hover or ""))
+            end
+            assert(default, what .. ": the default is not a choice")
+            assert(Letters(option.label) <= 30, what .. ": label too long")
+            assert(title or Letters(option.hover or "") > 0, what .. ": no hover")
+            assert(Letters(option.hover or "") <= 135, what .. ": hover too long")
+        end
+    end
+end)
+
+test("options: modmain.lua reads every one and no other", function()
+    local file = assert(io.open("modmain.lua"))
+    local source = file:read("*a")
+    file:close()
+    local read = {}
+    for name in source:gmatch('GetModConfigData%("([%w_]+)"%)') do
+        read[name] = true
+    end
+    for _, option in ipairs(Modinfo("en").configuration_options) do
+        if option.options[1].description ~= "" then
+            assert(read[option.name], option.name .. " is never read")
+            read[option.name] = nil
+        end
+    end
+    eq(next(read), nil, "read but not an option")
+end)
+
 print(string.format("%d tests, %d failed", count, failures))
 os.exit(failures == 0 and 0 or 1)

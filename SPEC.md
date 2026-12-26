@@ -7,10 +7,10 @@ A Don't Starve Together mod that lets players grow chests and backpacks by feedi
 | Container | Base grid | Ring upgrade: one item in each slot listed |
 |---|---|---|
 | Chest (`treasurechest`) | 3x3 | boards in every border slot |
-| Scaled Chest (`dragonflychest`) | 3 wide, 4 tall | boards in every border slot, a dragon scale in the center slot (option "Scaled Chest: scale in the center", default on) |
+| Scaled Chest (`dragonflychest`) | 3 wide, 4 tall | boards in every border slot, a dragon scale in the center slot (option "Scaled Chest": boards only, or off) |
 | Ice Box (`icebox`) | 3x3 | gears in every slot of the top row, blue gem in the center slot, cut stone in the other border slots |
-| Salt Box (`saltbox`) | 3x3 | 2 salt crystals in every border slot (option "Salt Box: 2 salt per slot", default on; off: 1), blue gem in the center slot |
-| Tin Fishbin (`fish_box`) | 5 wide, 4 tall | rope in every border slot |
+| Salt Box (`saltbox`) | 3x3 | 2 salt crystals in every border slot (option "Salt Box": 2 or 1), blue gem in the center slot |
+| Tin Fishin' Bin (`fish_box`) | 5 wide, 4 tall | rope in every border slot |
 
 The center slot is the slot at row `ceil(rows / 2)`, column `ceil(cols / 2)`.
 
@@ -24,7 +24,7 @@ Upgrades happen when the last player closes the container. The mod checks the sl
 - **Row/column** mode: the right-most column all holding the material adds one column on the right. The bottom row all holding it adds one row at the bottom. Ice Box: gears in the first slot of that column or row, cut stone in the rest. Salt Box: blue gem in the first slot, salt crystals in the rest. Scaled Chest: a dragon scale in the first slot of a row, boards everywhere else. Others: the ring material in every slot. When both the column and the row qualify, only the column grows.
 - **Both**: the ring check runs first, then the column, then the row.
 
-A size limit applies per side: a container grows by at most 2, 4 or 6 slots in each direction (option "Max chest size": 5x5, 7x7 or 9x9 for a chest; the Scaled Chest then reaches 9 by 10 and the Tin Fishbin 11 by 10). An upgrade that would pass the limit doesn't happen, and nothing is consumed.
+A size limit applies per side: a container grows by at most 2, 4 or 6 slots in each direction (option "Largest chest size": 5x5, 7x7 or 9x9 for a chest; the Scaled Chest then reaches 9 by 10 and the Tin Fishin' Bin 11 by 10). An upgrade that would pass the limit doesn't happen, and nothing is consumed.
 
 Each container remembers its upgrades in order (`ring`, `col`, `row`), so it can undo the last one and know what each one cost.
 
@@ -37,11 +37,11 @@ A chest at 9x9 has cost 3 + 8 + 16 + 24 = 51 boards in all. A Salt Box at 9x9 co
 
 ### Elastispacer
 
-The vanilla chest upgrade kit (Elastispacer, `chestupgrade_stacksize`: infinite stacks) and rings exclude each other (option "Elastispacer or rings", default on). Using the kit on a chest with rings does nothing: the mod wraps `ACTIONS.UPGRADE.fn` so that, when the vanilla checks would pass, it consumes nothing, leaves the chest as it is, returns success (no generic "can't do that"), and the player says one of their KIT lines (see below). The chest keeps the kit's tag, so the action stays on offer and the refusal can be heard. A kitted chest takes no rings. Undoing every ring lets the kit work again. Chests that already had both keep them.
+The vanilla chest upgrade kit (Elastispacer, `chestupgrade_stacksize`: infinite stacks) and rings exclude each other (option "Elastispacer + upgrades", not together by default). Using the kit on a chest with rings does nothing: the mod wraps `ACTIONS.UPGRADE.fn` so that, when the vanilla checks would pass, it consumes nothing, leaves the chest as it is, returns success (no generic "can't do that"), and the player says one of their KIT lines (see below). The chest keeps the kit's tag, so the action stays on offer and the refusal can be heard. A kitted chest takes no rings. Undoing every ring lets the kit work again. Chests that already had both keep them.
 
 ### Material hints
 
-While a container can still grow, each empty slot the next upgrade needs shows a faded picture of its material (40% opacity, the same `SetBGImage2` construction sites use), under any item put there (option "Show upgrade materials", default on). A slot that needs more than one (Salt Box) says "x2", then "1/2" in the crafting menu's red over the first one, until it has enough. Row/column mode shows the right column and the bottom row; "both" shows the ring while it fits. Backpacks show it on every slot that needs the material (every page, or page 1 with the cost option on "first page"). Nothing shows at the size limit, with the container's upgrades off, or on a kitted chest (even with the Elastispacer rule off, where rings still work). Vanilla closes the chest when the kit goes on, so the hints are gone the next time it opens. Client only.
+While a container can still grow, each empty slot the next upgrade needs shows a faded picture of its material (40% opacity, the same `SetBGImage2` construction sites use), under any item put there (option "Show needed materials", default on). A slot that needs more than one (Salt Box) says "x2", then "1/2" in the crafting menu's red over the first one, until it has enough. Row/column mode shows the right column and the bottom row; "both" shows the ring while it fits. Backpacks show it on every slot that needs the material (every page, or page 1 with the cost option on "first page"). Nothing shows at the size limit, with the container's upgrades off, or on a kitted chest (even with the Elastispacer rule off, where rings still work). Vanilla closes the chest when the kit goes on, so the hints are gone the next time it opens. Client only.
 
 ### Upgrade effects
 
@@ -54,14 +54,14 @@ Each container has its own gesture, 1 to 1.5 s for an upgrade and under a second
 | Either with the Elastispacer | the same on its rebuild animation, with a moon burst | as without it |
 | Ice Box | the door springs open crackling, two knocks, and it slams with a burst of snow | shut too hard: ice breaks off, the gears clink |
 | Salt Box | too full, pops its lid in a spray of salt and packs it down | lumps of salt crack off |
-| Tin Fishbin | hauled wider by the rope, a fish splashes, the lid rolls shut | the rope slips, it draws in and drops back with a gulp and bubbles |
+| Tin Fishin' Bin | hauled wider by the rope, a fish splashes, the lid rolls shut | the rope slips, it draws in and drops back with a gulp and bubbles |
 | Backpack | pulls in grass, is knotted and pulled tight | a knot gives, it slumps and sheds straw |
 | Piggyback | crouches, swells with an oink, and flops back into a little mud | a grunt, and a layer of hide peels off |
 | Insulated Pack | the gears catch, it shivers, fluffs up and vents cold air | a part clunks loose, and it sheds fur |
-| Spicepack | patted, plumps up in turmeric and paprika, a lid closes | pressed flat, dried pepper jumps out |
+| Chef Pouch | patted, plumps up in turmeric and paprika, a lid closes | pressed flat, dried pepper jumps out |
 | Krampus Sack | slurps the rope down and swells against its chains, then shifts once more | coughs the rope back up |
 
-Each gesture is a list of timed cues in `effects.lua`: an animation of the container's own from a frame and at a speed, a stretch of its size, sounds, effects. Every sound has several takes, except the Tin Fishbin's lid: the build sounds have one each and got tiresome. A build animation only runs from where the container is whole again, so it never vanishes. Opening, hitting, burning or kitting the chest, or picking the pack up, ends the gesture and puts the size and speed back. Backpacks have a single pose, so theirs is stretching and effects, just after they land (or it would look like part of the fall). `uc_*` effects are the game's own animations in another color, from a later frame or without their sound, added to its effect list. A chest from another mod gets the gesture of its animation bank if it's one of these; any other container stretches a little with a pat and a puff of dust. Played once when the upgrade or undo happens: not on load, not on `SetSteps`, and not when the Elastispacer closes the chest, which has its own dust. Option "Upgrade effects", default on.
+Each gesture is a list of timed cues in `effects.lua`: an animation of the container's own from a frame and at a speed, a stretch of its size, sounds, effects. Every sound has several takes, except the Tin Fishin' Bin's lid: the build sounds have one each and got tiresome. A build animation only runs from where the container is whole again, so it never vanishes. Opening, hitting, burning or kitting the chest, or picking the pack up, ends the gesture and puts the size and speed back. Backpacks have a single pose, so theirs is stretching and effects, just after they land (or it would look like part of the fall). `uc_*` effects are the game's own animations in another color, from a later frame or without their sound, added to its effect list. A chest from another mod gets the gesture of its animation bank if it's one of these; any other container stretches a little with a pat and a puff of dust. Played once when the upgrade or undo happens: not on load, not on `SetSteps`, and not when the Elastispacer closes the chest, which has its own dust. Option "Upgrade effects", default on.
 
 ## Backpack upgrades
 
@@ -69,12 +69,12 @@ Each gesture is a list of timed cues in `effects.lua`: an animation of the conta
 |---|---|---|
 | Backpack (`backpack`) | 8 | rope |
 | Insulated Pack (`icepack`) | 8 | electrical doodad (`transistor`) |
-| Spicepack (`spicepack`) | 6 | nitre |
+| Chef Pouch (`spicepack`) | 6 | nitre |
 | Piggyback (`piggyback`) | 12 | pig skin |
 | Krampus Sack (`krampus_sack`) | 14 | rope |
 
-- Fill every slot the backpack has, on every page, with at least one of the material each, then unequip the backpack. One item leaves each slot and the backpack gains a page. So page 2 costs N, page 3 costs 2N, and so on: a Backpack at 6 pages took 120 rope (option "Backpack upgrade cost": every slot, default, or first page only, where every page costs N). Refunds follow the option in force when the pages come off, not what was paid.
-- Pages stop at a slot cap common to every backpack (option "Backpack slot cap": 32, 48 default, 64, or max: as many as fit in 110 slots): `floor(cap / N)` pages, never past 110 slots. The Krampus Sack rounds up instead (within 110), so its last page may pass the cap: at 48 that's Backpack and Insulated Pack 6 pages, Spicepack 8, Piggyback 4, Krampus Sack 4 (56 slots).
+- Fill every slot the backpack has, on every page, with at least one of the material each, then unequip the backpack. One item leaves each slot and the backpack gains a page. So page 2 costs N, page 3 costs 2N, and so on: a Backpack at 6 pages took 120 rope (option "Expand backpacks": every slot, default, or first page only, where every page costs N). Refunds follow the option in force when the pages come off, not what was paid.
+- Pages stop at a slot cap common to every backpack (option "Backpack slot limit": 32, 48 default, 64, or max: as many as fit in 110 slots): `floor(cap / N)` pages, never past 110 slots. The Krampus Sack rounds up instead (within 110), so its last page may pass the cap: at 48 that's Backpack and Insulated Pack 6 pages, Chef Pouch 8, Piggyback 4, Krampus Sack 4 (56 slots).
 - A page is N more real container slots: a backpack with p pages has `N * p` slots. Items on hidden pages behave exactly like items in a vanilla backpack (they spoil, count for crafting, and get picked up into the first empty slot).
 - The backpack's panel shows one page at a time. The previous-page arrow and a "2/5" label sit above the panel, the next-page arrow below it. Switching pages is a client-only view change: the server is not asked, nothing moves.
 - With the integrated backpack (the inventory bar option, always on with a controller), the bar shows one page too, with the same buttons next to it.
@@ -83,7 +83,7 @@ Each gesture is a list of timed cues in `effects.lua`: an animation of the conta
 
 ### Insulated Pack
 
-Only page 1 keeps food cold (option "Insulated Pack: page 1 is cold", default on): the pack gets a `preserver` whose rate is the fridge's (`PERISH_FRIDGE_MULT`, 0.5) for slots 1..8 and 1 past them; the preserver takes precedence over the pack's `fridge` tag. Like vanilla, the pack doesn't cool thermal stones or freeze food (`nocool`). Its page-1 slots are tinted blue on every client, in the panel and in the integrated bar. Big food stores stay the job of the Ice Box, Salt Box and Polar Bearger Bin.
+Only page 1 keeps food cold (option "Insulated Pack: cold pages", first page by default): the pack gets a `preserver` whose rate is the fridge's (`PERISH_FRIDGE_MULT`, 0.5) for slots 1..8 and 1 past them; the preserver takes precedence over the pack's `fridge` tag. Like vanilla, the pack doesn't cool thermal stones or freeze food (`nocool`). Its page-1 slots are tinted blue on every client, in the panel and in the integrated bar. Big food stores stay the job of the Ice Box, Salt Box and Polar Bearger Bin.
 
 ### Weight
 
@@ -97,34 +97,34 @@ rounded to 0.01 (the only precision the game sends to clients), never below 0.15
 | Backpack (full, r) | Speed by page (normal) |
 |---|---|
 | Backpack, Insulated Pack (0.50, 0.72) | 1.00 · 0.86 · 0.76 · 0.69 · 0.63 · 0.60 |
-| Spicepack (0.46, 0.78) | 1.00 · 0.88 · 0.79 · 0.72 · 0.66 · 0.62 · 0.58 · 0.55 |
+| Chef Pouch (0.46, 0.78) | 1.00 · 0.88 · 0.79 · 0.72 · 0.66 · 0.62 · 0.58 · 0.55 |
 | Piggyback (0.66, 0.63) | 0.90 · 0.81 · 0.76 · 0.72 |
 | Krampus Sack (0.58, 0.60) | 1.00 · 0.83 · 0.73 · 0.67 |
 
-At equal slots the Krampus Sack is lightest, then the Piggyback, then the Backpack, then the Spicepack; a 16-slot Backpack (0.86) walks slower than a vanilla Piggyback (12 slots, 0.90). At caps 32 to 64 the Krampus Sack holds more than the Piggyback but is heavier.
+At equal slots the Krampus Sack is lightest, then the Piggyback, then the Backpack, then the Chef Pouch; a 16-slot Backpack (0.86) walks slower than a vanilla Piggyback (12 slots, 0.90). At caps 32 to 64 the Krampus Sack holds more than the Piggyback but is heavier.
 
 The page weight is part of the backpack's equipment speed, without rewriting its stored `walkspeedmult` (another mod may set that, e.g. by what the pack holds): each paged pack reports `walkspeedmult * speed / base` from `GetWalkSpeedMult`, on the server per instance and on clients through the `inventoryitem` replica, from the replicated stored speed and page count. Equipment multipliers multiply each other (a cane at 1.25 with a 0.60 backpack walks at 0.75), and what softens slow gear in vanilla softens the pages too, applied after them as vanilla does: the `vigorbuff` tag (+0.25 per slow item), WX-78's circuit skill (`inventory_EquippableWalkSpeedMultModifier`), Woodie's were-forms (the inventory closes). Speed boosts stack normally (cane, Wormwood's bloom, Wurt on marsh, Webber on webs).
 
-Two vanilla rules skip equipment speed entirely: riding (any mount, Walter on Woby) and mighty Wolfgang. There the mod puts an external speed multiplier on the wearer (`locomotor:SetExternalSpeedMultiplier(pack, "uc_weight", m)`) charging part of the page weight, `m = 1 - share * (1 - speed / base)`, with `share` the option "Weight while riding or mighty" (none 0, half 0.5 default, all 1). The Piggyback's own vanilla 0.9 stays bypassed there, as in vanilla. Wimpy Wolfgang feels a quarter more of the page weight the same way (option "Wimpy Wolfgang carries more", default on). The multiplier is recomputed on equip and unequip, `mounted`, `dismounted` and `mightiness_statechange`; it goes away with the pack.
+Two vanilla rules skip equipment speed entirely: riding (any mount, Walter on Woby) and mighty Wolfgang. There the mod puts an external speed multiplier on the wearer (`locomotor:SetExternalSpeedMultiplier(pack, "uc_weight", m)`) charging part of the page weight, `m = 1 - share * (1 - speed / base)`, with `share` the option "Riders, mighty Wolfgang" (none 0, half 0.5 default, all 1). The Piggyback's own vanilla 0.9 stays bypassed there, as in vanilla. Wimpy Wolfgang feels a quarter more of the page weight the same way (option "Wimpy Wolfgang is slower", default on). The multiplier is recomputed on equip and unequip, `mounted`, `dismounted` and `mightiness_statechange`; it goes away with the pack.
 
-Wortox can wear any backpack. A backpack with extra pages, other than the Krampus Sack, shortens his soul hops by its weight (option "Wortox: heavy packs shorten hops", default on). The penalty is the pack's vanilla speed over its speed with its pages (`rules.hop_penalty`; both sides compute it from the replicated page count, so they agree):
+Wortox can wear any backpack. A backpack with extra pages, other than the Krampus Sack, shortens his soul hops by its weight (option "Wortox: shorter soul hops", default on). The penalty is the pack's vanilla speed over its speed with its pages (`rules.hop_penalty`; both sides compute it from the replicated page count, so they agree):
 
 - Ground hop: the hop action's reach (vanilla 36) is divided by the penalty, so he walks closer before hopping. The mod wraps `PlayerActionPicker:SortActionList`, which builds the action on both sides.
 - Map hop: each soul carries him 1/penalty as far, so the same trip costs more souls. Nothing extra: vanilla builds the map action from that same BLINK action and prices its souls by its reach.
 - Controller hop: the reticule aims 12 away (up to 20 when that's blocked); the mod pulls its spot in to 1/penalty of that distance along the same line, to the farthest spot `CanBlinkTo` accepts (wraps `reticule.targetfn`). Twin-stick free aim moves the reticule without that function, so it isn't shortened.
-- Past `HOP_LIMIT` (1.5, speed under 0.67 for a 1.00 pack) he can't hop at all: the mod wraps his `CanSoulhop`, which both sides use to offer the hop and map hop actions, and his server-side `TryToPortalHop`. Putting such a pack on makes him say a line about it, whatever "Heavy backpack lines" says.
+- Past `HOP_LIMIT` (1.5, speed under 0.67 for a 1.00 pack) he can't hop at all: the mod wraps his `CanSoulhop`, which both sides use to offer the hop and map hop actions, and his server-side `TryToPortalHop`. Putting such a pack on makes him say a line about it, whatever "Characters complain" says.
 
-The penalty follows the actual speed, so the "Backpack weight" option moves it too (off: full hops).
+The penalty follows the actual speed, so the "Backpack slowdown" option moves it too (off: full hops).
 
-Exploring shapes it (option "Wortox: exploring eases heavy hops", default on; no skill needed). With `explored` the share of the map he has seen (`GetSeeableTilePercent`, the same number vanilla's Capricious Movement reads on both sides), the reach penalty is `1 + (penalty - 1) * (0.10 + 1.40 * (1 - explored)^2)`: unexplored the weight counts 1.5 times, it falls fast at first (half the map explored: 0.45 times) and ends at 0.10 times with the whole map. The cut past `HOP_LIMIT` uses the raw penalty and doesn't move. Capricious Movement still cheapens map hops on top, as in vanilla. Option off: the plain penalty, reach = speed.
+Exploring shapes it ("Weight + map" in the same option, the default; no skill needed). With `explored` the share of the map he has seen (`GetSeeableTilePercent`, the same number vanilla's Capricious Movement reads on both sides), the reach penalty is `1 + (penalty - 1) * (0.10 + 1.40 * (1 - explored)^2)`: unexplored the weight counts 1.5 times, it falls fast at first (half the map explored: 0.45 times) and ends at 0.10 times with the whole map. The cut past `HOP_LIMIT` uses the raw penalty and doesn't move. Capricious Movement still cheapens map hops on top, as in vanilla. "Weight only": the plain penalty. Off: hops as in vanilla.
 
 | Pack (normal weight), reach | 1 extra page | 2 | 3 | 4 |
 |---|---|---|---|---|
 | Backpack, Insulated Pack: unexplored / half / whole map | 80% / 93% / 98% | 68% / 88% / 97% | 60% / 83% / 96% | no hop |
-| Spicepack | 83% / 94% / 99% | 71% / 89% / 97% | 63% / 85% / 96% | no hop |
+| Chef Pouch | 83% / 94% / 99% | 71% / 89% / 97% | 63% / 85% / 96% | no hop |
 | Piggyback | 86% / 95% / 99% | 78% / 92% / 98% | 73% / 90% / 98% | |
 
-Anyone who puts on an upgraded backpack that leaves them at least 20% slower than walking free (option "Heavy backpack lines": off, 10%, 20%, 30%) says a line about the weight, once, half a second later if the pack is still on; not when a player loads in already wearing it, and not again within 30 seconds of their last backpack line (`rules.PACK_LINE_COOLDOWN`, shared with Wortox's no-hop line), so swapping packs doesn't repeat it. The Piggyback's own 10% counts. Each character has 3 lines of their own (picked in a judged tournament from 5 written against their speech file), GENERIC covers characters from other mods, and mimes (Wes) get empty lines so the game plays his mime. The KIT lines (the Elastispacer refused, above) follow the same keys, picked by a blind council of three models that wrote 4 candidates each and ranked all 12. Lines are spoken by index through the talker's chatter net vars (added to every player), so each client reads them in its own language; every language has the same keys and counts, and lines not translated yet fall back to English.
+Anyone who puts on an upgraded backpack that leaves them at least 20% slower than walking free (option "Characters complain": off, 10%, 20%, 30%) says a line about the weight, once, half a second later if the pack is still on; not when a player loads in already wearing it, and not again within 30 seconds of their last backpack line (`rules.PACK_LINE_COOLDOWN`, shared with Wortox's no-hop line), so swapping packs doesn't repeat it. The Piggyback's own 10% counts. Each character has 3 lines of their own (picked in a judged tournament from 5 written against their speech file), GENERIC covers characters from other mods, and mimes (Wes) get empty lines so the game plays his mime. The KIT lines (the Elastispacer refused, above) follow the same keys, picked by a blind council of three models that wrote 4 candidates each and ranked all 12. Lines are spoken by index through the talker's chatter net vars (added to every player), so each client reads them in its own language; every language has the same keys and counts, and lines not translated yet fall back to English.
 
 ## Taking upgrades back
 
@@ -142,9 +142,9 @@ of what it cost, where `depth` counts the upgrades before it: 1 per ring or page
 
 | How | Option | Default base | Base container (vanilla) |
 |---|---|---|---|
-| Deconstruction Staff | "Staff refund" | 80% | 100% of the recipe |
-| Hammer, or an explosion (both finish `workable`) | "Hammer refund" | 50% | 50% of the recipe |
-| Fire | "Fire refund" | 20% | nothing |
+| Deconstruction Staff | "Deconstruction Staff returns" | 80% | 100% of the recipe |
+| Hammer, or an explosion (both finish `workable`) | "Hammer returns" | 50% | 50% of the recipe |
+| Fire | "Fire leaves" | 20% | nothing |
 | Hammer inside the container (one step down) | uses the hammer rate of that step | | |
 
 Amounts per material are summed over all steps, then rounded at random: 4.3 boards give 4, or 5 with 30% chance. On average the return is exact, and a material whose step cost is 1 (gears, blue gem) can come back.
@@ -162,21 +162,21 @@ For each unit lost (cost minus returned), part of that material's recipe comes b
 
 Gears, blue gem, salt crystals, nitre and pig skin have no recipe here; their lost part is gone.
 
-Option "Raw return": off; normal (staff 25%, hammer 25%, fire 10%, default); high (50%, 50%, 20%).
+Option "Return raw ingredients": off; normal (staff 25%, hammer 25%, fire 10%, default); high (50%, 50%, 20%).
 
 ### Hammer inside
 
-Empty the container except for one hammer and close it (chests) or unequip it (backpacks). The hammer loses 5 uses (and breaks if it had 5 or fewer), the last upgrade is undone, and its refund goes into the container; what doesn't fit drops on the ground. A backpack loses its last page. Option "Hammer downgrade", default on.
+Empty the container except for one hammer and close it (chests) or unequip it (backpacks). The hammer loses 5 uses (and breaks if it had 5 or fewer), the last upgrade is undone, and its refund goes into the container; what doesn't fit drops on the ground. A backpack loses its last page. Option "Undo with a hammer", default on.
 
 ### Fire
 
-Chests and backpacks that burn push `onburnt` before the game empties and removes their container. On that event the mod drops the fire refund next to the container. Each dropped stack that can burn starts smoldering with the chance set in "Smoldering refund" (0% default, 10%, 30%, 50%). The container's upgrade list is then cleared and saved that way, so hammering the burnt remains returns only the vanilla burnt loot.
+Chests and backpacks that burn push `onburnt` before the game empties and removes their container. On that event the mod drops the fire refund next to the container. Each dropped stack that can burn starts smoldering with the chance set in "Fire leftovers smolder" (0% default, 10%, 30%, 50%). The container's upgrade list is then cleared and saved that way, so hammering the burnt remains returns only the vanilla burnt loot.
 
 A rebuilt container comes back at its base size, including a chest rebuilt from a collapsed pile.
 
 ### Krampus Sack
 
-The Krampus Sack has no recipe, so the Deconstruction Staff ignores it in vanilla. With "Krampus Sack staff" on, the staff can target a Krampus Sack with more than one page, lying on the ground. Everything in it drops, the sack goes back to one page and stays, and the pages return materials at the staff rate times "Krampus Sack refund factor" (25%, 50% default, 75%, 100%).
+The Krampus Sack has no recipe, so the Deconstruction Staff ignores it in vanilla. With "Krampus Sack: staff returns" above off, the staff can target a Krampus Sack with more than one page, lying on the ground. Everything in it drops, the sack goes back to one page and stays, and the pages return materials at the staff rate times that option (25%, 50% default, 75%, 100%).
 
 To let the staff target it, the mod adds a deconstruction-only recipe for `krampus_sack` (`AddDeconstructRecipe`, never craftable) with no ingredients, and `no_deconstruction` true unless the sack has extra pages.
 
@@ -195,9 +195,9 @@ Chest at 9x9 (48 boards in upgrades), expected values:
 - Each hooked prefab gets two `net_byte` values, allocated on the server and client even when local layout resolution or options disable upgrades. Chests send absolute total columns and rows (zeroes mean the base layout); packs send absolute total pages (zero means the base page). Clients never add server-provided extras to their own base size.
 - Packs also send their slots per page with the page count, so a client whose own layout differs still builds the server's slot count.
 - Client widget data is applied before the container's classified attaches, so its slot count matches the server. If a client's definition is unsupported, it builds a centered plain chest grid at the vanilla chest spacing, or pages of the server's slots per page.
-- `containers.MAXITEMSLOTS` is raised to at least 110 (the Tin Fishbin at 11 by 10; every backpack cap fits under it). It doesn't depend on options, so clients and servers always agree. Each container entity keeps that many slot net vars; only slots that change send anything.
+- `containers.MAXITEMSLOTS` is raised to at least 110 (the Tin Fishin' Bin at 11 by 10; every backpack cap fits under it). It doesn't depend on options, so clients and servers always agree. Each container entity keeps that many slot net vars; only slots that change send anything.
 - Upgraded chest panels use the vanilla background scaled to the grid. Slots shrink when the grid passes 600 widget units tall or 900 wide, and the top edge stays where the vanilla panel's top is.
-- Ice Box, Salt Box and Tin Fishbin also accept their upgrade materials in any slot, and hammers while "Hammer downgrade" is on.
+- Ice Box, Salt Box and Tin Fishin' Bin also accept their upgrade materials in any slot, and hammers while "Undo with a hammer" is on.
 
 ## Compatibility phase 1
 
@@ -225,35 +225,42 @@ The mod depends on no other mod and listens to no other mod's events. It only an
 
 ## Options (server)
 
-| Option | Values | Default |
+In the order of the screen, under its section titles. Options that only matter together are one option.
+
+| Option (`name`) | Values | Default |
 |---|---|---|
-| Upgrade Chest / Scaled Chest / Ice Box / Salt Box / Tin Fishbin / backpacks | on, off (one option each) | on |
-| Containers registered by other mods (`other_mods`) | on, off | on |
-| Max chest size | 5x5, 7x7, 9x9 | 9x9 |
-| Upgrade mode | ring, row/column, both | ring |
-| Backpack upgrade cost | every slot, first page | every slot |
-| Backpack slot cap | 32, 48, 64, max (110) | 48 |
-| Backpack slowdown | off, light, normal, heavy | normal |
-| Weight while riding or mighty | none, half, all | half |
-| Wimpy Wolfgang carries more | on, off | on |
-| Insulated Pack: page 1 is cold | on, off | on |
-| Elastispacer or rings | on, off | on |
-| Salt Box: 2 salt per slot | on, off | on |
-| Scaled Chest: scale in the center | on, off | on |
-| Show upgrade materials | on, off | on |
-| Upgrade effects | on, off | on |
-| Wortox: heavy packs shorten hops | on, off | on |
-| Wortox: exploring eases heavy hops | on, off | on |
-| Heavy backpack lines | off, 10%, 20%, 30% slower | 20% |
-| Hammer downgrade | on, off | on |
-| Staff refund | 0, 25, 50, 60, 80, 100% | 80% |
-| Hammer refund | 0, 25, 50, 75, 100% | 50% |
-| Fire refund | 0, 10, 20, 30, 50% | 20% |
-| Later upgrades return less (refund decay) | on, off | on |
-| Raw return | off, normal, high | normal |
-| Smoldering refund | 0, 10, 30, 50% | 0% |
-| Krampus Sack staff | on, off | on |
-| Krampus Sack refund factor | 25, 50, 75, 100% | 50% |
+| **Chests** | | |
+| Chest (`chest`), Ice Box (`icebox`), Tin Fishin' Bin (`fish_box`) | on, off | on |
+| Scaled Chest (`dragonflychest`) | boards + scale, boards only, off | boards + scale |
+| Salt Box (`saltbox`) | 2 salt per slot, 1 salt per slot, off | 2 salt |
+| Largest chest size (`max_size`) | 5x5, 7x7, 9x9 | 9x9 |
+| How chests grow (`mode`) | full border, row or column, both | full border |
+| Elastispacer + upgrades (`kit_exclusive`) | not together, allowed | not together |
+| **Backpacks** | | |
+| Expand backpacks (`packs`) | fill all pages, fill first page, off | fill all pages |
+| Backpack slot limit (`pack_cap`) | 32, 48, 64, max (110) | 48 |
+| Backpack slowdown (`pack_slow`) | off, light, normal, heavy | normal |
+| Insulated Pack: cold pages (`insulated_first_page`) | first page, all pages | first page |
+| **Who the slowdown affects** | | |
+| Riders, mighty Wolfgang (`mount_weight`) | none, half, all | half |
+| Wimpy Wolfgang is slower (`wimpy_wolfgang`) | on, off | on |
+| Wortox: shorter soul hops (`wortox_hops`) | weight + map, weight only, off | weight + map |
+| Characters complain (`heavy_lines`) | off, 10%, 20%, 30% slower | 20% |
+| **Getting materials back** | | |
+| Undo with a hammer (`hammer_downgrade`) | on, off | on |
+| Deconstruction Staff returns (`refund_staff`) | 0, 25, 50, 60, 80, 100% | 80% |
+| Hammer returns (`refund_hammer`) | 0, 25, 50, 75, 100% | 50% |
+| Fire leaves (`refund_fire`) | 0, 10, 20, 30, 50% | 20% |
+| Later upgrades return less (`refund_decay`) | on, off | on |
+| Return raw ingredients (`raw`) | off, normal, high | normal |
+| Fire leftovers smolder (`smolder`) | 0, 10, 30, 50% | 0% |
+| Krampus Sack: staff returns (`krampus_factor`) | off (the staff ignores the sack), 25, 50, 75, 100% | 50% |
+| **Visuals and other mods** | | |
+| Show needed materials (`hints`) | on, off | on |
+| Upgrade effects (`effects`) | on, off | on |
+| Containers from other mods (`other_mods`) | on, off | on |
+
+`dragonflychest`, `saltbox` and `packs` hold `true` for the full cost, a string for the cheaper one and `false` for off. An off container keeps the full cost for the refunds of upgrades it already has.
 
 Turning a container's upgrades off stops new upgrades on it; containers already upgraded keep their size.
 

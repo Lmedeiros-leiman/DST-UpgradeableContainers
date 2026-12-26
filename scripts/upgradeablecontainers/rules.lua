@@ -229,7 +229,7 @@ M.RAW = {
     transistor = { goldnugget = 2, cutstone = 1 },
 }
 
--- Largest slot count anything can reach: the Tin Fishbin at 11 by 10. Clients
+-- Largest slot count anything can reach: the Tin Fishin' Bin at 11 by 10. Clients
 -- and servers must agree on it, so it never depends on options.
 M.MAX_SLOTS = 110
 
