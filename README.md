@@ -12,7 +12,7 @@ It started from the Workshop mod "Upgradeable Chest" (2484725102), a great mod t
 This is Frytura's take on keeping it interesting:
 
 - every backpack page weighs you down, the first ones the most, and pages stop at a slot cap;
-- the Salt Box takes 2 salt per slot and the Scaled Chest a scale per ring;
+- after its first upgrade the Salt Box takes 2 salt per slot, and the Scaled Chest takes a scale per ring;
 - a chest takes rings or the Elastispacer, not both;
 - later upgrades return less when taken apart.
 
@@ -29,7 +29,7 @@ This mod doesn't share the original's code: it was written from scratch, from th
 | Chest | boards |
 | Scaled Chest | boards, a dragon scale in the center slot |
 | Ice Box | gears along the top row, a blue gem in the center slot, cut stone in the other border slots |
-| Salt Box | 2 salt crystals in each border slot, a blue gem in the center slot |
+| Salt Box | 1 salt crystal in each border slot (2 from the second upgrade on), a blue gem in the center slot |
 | Tin Fishin' Bin | rope |
 
 When it works you see it: a chest is hammered on and pops its lid, a Scaled Chest yawns, an Ice Box slams in a burst of snow, a Piggyback swells up, and so on, one for each container.
@@ -88,7 +88,7 @@ defs.my_pack  = { kind = "pack", material = "rope", full = 0.50, r = 0.72 }
 defs.some_vanilla_prefab = false -- opt out
 ```
 
-Set `all_clients_require_mod = true` so every client registers the same rule. Chests need `border`; optional material fields are `top`, `center`, `line_first`, `col_first` and `row_first`, with per-material `counts` (whole numbers from 1 to 999). Packs need `material` and `full` (the walk speed the pages approach, absolute: a pack's own speed is 1, the Piggyback's 0.9); `r` defaults to the Backpack curve, and `round_up` lets the last page pass the configured cap. Either kind can set `params` to a widget params table or to the name of an entry in `containers.params`.
+Set `all_clients_require_mod = true` so every client registers the same rule. Chests need `border`; optional material fields are `top`, `center`, `line_first`, `col_first` and `row_first`, with per-material `counts` (whole numbers from 1 to 999) and `later_counts` (the same, once the grid has grown by 2 in a direction). Packs need `material` and `full` (the walk speed the pages approach, absolute: a pack's own speed is 1, the Piggyback's 0.9); `r` defaults to the Backpack curve, and `round_up` lets the last page pass the configured cap. Either kind can set `params` to a widget params table or to the name of an entry in `containers.params`.
 
 The mod reads chest columns, rows and spacing from the real row-major slot positions. It reads pack page size from the real slot count. It never changes shared `containers.params` entries. A registry rule replaces the built-in rule for that prefab; `false` opts out. The `Containers from other mods` option controls these rules, and a registered vanilla prefab also needs its built-in option enabled.
 

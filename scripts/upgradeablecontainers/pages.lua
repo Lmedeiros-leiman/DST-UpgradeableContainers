@@ -186,7 +186,7 @@ function M.Decorate(slots, inst)
     if def == nil or cfg == nil or inst._uc_a == nil then
         return
     end
-    local need
+    local need, cols, rows
     local enabled
     if cfg.enabled_for ~= nil then
         enabled = cfg.enabled_for(inst.prefab)
@@ -205,9 +205,9 @@ function M.Decorate(slots, inst)
             local replica = inst.replica.container
             -- A kitted chest shows none, even when the Elastispacer rule is off.
             if not (replica ~= nil and replica:IsInfiniteStackSize()) then
-                local cols = inst._uc_a:value()
-                local rows = inst._uc_b:value()
-                need = rules.hint(def, cfg.mode, cols > 0 and cols or def.cols, rows > 0 and rows or def.rows, cfg.max_extra)
+                cols, rows = inst._uc_a:value(), inst._uc_b:value()
+                cols, rows = cols > 0 and cols or def.cols, rows > 0 and rows or def.rows
+                need = rules.hint(def, cfg.mode, cols, rows, cfg.max_extra)
             end
         end
     end
@@ -222,7 +222,7 @@ function M.Decorate(slots, inst)
             slot:SetBGImage2(nil)
             slot._uc_ghost = nil
         end
-        SetNeed(slot, prefab, prefab ~= nil and rules.count(def, prefab) or 0)
+        SetNeed(slot, prefab, prefab ~= nil and rules.count(def, prefab, cols, rows) or 0)
         if cold and slot.bgimage ~= nil then
             slot.bgimage:SetTint(unpack(k <= def.n and COLD_TINT or PLAIN_TINT))
         end
