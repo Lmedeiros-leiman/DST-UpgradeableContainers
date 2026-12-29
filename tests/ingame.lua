@@ -327,7 +327,7 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
 
     -- The state is set directly: other mods (e.g. difficulty mods) move the
     -- mightiness thresholds, and only our multiplier is checked.
-    check("Wolfgang: mighty carries half the page weight, wimpy a quarter more", function()
+    check("Wolfgang: mighty carries part of the page weight, wimpy a quarter more", function()
         local wolf = spawn("wolfgang")
         local pack = spawn("backpack")
         with_steps(pack, { "page", "page", "page", "page", "page" }) -- 0.60
@@ -340,7 +340,7 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
             wolf:PushEvent("mightiness_statechange", { state = now })
             return loco:GetExternalSpeedMultiplier(pack, "uc_weight")
         end
-        within(weight("mighty"), 0.799, 0.801, "mighty: half of 40%")
+        within(weight("mighty"), 0.709, 0.711, "mighty: 74% of 40%")
         within(weight("wimpy"), 0.899, 0.901, "wimpy: a quarter of 40% on top of the pack")
         eq(weight("normal"), 1, "normal: the pack's own speed carries it")
         wolf.components.inventory:Unequip(EQUIPSLOTS.BODY)
@@ -938,7 +938,7 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
     TheWorld:DoTaskInTime(1, function()
         local cfg, rules = TUNING.UPGRADEABLECONTAINERS, require("upgradeablecontainers/rules")
         local slow, least, most = cfg.slow_scale, rules.CRATERS.least, rules.CRATERS.most
-        local gaps, lasts = { least.gap, most.gap }, rules.CRATERS.lasts
+        local every, lasts = { least.every, most.every }, rules.CRATERS.lasts
         local wilson, pack, chest, plank, x, z, health, work, walk, light
         local function craters()
             return TheSim:FindEntities(x, 0, z, 12, { "uc_crater" })
@@ -952,7 +952,7 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
             wilson.components.inventory:Equip(pack)
             light = pack._uc_craters == nil -- 0.60 at normal slowdown
             wilson.components.inventory:Unequip(EQUIPSLOTS.BODY)
-            cfg.slow_scale, least.gap, most.gap, rules.CRATERS.lasts = 1.3, 4, 4, 6
+            cfg.slow_scale, least.every, most.every, rules.CRATERS.lasts = 1.3, 3, 3, 6
             chest = SpawnPrefab("treasurechest")
             chest.Transform:SetPosition(x + 1, 0, z)
             work = chest.components.workable.workleft
@@ -982,9 +982,9 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
                 within(plank:GetDistanceSqToPoint(x, 0, z + 1), 0, 0.01, "items stay put")
                 wilson.components.inventory:Unequip(EQUIPSLOTS.BODY)
                 eq(pack._uc_craters, nil, "stops when the pack comes off")
-                within(found[1].Transform:GetScale() ^ 2, 0.42, 0.44, "sized by the weight")
+                within(found[1].Transform:GetScale() ^ 2, 0.38, 0.40, "sized by the weight")
             end)
-            cfg.slow_scale, least.gap, most.gap, rules.CRATERS.lasts = slow, gaps[1], gaps[2], lasts
+            cfg.slow_scale, least.every, most.every, rules.CRATERS.lasts = slow, every[1], every[2], lasts
             TheWorld:DoTaskInTime(8, function()
                 report("the crater closes", #craters() == 0, #craters() .. " left")
                 for _, e in ipairs({ wilson, pack, chest, plank }) do e:Remove() end

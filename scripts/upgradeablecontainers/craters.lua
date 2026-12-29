@@ -5,14 +5,12 @@ local rules = require("upgradeablecontainers/rules")
 
 local M = {}
 
-local CHECK = 2 -- seconds between looks at how far the wearer got, only while such a pack is worn
-local STEP = 1 -- less than this since the last look: standing around
-local PACE = 6 -- the most one look counts, about the walk of half speed: riding fast, a hop or a
-    -- wormhole opens them no sooner
+local CHECK = 2 -- seconds between looks at whether the wearer walked, only while such a pack is worn
+local STEP = 0.5 -- less than this since the last look: standing around
 local BLOCKERS = { "antlion_sinkhole_blocker", "uc_crater" }
 
-local function NextDistance(gap)
-    return gap * (0.6 + 0.8 * math.random())
+local function NextIn(every)
+    return every * (0.6 + 0.8 * math.random())
 end
 
 -- Where the Antlion could open one: solid ground all around, no boat or dock,
@@ -79,10 +77,10 @@ local function Look(pack, owner, speaks)
     if walked < STEP or owner:HasTag("playerghost") or owner:GetCurrentPlatform() ~= nil then
         return
     end
-    state.left = state.left - math.min(walked, PACE)
+    state.left = state.left - CHECK
     -- No room here: the next look tries again, further on.
     if state.left <= 0 and Fits(x, z, state.size) then
-        state.left = NextDistance(state.gap)
+        state.left = NextIn(state.every)
         Open(x, z, state.size)
         if speaks and not state.spoke and owner.components.talker ~= nil then
             state.spoke = true
@@ -92,15 +90,15 @@ local function Look(pack, owner, speaks)
 end
 
 -- speaks: the wearer says their Antlion tremor line at the first crater.
-function M.Start(pack, owner, size, gap, speaks)
+function M.Start(pack, owner, size, every, speaks)
     local state = pack._uc_craters
     if state ~= nil then
-        state.size, state.gap = size, gap
+        state.size, state.every = size, every
         return
     end
     local x, _, z = owner.Transform:GetWorldPosition()
     pack._uc_craters = {
-        x = x, z = z, size = size, gap = gap, left = NextDistance(gap),
+        x = x, z = z, size = size, every = every, left = NextIn(every),
         task = pack:DoPeriodicTask(CHECK, Look, nil, owner, speaks),
     }
 end

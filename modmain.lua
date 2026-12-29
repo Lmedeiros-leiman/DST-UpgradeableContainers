@@ -483,7 +483,7 @@ local function PageFactor(item)
     if type(def) ~= "table" or def.kind ~= "pack" or type(def.full) ~= "number" then
         return 1
     end
-    local curve = { full = def.full, r = def.r or rules.DEFAULT_R }
+    local curve = { full = def.full, r = def.r or rules.DEFAULT_R, n = def.n }
     local base = item.prefab == "piggyback" and G.TUNING.PIGGYBACK_SPEED_MULT or 1
     -- Never faster with pages, whatever `full` a rule gives.
     return math.min(1, rules.pack_speed(curve, base, pages_count - 1, cfg.slow_scale) / base)
@@ -730,9 +730,9 @@ UpdateWeight = function(pack)
     end
     -- By the pack's own weight: the ground doesn't care who carries it.
     local factor = PageFactor(pack)
-    local size, gap = rules.crater((pack.components.equippable.walkspeedmult or 1) * factor)
+    local size, every = rules.crater((pack.components.equippable.walkspeedmult or 1) * factor)
     if cfg.craters and factor < 1 and size ~= nil and owner:HasTag("player") then
-        craters.Start(pack, owner, size, gap, cfg.heavy_lines > 0)
+        craters.Start(pack, owner, size, every, cfg.heavy_lines > 0)
     else
         craters.Stop(pack)
     end

@@ -112,7 +112,7 @@ configuration_options = {
         { description = T("Normal", "Normal"), data = "normal", hover = T("A Backpack with 6 pages walks at 60% speed.", "Mochila com 6 páginas: 60% da velocidade.") },
         { description = T("Heavy", "Pesada"), data = "heavy", hover = T("A Backpack with 6 pages walks at 48% speed.", "Mochila com 6 páginas: 48% da velocidade.") },
     }, "normal", "pack_slow",
-        T("Each extra page makes the wearer walk slower. The first ones slow the most.", "Cada página extra deixa quem veste mais lento. As primeiras pesam mais.")),
+        T("Each extra page slows the wearer. Past 48 slots each one weighs more than the last, until you can barely walk.", "Cada página extra atrasa quem veste. Acima de 48 slots, cada uma pesa mais que a anterior, até quase não dar para andar.")),
     toggle("craters", T("Heavy packs crack the ground", "Mochila pesada racha o chão"),
         T("Walk with a backpack that cuts your speed to about half and Antlion craters open under you. They harm nothing.", "Ande com uma mochila que corta sua velocidade para perto da metade e crateras do Antlion se abrem. Não causam dano.")),
     choice(T("Insulated Pack: cold pages", "Mochila térmica: frio"), {
@@ -124,7 +124,7 @@ configuration_options = {
     section("title_slow", T("Who the slowdown affects", "Quem sente a lentidão")),
     choice(T("Riders, mighty Wolfgang", "Montados, Wolfgang forte"), {
         { description = T("None", "Nada"), data = 0 },
-        { description = T("Half", "Metade"), data = 0.5 },
+        { description = T("Half", "Metade"), data = 0.5, hover = T("More than half the heavier the pack, up to all of it.", "Mais que a metade conforme o peso da mochila, até o peso todo.") },
         { description = T("All", "Tudo"), data = 1 },
     }, 0.5, "mount_weight",
         T("Slow gear normally doesn't affect them. How much of the backpack slowdown they feel.", "Normalmente, equipamento lento não os afeta. Quanto da lentidão da mochila eles sentem.")),

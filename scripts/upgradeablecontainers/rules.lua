@@ -550,48 +550,57 @@ end
 
 -- Walk speed of a backpack with `upgrades` extra pages. base: its vanilla
 -- multiplier (piggyback 0.9). The first extra pages cost the most: speed
--- approaches def.full, closing a share (1 - def.r) of the gap per page.
+-- approaches def.full, closing a share (1 - def.r) of the gap per page. Past
+-- HEAVY_FROM slots each page weighs more than the last instead, until the pack
+-- is all but fixed: something to teleport, not to walk with.
 -- scale stretches the page penalty (option: off 0, light 0.5, normal 1,
 -- heavy 1.3). Rounded to 0.01, the only precision the game replicates; never
 -- below MIN_SPEED.
+M.HEAVY_FROM = 48
+
 function M.pack_speed(def, base, upgrades, scale)
     if upgrades <= 0 or scale <= 0 then
         return base
     end
     local curve = def.full + (base - def.full) * def.r ^ upgrades
-    return math.max(M.MIN_SPEED, round2(base - scale * (base - curve)))
+    local over = math.max(0, (def.n or 0) * (upgrades + 1) - M.HEAVY_FROM) / M.HEAVY_FROM
+    return math.max(M.MIN_SPEED, round2(base - scale * (base - curve + 0.35 * over ^ 1.5)))
 end
 
 -- Packs that cut the speed to about half crack the ground as their wearer
--- walks (craters.lua): bigger and closer together the heavier, up to `most`.
--- size: of the Antlion's own crater. gap: units walked between two, give or
--- take 40%; about 35 seconds at `least`, 20 at `most`. lasts: seconds.
+-- walks (craters.lua): bigger and more often the heavier, up to `most`.
+-- size: of the Antlion's own crater. every: seconds of walking between two,
+-- give or take 40%. lasts: seconds.
 M.CRATERS = {
     lasts = 45,
-    least = { speed = 0.52, size = 0.35, gap = 110 },
-    most = { speed = 0.36, size = 0.65, gap = 45 },
+    least = { speed = 0.52, size = 0.35, every = 35 },
+    most = { speed = 0.20, size = 0.65, every = 15 },
 }
 
--- Size and gap for a pack that walks at `speed`; nil if it's too light.
+-- Size and seconds for a pack that walks at `speed`; nil if it's too light.
 function M.crater(speed)
     local least, most = M.CRATERS.least, M.CRATERS.most
     if speed > least.speed + 1e-9 then
         return nil
     end
     local weight = math.min(1, (least.speed - speed) / (least.speed - most.speed))
-    return least.size + (most.size - least.size) * weight, least.gap + (most.gap - least.gap) * weight
+    return least.size + (most.size - least.size) * weight, least.every + (most.every - least.every) * weight
 end
 
 -- Extra speed multiplier on the wearer, on top of the backpack's own (paged)
 -- speed, by state. Riding and mighty Wolfgang skip equipment speed entirely in
--- vanilla, so there it charges `share` of the page weight; wimpy Wolfgang pays
--- `wimpy` more of it. 1 means nothing to add.
+-- vanilla, so there it charges `share` of the page weight, growing to all of it
+-- for the heaviest packs (0 stays 0); wimpy Wolfgang pays `wimpy` more of it.
+-- 1 means nothing to add.
 function M.weight_multiplier(base, speed, state, share, wimpy)
     local weight = 1 - speed / base -- page weight, as a fraction of the pack's vanilla speed
     if weight <= 0 then
         return 1
     end
     if state == "riding" or state == "mighty" then
+        if share > 0 then
+            share = share + (1 - share) * math.min(1, weight / (1 - M.MIN_SPEED))
+        end
         return round2(1 - share * weight)
     elseif state == "wimpy" then
         return round2(1 - wimpy * weight)
