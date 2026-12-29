@@ -10,7 +10,7 @@ description = "Fill chests and backpacks with materials to make them bigger whil
     .. "To undo an upgrade, hit the chest or the dropped backpack with a hammer.\n\n"
     .. "Every balancing detail is configurable."
 author = "Frytura"
-version = "0.2.0"
+version = "0.2.1"
 
 api_version = 10
 icon_atlas = "modicon.xml"
@@ -67,8 +67,8 @@ configuration_options = {
     toggle("icebox", T("Ice Box", "Geladeira"),
         T("Gears along the top row, a blue gem in the center, cut stone in the other border slots.", "Engrenagens na linha de cima, pedra preciosa azul no centro, pedra cortada no resto da borda."), KEEPS),
     choice(T("Salt Box", "Caixa de Sal"), {
-        { description = T("2 salt per slot", "2 sais por slot"), data = true },
-        { description = T("1 salt per slot", "1 sal por slot"), data = "one" },
+        { description = T("1 salt, then 2", "1 sal, depois 2"), data = true, hover = T("1 per border slot for 5x5, 2 per slot for each size after that.", "1 por slot da borda para 5x5, 2 por slot em cada tamanho depois disso.") },
+        { description = T("Always 1 salt", "Sempre 1 sal"), data = "one", hover = T("1 per border slot at every size.", "1 por slot da borda em todos os tamanhos.") },
         { description = T("Off", "Desligado"), data = false, hover = KEEPS },
     }, true, "saltbox",
         T("Salt crystals in every border slot and a blue gem in the center.", "Cristais de sal em todos os slots da borda e uma pedra preciosa azul no centro.")),

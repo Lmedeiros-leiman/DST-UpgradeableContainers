@@ -99,7 +99,7 @@ local cfg = {
 }
 rules.PACK_FILL_ALL = packs ~= "first"
 if salt ~= "one" then
-    rules.salt_two_per_slot(rules.DEFS)
+    rules.salt_doubles_later(rules.DEFS)
 end
 if scaled ~= "boards" then
     rules.scale_in_center(rules.DEFS)

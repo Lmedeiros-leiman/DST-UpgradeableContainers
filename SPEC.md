@@ -9,7 +9,7 @@ A Don't Starve Together mod that lets players grow chests and backpacks by feedi
 | Chest (`treasurechest`) | 3x3 | boards in every border slot |
 | Scaled Chest (`dragonflychest`) | 3 wide, 4 tall | boards in every border slot, a dragon scale in the center slot (option "Scaled Chest": boards only, or off) |
 | Ice Box (`icebox`) | 3x3 | gears in every slot of the top row, blue gem in the center slot, cut stone in the other border slots |
-| Salt Box (`saltbox`) | 3x3 | 2 salt crystals in every border slot (option "Salt Box": 2 or 1), blue gem in the center slot |
+| Salt Box (`saltbox`) | 3x3 | salt crystals in every border slot: 1 each, then 2 each once the grid is 2 longer in a direction, so from the second ring on (option "Salt Box": 1 then 2, or always 1), blue gem in the center slot |
 | Tin Fishin' Bin (`fish_box`) | 5 wide, 4 tall | rope in every border slot |
 
 The center slot is the slot at row `ceil(rows / 2)`, column `ceil(cols / 2)`.
@@ -30,10 +30,10 @@ Each container remembers its upgrades in order (`ring`, `col`, `row`), so it can
 
 Cost of one step, for a grid of `cols` x `rows` before the step:
 
-- ring: `2*cols + 2*rows - 4` border slots (plus the center slot for Ice Box, Salt Box and Scaled Chest), times the items per slot;
+- ring: `2*cols + 2*rows - 4` border slots (plus the center slot for Ice Box, Salt Box and Scaled Chest), times the items per slot (they depend on the grid too: `later_counts`);
 - column: `rows` slots; row: `cols` slots.
 
-A chest at 9x9 has cost 3 + 8 + 16 + 24 = 51 boards in all. A Salt Box at 9x9 costs 96 salt and 3 blue gems in upgrades; a Scaled Chest at 9 by 10, 54 boards and 3 dragon scales.
+A chest at 9x9 has cost 3 + 8 + 16 + 24 = 51 boards in all. A Salt Box at 9x9 costs 8 + 32 + 48 = 88 salt and 3 blue gems in upgrades; a Scaled Chest at 9 by 10, 54 boards and 3 dragon scales.
 
 ### Elastispacer
 
@@ -41,7 +41,7 @@ The vanilla chest upgrade kit (Elastispacer, `chestupgrade_stacksize`: infinite 
 
 ### Material hints
 
-While a container can still grow, each empty slot the next upgrade needs shows a faded picture of its material (40% opacity, the same `SetBGImage2` construction sites use), under any item put there (option "Show needed materials", default on). A slot that needs more than one (Salt Box) says "x2", then "1/2" in the crafting menu's red over the first one, until it has enough. Row/column mode shows the right column and the bottom row; "both" shows the ring while it fits. Backpacks show it on every slot that needs the material (every page, or page 1 with the cost option on "first page"). Nothing shows at the size limit, with the container's upgrades off, or on a kitted chest (even with the Elastispacer rule off, where rings still work). Vanilla closes the chest when the kit goes on, so the hints are gone the next time it opens. Client only.
+While a container can still grow, each empty slot the next upgrade needs shows a faded picture of its material (40% opacity, the same `SetBGImage2` construction sites use), under any item put there (option "Show needed materials", default on). A slot that needs more than one (Salt Box past 5x5) says "x2", then "1/2" in the crafting menu's red over the first one, until it has enough. Row/column mode shows the right column and the bottom row; "both" shows the ring while it fits. Backpacks show it on every slot that needs the material (every page, or page 1 with the cost option on "first page"). Nothing shows at the size limit, with the container's upgrades off, or on a kitted chest (even with the Elastispacer rule off, where rings still work). Vanilla closes the chest when the kit goes on, so the hints are gone the next time it opens. Client only.
 
 ### Upgrade effects
 
@@ -236,7 +236,7 @@ In the order of the screen, under its section titles. Options that only matter t
 | **Chests** | | |
 | Chest (`chest`), Ice Box (`icebox`), Tin Fishin' Bin (`fish_box`) | on, off | on |
 | Scaled Chest (`dragonflychest`) | boards + scale, boards only, off | boards + scale |
-| Salt Box (`saltbox`) | 2 salt per slot, 1 salt per slot, off | 2 salt |
+| Salt Box (`saltbox`) | 1 salt then 2, always 1 salt, off | 1 salt then 2 |
 | Largest chest size (`max_size`) | 5x5, 7x7, 9x9 | 9x9 |
 | How chests grow (`mode`) | full border, row or column, both | full border |
 | Elastispacer + upgrades (`kit_exclusive`) | not together, allowed | not together |
@@ -303,5 +303,5 @@ Nothing of the mod's own runs per tick or on a timer, except the upgrade effects
 ## Testing
 
 - **Outside the game (`lua5.1 tests/run.lua`):** border and center slots for every container and size, ring/column/row checks and their limits, step costs (51 boards to 9x9, salt and scales), slot remapping, refund rates and decay, random rounding with a fixed random source, raw returns, grid positions and scale, page math and caps, weight curves and the riding/mighty/wimpy multiplier, hints, string keys per language.
-- **In game, server side (`tests/ingame.lua`):** ring growth and remapping to 9x9, a wrong border slot, Ice Box, Salt Box (2 per slot) and Scaled Chest (scale) upgrades, the Elastispacer rule both ways, the Insulated Pack's cold page, backpack pages to the cap and their speed, Wolfgang mighty and wimpy, per-character lines and Wes's mime, Wortox's hops, hammering chests and backpacks down, breaking a chest at once, staff, Krampus Sack staff, fire, collapse, the upgrade and undo effects, and sizes and slots after save and reload.
+- **In game, server side (`tests/ingame.lua`):** ring growth and remapping to 9x9, a wrong border slot, Ice Box, Salt Box (1 per slot, then 2) and Scaled Chest (scale) upgrades, the Elastispacer rule both ways, the Insulated Pack's cold page, backpack pages to the cap and their speed, Wolfgang mighty and wimpy, per-character lines and Wes's mime, Wortox's hops, hammering chests and backpacks down, breaking a chest at once, staff, Krampus Sack staff, fire, collapse, the upgrade and undo effects, and sizes and slots after save and reload.
 - **In game, client side:** `CHECKLIST.md`, by hand.

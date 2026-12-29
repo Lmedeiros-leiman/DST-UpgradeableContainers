@@ -242,6 +242,7 @@ test("resolve rejects unsupported and malformed layouts", function()
     rejected({ kind = "pack", full = 0.5 }, { positions = {}, numslots = 2 })
     rejected({ kind = "chest", border = "boards", counts = { boards = "2" } }, { positions = grid_positions(2, 2, 80), numslots = 4 })
     rejected({ kind = "chest", border = "boards", counts = { boards = 0 } }, { positions = grid_positions(2, 2, 80), numslots = 4 })
+    rejected({ kind = "chest", border = "boards", later_counts = { boards = 0 } }, { positions = grid_positions(2, 2, 80), numslots = 4 })
     rejected({ kind = "chest", border = "boards", counts = { boards = math.huge } }, { positions = grid_positions(2, 2, 80), numslots = 4 })
     rejected({ kind = "chest", border = "boards", counts = { boards = 1e308 } }, { positions = grid_positions(2, 2, 80), numslots = 4 })
     rejected({ kind = "pack", material = "rope", full = 0 }, { positions = {}, numslots = 2 })
@@ -498,23 +499,32 @@ test("exploring: the weight counts 1.5x unexplored, falls fast to 0.1x", functio
     near(R.explored_penalty(p, 2), R.explored_penalty(p, 1), "clamped")
 end)
 
-test("salt box at 2 salt per slot; scaled chest with a scale in the center", function()
+test("salt box doubles its salt after the first ring; scaled chest with a scale in the center", function()
     local defs = { saltbox = {}, dragonflychest = {} }
     for k, v in pairs(D.saltbox) do defs.saltbox[k] = v end
     for k, v in pairs(D.dragonflychest) do defs.dragonflychest[k] = v end
-    R.salt_two_per_slot(defs)
+    R.salt_doubles_later(defs)
     R.scale_in_center(defs)
-    same(R.cost(defs.saltbox, "ring", 3, 3), { saltrock = 16, bluegem = 1 })
-    same(R.total_cost(defs.saltbox, { "ring", "ring", "ring" }), { saltrock = 96, bluegem = 3 })
+    same(R.cost(defs.saltbox, "ring", 3, 3), { saltrock = 8, bluegem = 1 }, "to 5x5")
+    same(R.cost(defs.saltbox, "ring", 5, 5), { saltrock = 32, bluegem = 1 }, "to 7x7")
+    same(R.total_cost(defs.saltbox, { "ring", "ring", "ring" }), { saltrock = 88, bluegem = 3 })
+    -- columns and rows: 1 each until the grid is 2 longer in one direction
+    same(R.cost(defs.saltbox, "col", 4, 4), { saltrock = 3, bluegem = 1 }, "to 5 wide")
+    same(R.cost(defs.saltbox, "row", 5, 3), { saltrock = 8, bluegem = 1 }, "already 5 wide")
+    -- each refund goes by what its own step cost
+    local none = function() return 0.99 end
+    same(R.refund(defs.saltbox, { "ring" }, 1, 1, 0, none, true), { saltrock = 8, bluegem = 1 }, "undo 5x5")
+    same(R.refund(defs.saltbox, { "ring", "ring" }, 2, 1, 0, none, true), { saltrock = 32, bluegem = 1 }, "undo 7x7")
     same(R.cost(defs.dragonflychest, "ring", 3, 4), { boards = 10, dragon_scales = 1 })
     eq(R.required(defs.dragonflychest, "ring", 3, 4)[5], "dragon_scales", "center of 3x4")
     eq(R.required(defs.dragonflychest, "row", 3, 4)[10], "dragon_scales", "row first slot")
     eq(R.required(defs.dragonflychest, "col", 3, 4)[3], "boards", "column first slot stays boards")
-    -- one salt in a slot is not enough
-    local need = R.required(defs.saltbox, "ring", 3, 3)
+    eq(R.find_upgrade(defs.saltbox, "ring", 3, 3, 6, nil, function(slot) return R.required(defs.saltbox, "ring", 3, 3)[slot] end), "ring", "1 salt per slot to 5x5")
+    -- past 5x5, one salt in a slot is not enough
+    local need = R.required(defs.saltbox, "ring", 5, 5)
     local function at(n) return function(slot) return need[slot], need[slot] == "saltrock" and n or 1 end end
-    eq(R.find_upgrade(defs.saltbox, "ring", 3, 3, 6, nil, at(1)), nil, "1 salt per slot")
-    eq(R.find_upgrade(defs.saltbox, "ring", 3, 3, 6, nil, at(2)), "ring", "2 salt per slot")
+    eq(R.find_upgrade(defs.saltbox, "ring", 5, 5, 6, nil, at(1)), nil, "1 salt per slot")
+    eq(R.find_upgrade(defs.saltbox, "ring", 5, 5, 6, nil, at(2)), "ring", "2 salt per slot")
 end)
 
 test("hints: the next upgrade's slots, nothing at the limit", function()
@@ -698,12 +708,12 @@ test("hints: a slot that needs 2 counts them until it has enough", function()
     SMALLNUMBERFONT = "s"
     local two = {}
     for k, v in pairs(D.saltbox) do two[k] = v end
-    two.counts = { saltrock = 2 }
+    R.salt_doubles_later({ saltbox = two })
     local real = D.saltbox
     D.saltbox = two
     TUNING.UPGRADEABLECONTAINERS = { hints = true, enabled = { saltbox = true }, mode = "ring", max_extra = 6 }
     local slots = {}
-    for i = 1, 9 do
+    for i = 1, 25 do
         slots[i] = { AddChild = function(_, c) return c end, SetBGImage2 = function() end }
         slots[i].SetOnTileChangedFn = function(self, fn) self.changed = fn end
         slots[i].Put = function(self, prefab, n)
@@ -719,8 +729,11 @@ test("hints: a slot that needs 2 counts them until it has enough", function()
     local inst = { prefab = "saltbox", _uc_a = { value = function() return grown end }, replica = {} }
     inst._uc_b = inst._uc_a
     P.Decorate(slots, inst)
-    eq(slots[1]:Text(), "x2", "empty")
-    eq(slots[5]:Text(), nil, "the gem's slot needs one")
+    eq(slots[1]:Text(), nil, "one is enough at 3x3")
+    grown = 5
+    P.Decorate(slots, inst)
+    eq(slots[1]:Text(), "x2", "empty, at 5x5")
+    eq(slots[13]:Text(), nil, "the gem's slot needs one")
     slots[1]:Put("saltrock", 1)
     eq(slots[1]:Text(), "1/2", "one in")
     eq(slots[1].tile.quantity(slots[1].tile, 2), nil, "the game still draws the quantity")

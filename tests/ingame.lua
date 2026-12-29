@@ -170,19 +170,26 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
         eq(c:IsEmpty(), true, "all consumed")
     end)
 
-    check("salt box takes 2 salt per border slot", function()
+    check("salt box takes 1 salt per border slot, then 2", function()
         local box = spawn("saltbox")
         local c = box.components.container
         for slot = 1, 9 do
-            if slot == 5 then put(c, 5, "bluegem") else put(c, slot, "saltrock", 1) end
+            put(c, slot, slot == 5 and "bluegem" or "saltrock", 1)
         end
         close(box)
-        eq(c.numslots, 9, "one salt per slot is not enough")
-        for slot = 1, 9 do
-            if slot ~= 5 then c.slots[slot].components.stackable:SetStackSize(2) end
+        eq(c.numslots, 25, "one per slot: 5x5")
+        eq(c:IsEmpty(), true, "all consumed")
+        local border = rules.required(rules.DEFS.saltbox, "ring", 5, 5)
+        for slot, prefab in pairs(border) do
+            put(c, slot, prefab, 1)
         end
         close(box)
-        eq(c.numslots, 25, "two per slot: 5x5")
+        eq(c.numslots, 25, "past 5x5, one per slot is not enough")
+        for slot, prefab in pairs(border) do
+            if prefab == "saltrock" then c.slots[slot].components.stackable:SetStackSize(2) end
+        end
+        close(box)
+        eq(c.numslots, 49, "two per slot: 7x7")
         eq(c:IsEmpty(), true, "all consumed")
     end)
 

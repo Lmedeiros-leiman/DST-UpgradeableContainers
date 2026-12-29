@@ -6,7 +6,8 @@ local M = {}
 --   border: material for border slots; top: overrides border on the top row (ring);
 --   center: one extra slot in the middle (ring); line_first: first slot of a
 --   column or row in row/column mode (the rest take border); col_first and
---   row_first override it per direction; counts: items per slot by material (1 if absent).
+--   row_first override it per direction; counts: items per slot by material (1 if absent);
+--   later_counts: the same, once the grid has grown 2 or more in a direction (one ring).
 -- kind "pack": n slots per page, material for each of them; weight curve:
 --   speed approaches `full` by a factor `r` per extra page (see pack_speed);
 --   round_up: the last page may pass the slot cap (Krampus Sack).
@@ -149,13 +150,15 @@ function M.resolve(def, layout)
 
     local resolved = copy(def)
     resolved.declared = copy(def.declared or (def.kind == "chest" and { cols = def.cols, rows = def.rows } or { n = def.n }))
-    if def.counts ~= nil then
-        if type(def.counts) ~= "table" then
-            return nil, "counts must be a table"
-        end
-        for _, n in pairs(def.counts) do
-            if type(n) ~= "number" or n < 1 or n > 999 or n ~= math.floor(n) then
-                return nil, "counts must be whole numbers from 1 to 999"
+    for _, key in ipairs({ "counts", "later_counts" }) do
+        if def[key] ~= nil then
+            if type(def[key]) ~= "table" then
+                return nil, key .. " must be a table"
+            end
+            for _, n in pairs(def[key]) do
+                if type(n) ~= "number" or n < 1 or n > 999 or n ~= math.floor(n) then
+                    return nil, key .. " must be whole numbers from 1 to 999"
+                end
             end
         end
     end
@@ -213,8 +216,8 @@ end
 
 -- Server options that make two chests dearer (modmain applies them to DEFS at load,
 -- on server and clients alike).
-function M.salt_two_per_slot(defs)
-    defs.saltbox.counts = { saltrock = 2 }
+function M.salt_doubles_later(defs)
+    defs.saltbox.later_counts = { saltrock = 2 }
 end
 function M.scale_in_center(defs)
     defs.dragonflychest.center = "dragon_scales"
@@ -310,15 +313,20 @@ function M.required(def, kind, cols, rows)
     return need
 end
 
--- Items of `prefab` one slot needs.
-function M.count(def, prefab)
+-- Items of `prefab` one slot needs, for a grid of cols x rows before the step
+-- (without them: the first upgrade).
+function M.count(def, prefab, cols, rows)
+    local later = def.kind == "chest" and def.later_counts and def.later_counts[prefab]
+    if later and cols ~= nil and math.max(cols - def.cols, rows - def.rows) >= 2 then
+        return later
+    end
     return def.counts ~= nil and def.counts[prefab] or 1
 end
 
 function M.cost(def, kind, cols, rows)
     local cost = {}
     for _, prefab in pairs(M.required(def, kind, cols, rows)) do
-        cost[prefab] = (cost[prefab] or 0) + M.count(def, prefab)
+        cost[prefab] = (cost[prefab] or 0) + M.count(def, prefab, cols, rows)
     end
     return cost
 end
@@ -352,7 +360,7 @@ function M.find_upgrade(def, mode, a, b, max_extra, max_pages, prefab_at)
             local ok = true
             for slot, prefab in pairs(M.required(def, kind, a, b)) do
                 local have, n = prefab_at(slot)
-                if have ~= prefab or (n or 1) < M.count(def, prefab) then
+                if have ~= prefab or (n or 1) < M.count(def, prefab, a, b) then
                     ok = false
                     break
                 end

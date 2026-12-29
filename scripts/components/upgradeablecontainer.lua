@@ -228,25 +228,26 @@ local function EnabledFor(prefab)
     return cfg.enabled[prefab] == true
 end
 
-local function CanSpend(container, required, def)
+-- count(prefab): how many of it each slot spends.
+local function CanSpend(container, required, count)
     if container.readonlycontainer then
         return false
     end
     for slot, prefab in pairs(required) do
         local item = container.slots[slot]
-        local count = item ~= nil and item.prefab == prefab
+        local have = item ~= nil and item.prefab == prefab
             and (item.components.stackable ~= nil and item.components.stackable:StackSize() or 1) or 0
-        if count < rules.count(def, prefab) then
+        if have < count(prefab) then
             return false
         end
     end
     return true
 end
 
-local function RemoveRequired(container, required, def)
+local function RemoveRequired(container, required, count)
     local removed = {}
     for slot, prefab in pairs(required) do
-        for _ = 1, rules.count(def, prefab) do
+        for _ = 1, count(prefab) do
             local item = container.slots[slot]
             local one = item ~= nil and container:RemoveItem(item, false) or nil
             if one == nil then
@@ -297,7 +298,10 @@ function UpgradeableContainer:TryUpgrade()
     end
 
     local required = rules.required(self.def, kind, a, b)
-    if not CanSpend(container, required, self.def) then
+    local function count(prefab)
+        return rules.count(self.def, prefab, a, b)
+    end
+    if not CanSpend(container, required, count) then
         return
     end
     local candidate = self:GetSteps()
@@ -306,7 +310,7 @@ function UpgradeableContainer:TryUpgrade()
         return rules.remap(kind, a, slot)
     end or nil
     if not self:ApplySize(candidate, remap, function()
-        return RemoveRequired(container, required, self.def)
+        return RemoveRequired(container, required, count)
     end) then
         return
     end
