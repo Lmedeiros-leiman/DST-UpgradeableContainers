@@ -327,7 +327,7 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
 
     -- The state is set directly: other mods (e.g. difficulty mods) move the
     -- mightiness thresholds, and only our multiplier is checked.
-    check("Wolfgang: mighty carries half the page weight, wimpy a quarter more", function()
+    check("Wolfgang: mighty carries part of the page weight, wimpy a quarter more", function()
         local wolf = spawn("wolfgang")
         local pack = spawn("backpack")
         with_steps(pack, { "page", "page", "page", "page", "page" }) -- 0.60
@@ -340,12 +340,66 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
             wolf:PushEvent("mightiness_statechange", { state = now })
             return loco:GetExternalSpeedMultiplier(pack, "uc_weight")
         end
-        within(weight("mighty"), 0.799, 0.801, "mighty: half of 40%")
+        within(weight("mighty"), 0.709, 0.711, "mighty: 74% of 40%")
         within(weight("wimpy"), 0.899, 0.901, "wimpy: a quarter of 40% on top of the pack")
         eq(weight("normal"), 1, "normal: the pack's own speed carries it")
         wolf.components.inventory:Unequip(EQUIPSLOTS.BODY)
         eq(loco:GetExternalSpeedMultiplier(pack, "uc_weight"), 1, "pack off: nothing")
         wolf:Remove()
+    end)
+
+    -- Two parts: one put on in the saddle brings the rider down a tick later.
+    local saddled, saddled_rider
+    local function mounted_wilson()
+        local w, b = spawn("wilson"), spawn("beefalo")
+        w.entity:SetCanSleep(false)
+        b.components.domesticatable:DeltaObedience(1)
+        b.components.rideable:SetSaddle(nil, SpawnPrefab("saddle_basic"))
+        return w, b
+    end
+    local function wear(w, pages)
+        local old = w.components.inventory:Unequip(EQUIPSLOTS.BODY)
+        if old ~= nil then old:Remove() end
+        local pack = spawn("backpack")
+        local steps = {}
+        for i = 1, pages - 1 do steps[i] = "page" end
+        with_steps(pack, steps)
+        w.components.inventory:Equip(pack)
+    end
+    check("beefalo: slower steps under a heavy pack, and no climbing on past the limit", function()
+        local w, b = mounted_wilson()
+        local function mount()
+            return BufferedAction(w, b, ACTIONS.MOUNT):Do(), w.components.rider:IsRiding() == true
+        end
+        wear(w, 12)
+        local handled, riding = mount()
+        eq(handled, true, "12 pages: handled, he says why")
+        eq(riding, false, "12 pages: he can't climb on")
+        wear(w, 11)
+        handled, riding = mount()
+        eq(riding, true, "11 pages: he can")
+        for _, case in ipairs({ { 1 }, { 9, 0.5 } }) do
+            wear(w, case[1])
+            for _, state in ipairs({ "run_start", "run" }) do
+                w.sg:GoToState(state)
+                eq(w.sg.currentstate.name, state, case[1] .. " pages")
+                eq(w.sg.statemem.uc_rate, case[2], case[1] .. " pages: pace of " .. state)
+            end
+        end
+        w.sg:GoToState("idle")
+        eq(w.sg.statemem.uc_rate, nil, "idle: normal")
+        wear(w, 12)
+        saddled, saddled_rider = b, w
+    end)
+    TheWorld:DoTaskInTime(4, function()
+        check("beefalo: a pack too heavy to ride with, put on in the saddle, brings the rider down", function()
+            local w = saddled_rider
+            eq(w.components.rider:IsRiding() == true, false, "on foot")
+            eq(w.components.inventory:GetEquippedItem(EQUIPSLOTS.BODY) ~= nil, true, "pack still on")
+            eq(saddled:IsValid() and not saddled:IsInLimbo(), true, "the beefalo is back in the world")
+            w:Remove()
+            saddled:Remove()
+        end)
     end)
 
     -- The pages multiply the pack's own speed; the stored speed is left to the
@@ -930,6 +984,65 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
                     pack:Remove()
                     wilson:Remove()
                 end)
+            end)
+        end)
+    end)
+
+    -- A pack at half speed cracks the ground as its wearer walks, and harms nothing.
+    TheWorld:DoTaskInTime(1, function()
+        local cfg, rules = TUNING.UPGRADEABLECONTAINERS, require("upgradeablecontainers/rules")
+        local slow, least, most = cfg.slow_scale, rules.CRATERS.least, rules.CRATERS.most
+        local every, lasts = { least.every, most.every }, rules.CRATERS.lasts
+        local wilson, pack, chest, plank, x, z, health, work, walk, light
+        local function craters()
+            return TheSim:FindEntities(x, 0, z, 12, { "uc_crater" })
+        end
+        check("craters setup", function()
+            wilson, x, z = spawn("wilson")
+            wilson.entity:SetCanSleep(false)
+            pack = SpawnPrefab("backpack")
+            pack.components.upgradeablecontainer.steps = { {}, {}, {}, {}, {} }
+            pack._uc_a:set(6)
+            pack._uc_b:set(8)
+            wilson.components.inventory:Equip(pack)
+            light = pack._uc_craters == nil -- 0.60 at normal slowdown
+            wilson.components.inventory:Unequip(EQUIPSLOTS.BODY)
+            cfg.slow_scale, least.every, most.every, rules.CRATERS.lasts = 1.3, 2, 2, 6
+            chest = SpawnPrefab("treasurechest")
+            chest.Transform:SetPosition(x + 1, 0, z)
+            work = chest.components.workable.workleft
+            plank = SpawnPrefab("boards")
+            plank.Transform:SetPosition(x, 0, z + 1)
+            wilson.components.inventory:Equip(pack)
+            health = wilson.components.health.currenthealth
+            eq(pack._uc_craters ~= nil, true, "watches the wearer at heavy slowdown")
+        end)
+        report("no craters at 6 pages, normal slowdown", light == true, "watching")
+        local turn = 0
+        walk = TheWorld:DoPeriodicTask(1, function() -- in a circle, never back to the same spot
+            turn = turn + 1
+            wilson.Transform:SetPosition(x + 1.5 * math.cos(turn), 0, z + 1.5 * math.sin(turn))
+        end)
+        TheWorld:DoTaskInTime(7, function()
+            walk:Cancel()
+            check("a heavy pack cracks the ground, for show", function()
+                local found = craters()
+                eq(#found >= 1, true, "a crater opened")
+                eq(found[1].persists, false, "not saved")
+                eq(found[1].components.unevenground.enabled, false, "trips nobody")
+                eq(found[1]:HasTag("NOBLOCK"), true, "can be built on")
+                eq(found[1]:HasTag("FX") and not found[1]:HasAnyTag("antlion_sinkhole_blocker", "antlion_sinkhole"), true, "keeps nothing off")
+                eq(wilson.components.health.currenthealth, health, "no damage")
+                eq(chest:IsValid() and chest.components.workable.workleft, work, "chest untouched")
+                within(plank:GetDistanceSqToPoint(x, 0, z + 1), 0, 0.01, "items stay put")
+                wilson.components.inventory:Unequip(EQUIPSLOTS.BODY)
+                eq(pack._uc_craters, nil, "stops when the pack comes off")
+                within(found[1].Transform:GetScale() ^ 2, 0.38, 0.40, "sized by the weight")
+            end)
+            cfg.slow_scale, least.every, most.every, rules.CRATERS.lasts = slow, every[1], every[2], lasts
+            TheWorld:DoTaskInTime(8, function()
+                report("the crater closes", #craters() == 0, #craters() .. " left")
+                for _, e in ipairs({ wilson, pack, chest, plank }) do e:Remove() end
             end)
         end)
     end)

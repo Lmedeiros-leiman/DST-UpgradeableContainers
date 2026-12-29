@@ -6,9 +6,12 @@ local UpgradeableContainer = G.require("components/upgradeablecontainer")
 local pages = G.require("upgradeablecontainers/pages")
 local AllStrings = G.require("upgradeablecontainers/strings")
 local effects = G.require("upgradeablecontainers/effects")
+local craters = G.require("upgradeablecontainers/craters")
+local mount = G.require("upgradeablecontainers/mount")
 
--- What effects.lua plays, in case nothing else in the world loads it.
+-- What effects.lua and craters.lua show, in case nothing else in the world loads it.
 Assets = {
+    Asset("ANIM", "anim/antlion_sinkhole.zip"),
     Asset("ANIM", "anim/attune_fx.zip"),
     Asset("ANIM", "anim/carnival_sparkle.zip"),
     Asset("ANIM", "anim/cavein_dust_fx.zip"),
@@ -23,6 +26,7 @@ Assets = {
     Asset("ANIM", "anim/mudsplash.zip"),
     Asset("ANIM", "anim/pillow_equipment_fx.zip"),
     Asset("ANIM", "anim/rose_petals_fx.zip"),
+    Asset("ANIM", "anim/sinkhole_spawn_fx.zip"),
     Asset("ANIM", "anim/slide_puff.zip"),
     Asset("ANIM", "anim/snowball.zip"),
     Asset("ANIM", "anim/splash.zip"),
@@ -87,6 +91,7 @@ local cfg = {
     krampus_staff = GetModConfigData("krampus_factor") ~= 0,
     krampus_factor = GetModConfigData("krampus_factor"),
     slow_scale = SLOW_SCALE[GetModConfigData("pack_slow")] or SLOW_SCALE.normal,
+    craters = GetModConfigData("craters") ~= false,
     mount_share = GetModConfigData("mount_weight"),
     wimpy_extra = GetModConfigData("wimpy_wolfgang") and 0.25 or 0,
     insulated_first_page = GetModConfigData("insulated_first_page"),
@@ -358,7 +363,7 @@ local Strings
 local function UseLanguage()
     Strings = PickStrings()
     pages.strings = Strings
-    G.STRINGS.UPGRADEABLECONTAINERS = { HEAVY = Strings.HEAVY, KIT = Strings.KIT, WORTOX = Strings.WORTOX }
+    G.STRINGS.UPGRADEABLECONTAINERS = { HEAVY = Strings.HEAVY, KIT = Strings.KIT, WORTOX = Strings.WORTOX, MOUNT = Strings.MOUNT }
 end
 UseLanguage()
 -- Again once every mod has loaded, in case a language pack loads after this one.
@@ -417,6 +422,7 @@ end
 
 AddClassPostConstruct("widgets/containerwidget", pages.HookContainerWidget)
 AddClassPostConstruct("widgets/inventorybar", pages.HookInventoryBar)
+AddComponentPostInit("playercontroller", pages.HookPlayerController)
 
 --------------------------------------------------------------------------
 -- Heavy backpacks: Wortox can't hop, everyone complains
@@ -462,6 +468,11 @@ if cfg.kit_exclusive then
     end
 end
 
+-- A pack's vanilla walk speed.
+local function PackBase(item)
+    return item.prefab == "piggyback" and G.TUNING.PIGGYBACK_SPEED_MULT or 1
+end
+
 -- Page weight of a pack, as a factor on its own walk speed: the curve's speed
 -- over the pack's vanilla speed (Piggyback 0.9). Both sides know the page count
 -- (net var), so they agree. 1 for anything without pages.
@@ -479,8 +490,8 @@ local function PageFactor(item)
     if type(def) ~= "table" or def.kind ~= "pack" or type(def.full) ~= "number" then
         return 1
     end
-    local curve = { full = def.full, r = def.r or rules.DEFAULT_R }
-    local base = item.prefab == "piggyback" and G.TUNING.PIGGYBACK_SPEED_MULT or 1
+    local curve = { full = def.full, r = def.r or rules.DEFAULT_R, n = item._uc_b:value() }
+    local base = PackBase(item)
     -- Never faster with pages, whatever `full` a rule gives.
     return math.min(1, rules.pack_speed(curve, base, pages_count - 1, cfg.slow_scale) / base)
 end
@@ -713,6 +724,45 @@ local function WeightState(owner)
     return mightiness ~= nil and mightiness:GetState() or nil
 end
 
+-- How much of its speed the packs someone wears would leave their mount. Both
+-- sides work it out alike, from the page counts.
+local function RideSpeed(inst)
+    local inventory = inst.replica.inventory
+    local speed = 1
+    if inventory ~= nil then
+        for _, slot in pairs(G.EQUIPSLOTS) do
+            local item = inventory:GetEquippedItem(slot)
+            local factor = PageFactor(item)
+            if factor < 1 then
+                local base = PackBase(item)
+                speed = speed * rules.weight_multiplier(base, base * factor, "riding", cfg.mount_share, 0)
+            end
+        end
+    end
+    return speed
+end
+
+local function SayTooHeavyToRide(inst)
+    inst.uc_pack_line_time = G.GetTime() -- in place of the line for putting the pack on
+    if inst:HasTag("mime") then
+        Chatter(inst, "HEAVY.WES", Strings.HEAVY.WES)
+    else
+        Chatter(inst, "MOUNT", Strings.MOUNT)
+    end
+end
+
+-- Put on in the saddle, a pack too heavy to ride with brings its wearer down.
+-- A tick later: the pack or the mount may still be settling in.
+local function CheckRider(owner)
+    owner:DoTaskInTime(0, function()
+        if owner.components.rider:IsRiding() and not owner.sg:HasStateTag("dismounting")
+            and RideSpeed(owner) <= rules.MOUNT_LIMIT then
+            owner.components.rider:Dismount()
+            SayTooHeavyToRide(owner)
+        end
+    end)
+end
+
 UpdateWeight = function(pack)
     local owner = pack._uc_wearer
     local locomotor = owner ~= nil and owner:IsValid() and owner.components.locomotor or nil
@@ -721,9 +771,22 @@ UpdateWeight = function(pack)
     end
     if pack.components.equippable == nil then
         locomotor:RemoveExternalSpeedMultiplier(pack, "uc_weight")
+        craters.Stop(pack)
         return
     end
-    local m = rules.weight_multiplier(1, PageFactor(pack), WeightState(owner), cfg.mount_share, cfg.wimpy_extra)
+    -- By the pack's own weight: the ground doesn't care who carries it.
+    local factor, base = PageFactor(pack), pack.components.upgradeablecontainer.basespeed or 1
+    local size, every = rules.crater((pack.components.equippable.walkspeedmult or 1) * factor)
+    if cfg.craters and factor < 1 and size ~= nil and owner:HasTag("player") then
+        craters.Start(pack, owner, size, every, cfg.heavy_lines > 0)
+    else
+        craters.Stop(pack)
+    end
+    local state = WeightState(owner)
+    local m = rules.weight_multiplier(base, base * factor, state, cfg.mount_share, cfg.wimpy_extra)
+    if state == "riding" and m < 1 then
+        CheckRider(owner)
+    end
     if m < 1 then
         locomotor:SetExternalSpeedMultiplier(pack, "uc_weight", m)
     else
@@ -750,6 +813,7 @@ OnPackWorn = function(pack, data)
 end
 
 OnPackOff = function(pack)
+    craters.Stop(pack)
     local owner = pack._uc_wearer
     if owner == nil then
         return
@@ -761,6 +825,32 @@ OnPackOff = function(pack)
         owner.components.locomotor:RemoveExternalSpeedMultiplier(pack, "uc_weight")
     end
     pack._uc_wearer = nil
+end
+
+if cfg.mount_share > 0 and cfg.slow_scale > 0 then
+    -- The animation of a mount follows its speed (mount.lua).
+    local function MountPace(inst)
+        local rider = inst.replica.rider
+        return rider ~= nil and rider:IsRiding() and RideSpeed(inst) or 1
+    end
+    for _, name in ipairs({ "wilson", "wilson_client" }) do
+        AddStategraphPostInit(name, function(sg)
+            mount.HookStates(sg, MountPace)
+        end)
+    end
+
+    -- Too heavy to climb on: the action is still offered, so the player hears
+    -- why. instant: loading, which CheckRider sees to.
+    AddComponentPostInit("rider", function(self)
+        local Mount = self.Mount
+        function self:Mount(target, instant, ...)
+            if not instant and RideSpeed(self.inst) <= rules.MOUNT_LIMIT then
+                SayTooHeavyToRide(self.inst)
+                return
+            end
+            return Mount(self, target, instant, ...)
+        end
+    end)
 end
 
 --------------------------------------------------------------------------

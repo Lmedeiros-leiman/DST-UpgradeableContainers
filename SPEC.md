@@ -79,6 +79,7 @@ Each gesture is a list of timed cues in `effects.lua`: an animation of the conta
 - The backpack's panel shows one page at a time. The previous-page arrow and a "2/5" label sit above the panel, the next-page arrow below it. Switching pages is a client-only view change: the server is not asked, nothing moves.
 - With the integrated backpack (the inventory bar option, always on with a controller), the bar shows one page too, with the same buttons next to it.
 - With a controller, in the open inventory: moving the cursor right from the last backpack slot turns to the next page and puts the cursor on its first slot; moving left from the first slot goes back a page, to its last slot. On the last (or first) page the cursor moves as in vanilla.
+- The mouse wheel over the page number or an arrow turns the page: up for the previous, down for the next. The camera doesn't zoom meanwhile, as over the game's crafting menu.
 - With a controller and the inventory open, the camera's rotate buttons (L1 and R1 by default) turn to the previous and next page from any slot; the cursor keeps its place. The game locks the camera and the character while the inventory is open, so the buttons are free then. Their icons replace the pager's arrows. In a control scheme whose modifier is one of those two buttons, they don't turn pages and the arrows stay; the ends of the row still do.
 
 ### Insulated Pack
@@ -87,25 +88,30 @@ Only page 1 keeps food cold (option "Insulated Pack: cold pages", first page by 
 
 ### Weight
 
-Nothing comes free: every extra page slows whoever wears the backpack, and the first pages cost the most. With `k` extra pages,
+Nothing comes free: every extra page slows whoever wears the backpack. Up to 48 slots the first pages cost the most; past that a growing weight comes on top, so the biggest packs are all but fixed: a store to teleport (a Telelocator Staff takes its wearer along, pack and all), not one to walk with. With `k` extra pages,
 
     curve = full + (base - full) * r^k
-    speed = base - scale * (base - curve)
+    over  = max(0, slots - 48) / 48
+    speed = base - scale * (base - curve + 0.35 * over^1.5)
 
 rounded to 0.01 (the only precision the game sends to clients), never below 0.15, the speed of carrying a statue (`TUNING.HEAVY_SPEED_MULT`). `base` is the backpack's vanilla multiplier (1; 0.9 for the Piggyback). `scale` is the option "Backpack slowdown": off 0, light 0.5, normal 1, heavy 1.3.
 
 | Backpack (full, r) | Speed by page (normal) |
 |---|---|
-| Backpack, Insulated Pack (0.50, 0.72) | 1.00 · 0.86 · 0.76 · 0.69 · 0.63 · 0.60 |
-| Chef Pouch (0.46, 0.78) | 1.00 · 0.88 · 0.79 · 0.72 · 0.66 · 0.62 · 0.58 · 0.55 |
-| Piggyback (0.66, 0.63) | 0.90 · 0.81 · 0.76 · 0.72 |
-| Krampus Sack (0.58, 0.60) | 1.00 · 0.83 · 0.73 · 0.67 |
+| Backpack, Insulated Pack (0.50, 0.72) | 1.00 · 0.86 · 0.76 · 0.69 · 0.63 · 0.60, then 0.55 · 0.48 · 0.41 · 0.34 · 0.25 · 0.16 · 0.15 |
+| Chef Pouch (0.46, 0.78) | 1.00 · 0.88 · 0.79 · 0.72 · 0.66 · 0.62 · 0.58 · 0.55, then 0.52 · 0.47 · 0.42 · 0.37 · 0.31 · 0.25 · 0.19 · 0.15 to the 18th |
+| Piggyback (0.66, 0.63) | 0.90 · 0.81 · 0.76 · 0.72, then 0.65 · 0.56 · 0.45 · 0.32 · 0.18 |
+| Krampus Sack (0.58, 0.60) | 1.00 · 0.83 · 0.73 · 0.65 (56 slots), then 0.53 · 0.39 · 0.23 |
 
 At equal slots the Krampus Sack is lightest, then the Piggyback, then the Backpack, then the Chef Pouch; a 16-slot Backpack (0.86) walks slower than a vanilla Piggyback (12 slots, 0.90). At caps 32 to 64 the Krampus Sack holds more than the Piggyback but is heavier.
 
 The page weight is part of the backpack's equipment speed, without rewriting its stored `walkspeedmult` (another mod may set that, e.g. by what the pack holds): each paged pack reports `walkspeedmult * speed / base` from `GetWalkSpeedMult`, on the server per instance and on clients through the `inventoryitem` replica, from the replicated stored speed and page count. Equipment multipliers multiply each other (a cane at 1.25 with a 0.60 backpack walks at 0.75), and what softens slow gear in vanilla softens the pages too, applied after them as vanilla does: the `vigorbuff` tag (+0.25 per slow item), WX-78's circuit skill (`inventory_EquippableWalkSpeedMultModifier`), Woodie's were-forms (the inventory closes). Speed boosts stack normally (cane, Wormwood's bloom, Wurt on marsh, Webber on webs).
 
-Two vanilla rules skip equipment speed entirely: riding (any mount, Walter on Woby) and mighty Wolfgang. There the mod puts an external speed multiplier on the wearer (`locomotor:SetExternalSpeedMultiplier(pack, "uc_weight", m)`) charging part of the page weight, `m = 1 - share * (1 - speed / base)`, with `share` the option "Riders, mighty Wolfgang" (none 0, half 0.5 default, all 1). The Piggyback's own vanilla 0.9 stays bypassed there, as in vanilla. Wimpy Wolfgang feels a quarter more of the page weight the same way (option "Wimpy Wolfgang is slower", default on). The multiplier is recomputed on equip and unequip, `mounted`, `dismounted` and `mightiness_statechange`; it goes away with the pack.
+Two vanilla rules skip equipment speed entirely: riding (any mount, Walter on Woby) and mighty Wolfgang. There the mod puts an external speed multiplier on the wearer (`locomotor:SetExternalSpeedMultiplier(pack, "uc_weight", m)`) charging part of the page weight `w = 1 - speed / base`: `m = 1 - share * w`. The option "Riders, mighty Wolfgang" sets where `share` starts (none 0, half 0.5 default, all 1); above none it grows with the weight, `share + (1 - share) * w / (1 - 0.15 / base)`, up to all of it, so a beefalo is no way around the heaviest packs: with a 6-page Backpack it keeps 0.71 of its speed, with 10 pages 0.41. The Piggyback's own vanilla 0.9 stays bypassed there, as in vanilla. Wimpy Wolfgang feels a quarter more of the page weight the same way (option "Wimpy Wolfgang is slower", default on). The multiplier is recomputed on equip and unequip, `mounted`, `dismounted` and `mightiness_statechange`; it goes away with the pack.
+
+A ridden mount shows the weight (`mount.lua`): its running animation plays at that same `m`, steps and their sounds included. The mod hooks the running states of the `wilson` and `wilson_client` stategraphs for that, Woby's sprint too. With packs that would leave the mount a quarter of its speed or less (`rules.MOUNT_LIMIT`), nobody can climb on: the action is still offered, and trying makes the character say why, after the game's own reasons to refuse (wraps `Rider:Mount`). Putting such a pack on in the saddle brings the rider down. At normal slowdown and "half" that is a Backpack of 12 pages, a Piggyback of 9, a Chef Pouch of 15 or a Krampus Sack of 8 (past its cap): only with the slot limit at Max. With the option at "none" mounts feel nothing and take any pack.
+
+A joke at the far end of the curve (option "Heavy packs crack the ground", default on): while a player walks wearing a pack whose own speed is 0.52 or less (`rules.CRATERS.least`), a small Antlion crater opens under them now and then. The heavier the pack, the bigger the craters and the more often, up to a limit (`rules.CRATERS`): from 0.35 of the Antlion's own size about every 35 seconds of walking (give or take 40%) at 0.52, to 0.65 about every 15 seconds at 0.20, and no more past that. Time walked counts, not distance, so riding or running faster doesn't bring them sooner. The pack's weight decides, whoever wears or rides with it: at normal slowdown it takes a Backpack of 8 pages or a Chef Pouch of 9, so a slot limit of 64 or Max; at heavy, a Backpack of 5; at light, only a Chef Pouch of 18; never with the slowdown off. The crater is only a picture with the Antlion's look, dust and sound and a short shake for players within 12: it does no damage, breaks, picks or tosses nothing, doesn't trip anyone, can be built on, is tagged as an effect so nothing takes it for an obstacle, fades away after 45 seconds and isn't saved. None opens on boats, docks, shores, or next to what the Antlion itself keeps clear of. At the first one after putting the pack on, the wearer says their vanilla tremor line, unless "Characters complain" is off. The watch runs every 2 seconds, only while such a pack is worn.
 
 Wortox can wear any backpack. A backpack with extra pages, other than the Krampus Sack, shortens his soul hops by its weight (option "Wortox: shorter soul hops", default on). The penalty is the pack's vanilla speed over its speed with its pages (`rules.hop_penalty`; both sides compute it from the replicated page count, so they agree):
 
@@ -244,6 +250,7 @@ In the order of the screen, under its section titles. Options that only matter t
 | Expand backpacks (`packs`) | fill all pages, fill first page, off | fill all pages |
 | Backpack slot limit (`pack_cap`) | 32, 48, 64, max (110) | 48 |
 | Backpack slowdown (`pack_slow`) | off, light, normal, heavy | normal |
+| Heavy packs crack the ground (`craters`) | on, off | on |
 | Insulated Pack: cold pages (`insulated_first_page`) | first page, all pages | first page |
 | **Who the slowdown affects** | | |
 | Riders, mighty Wolfgang (`mount_weight`) | none, half, all | half |
@@ -277,7 +284,7 @@ Picked from each client's language, English for any other: first the code a lang
 
 ## CPU
 
-Nothing of the mod's own runs per tick or on a timer, except the upgrade effects for a second or two after an upgrade or an undo. (A refund stack that smolders, off by default, uses the game's smolder timer until it lights or cools.) Code runs when a container closes, a backpack is unequipped, a container comes apart or burns, on save and load, and on a page click (client only).
+Nothing of the mod's own runs per tick or on a timer, except the upgrade effects for a second or two after an upgrade or an undo, the crater watch (every 2 seconds, while a pack heavy enough is worn) and the mount's slower steps (each tick it runs, while its rider wears extra pages). (A refund stack that smolders, off by default, uses the game's smolder timer until it lights or cools.) Code runs when a container closes, a backpack is unequipped, a container comes apart or burns, on save and load, and on a page click (client only).
 
 ## Not in this mod
 

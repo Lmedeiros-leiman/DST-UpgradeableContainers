@@ -22,6 +22,8 @@
 - [ ] Picking up an item with page 1 full puts it on page 2.
 - [ ] Integrated backpack option on (Options > Integrated Backpack): the bar shows one page with arrows next to it; switching pages updates the bar; picking up items while on page 2 shows them where they land.
 - [ ] With a controller, inventory open, backpack with 3 pages: right from the last backpack slot shows page 2 with the cursor on its first slot; left from there goes back to page 1, cursor on the last slot; right on page 3's last slot and left on page 1's first slot move the cursor as in vanilla.
+- [ ] Mouse wheel over the page number or an arrow, in the panel and in the integrated bar: down is the next page, up the previous, and the camera doesn't zoom. Away from it, the wheel zooms as usual.
+- [ ] Ride a beefalo with a 9-page Backpack (slot limit at Max): its steps are visibly slower, in time with their sound. Repeat with lag compensation (movement prediction) on and off. With 12 pages the character can't climb on and says why; put on in the saddle, the pack brings them down.
 - [ ] Controller, inventory open: L1 and R1 turn pages from any slot, the cursor keeps its place, and their icons replace the arrows. With the inventory closed they rotate the camera and the arrows are back. In a control scheme whose modifier is L1 or R1 (Options > Controls), the arrows stay and holding it never turns a page.
 - [ ] Rejoin while wearing an upgraded backpack: every page shows its items.
 - [ ] Crafting uses materials from a page that isn't on view.

@@ -2,7 +2,7 @@
 -- (LanguageTranslator.defaultlang), then the game's locale; the alias block at
 -- the bottom maps other codes for the same languages; en is the fallback.
 -- Translations keep each character's voice as the game's own translation
--- renders it. HEAVY, KIT and WORTOX are spoken by index (talker chatter):
+-- renders it. HEAVY, KIT, WORTOX and MOUNT are spoken by index (talker chatter):
 -- every language needs the same keys, and the same number of lines per list.
 local S = {
     en = {
@@ -109,6 +109,12 @@ local S = {
             "An imp in a pack? I can't hop with this lump on my back!",
             "A mortal sack, too heavy to hop? What a dreadful flop!",
             "My hops are trapped inside this pack! Somebody take some back!",
+        },
+        -- Trying to ride with a backpack too heavy for it.
+        MOUNT = {
+            "I can't ride with all this on my back.",
+            "This pack is too heavy to ride with.",
+            "With this much weight, I'm walking.",
         },
         -- Trying the Elastispacer on a chest that already grew by rings. Same keys as HEAVY.
         KIT = {
@@ -412,6 +418,11 @@ local S = {
             "Saco de mortal, pesado pra saltar? Que fiasco de amargar!",
             "Meus saltos se prenderam na bagagem! Alguém leve um pouco nessa viagem!",
         },
+        MOUNT = {
+            "Não dá para montar com tudo isso nas costas.",
+            "Esta mochila é pesada demais para montar.",
+            "Com este peso, só a pé.",
+        },
     },
     -- Spanish
     es = {
@@ -615,6 +626,11 @@ local S = {
             "¿Un diablillo con un saco? ¡Así ni un salto me saco!",
             "¡Con este saco mortal no puedo saltar! ¡Vaya forma de patinar!",
             "¡Mis saltos, atrapados en el equipaje! ¡Que alguien se lleve algo y aligere el viaje!",
+        },
+        MOUNT = {
+            "No puedo montar con todo esto a la espalda.",
+            "Esta mochila pesa demasiado para montar.",
+            "Con este peso, solo a pie.",
         },
     },
     -- Russian
@@ -820,6 +836,11 @@ local S = {
             "Мешок смертных так тяжел, что не видать прыжка. Вот тоска!",
             "Прыжки мои в мешке застряли! Хоть бы часть поклажи взяли!",
         },
+        MOUNT = {
+            "С таким грузом на спине верхом не поездишь.",
+            "Этот рюкзак слишком тяжел для езды верхом.",
+            "С таким весом — только пешком.",
+        },
     },
     -- Simplified Chinese
     zh = {
@@ -1024,6 +1045,11 @@ local S = {
             "凡人的背包沉甸甸，想跳却跳不起来，真丢脸！",
             "我的灵魂跳跃全锁在包里！谁来替我分点行李！",
         },
+        MOUNT = {
+            "背着这么多东西，骑不了。",
+            "这背包太重了，没法骑。",
+            "这么重，只能走路了。",
+        },
     },
     -- Traditional Chinese
     zht = {
@@ -1227,6 +1253,11 @@ local S = {
             "小惡魔背個大包？這坨東西壓著，我可沒法跳！",
             "凡人的背包沉甸甸，想跳卻跳不起來，真丟臉！",
             "我的靈魂跳躍全鎖在包裡！誰來替我分點行李！",
+        },
+        MOUNT = {
+            "背著這麼多東西，騎不了。",
+            "這背包太重了，沒法騎。",
+            "這麼重，只能走路了。",
         },
     },
 }
