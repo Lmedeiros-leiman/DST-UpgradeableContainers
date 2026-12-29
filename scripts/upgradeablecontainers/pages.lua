@@ -1,6 +1,7 @@
 -- Client view of backpack pages. A backpack with p pages has n * p real slots;
 -- its panel (or the integrated inventory bar) keeps n slot widgets and points
 -- them at the slots of the page on view. Changing pages asks nothing of the server.
+local Image = require("widgets/image")
 local ImageButton = require("widgets/imagebutton")
 local ItemTile = require("widgets/itemtile")
 local Text = require("widgets/text")
@@ -42,8 +43,14 @@ end
 
 -- bar: the integrated bar's pager, one slot tall: "< 1/3 >". Otherwise the
 -- panel's: up and down arrows the caller places above and below it.
+-- The mouse wheel over the number or an arrow turns the page too.
+local hovered -- the pager under the mouse
+
 local function Controls(parent, onstep, bar)
     local root = parent:AddChild(Widget("upgradeablecontainers_pages"))
+    -- What the mouse feels: the number alone is a thin target. Its caller places it.
+    root.pad = root:AddChild(Image("images/ui.xml", "blank.tex"))
+    root.pad:SetSize(bar and 150 or 90, bar and 60 or 80)
     local scale = bar and 0.75 or 0.9
     root.prev = Arrow(root, M.strings.PREV, function() onstep(-1) end, scale)
     root.label = root:AddChild(Text(NUMBERFONT, bar and 34 or 30, ""))
@@ -76,7 +83,26 @@ local function Controls(parent, onstep, bar)
             end
         end
     end
+    function root:OnGainFocus()
+        hovered = self
+    end
+    local OnControl = root.OnControl
+    function root:OnControl(control, down, ...)
+        if OnControl(self, control, down, ...) then
+            return true
+        end
+        local step = control == CONTROL_SCROLLBACK and -1 or control == CONTROL_SCROLLFWD and 1 or nil
+        if step == nil or not down or TheInput:ControllerAttached() then
+            return false
+        end
+        if self.page + step == rules.clamp_page(self.page + step, self.pages) then
+            onstep(step)
+            TheFrontEnd:GetSound():PlaySound("dontstarve/HUD/click_move")
+        end
+        return true
+    end
     function root:Set(page, pages)
+        self.page, self.pages = page, pages
         self.label:SetString(page .. "/" .. pages)
         if page > 1 then self.prev:Enable() else self.prev:Disable() end
         if page < pages then self.next:Enable() else self.next:Disable() end
@@ -88,6 +114,22 @@ local function Controls(parent, onstep, bar)
         self.nextkey:SetColour(1, 1, 1, next)
     end
     return root
+end
+
+-- The wheel also zooms the camera, straight from the player controller: hold the
+-- zoom while the mouse is on a pager, as the game does over its crafting menu.
+function M.HookPlayerController(self)
+    local DoCameraControl = self.DoCameraControl
+    function self:DoCameraControl(...)
+        if hovered ~= nil then
+            if not (hovered.inst:IsValid() and hovered.focus) then
+                hovered = nil
+            elseif self.zoomin_same_as_scrollup or self.zoomout_same_as_scrolldown then
+                self.lastzoomtime = GetStaticTime()
+            end
+        end
+        return DoCameraControl(self, ...)
+    end
 end
 
 -- Controller: with the inventory open the camera is locked, so the buttons that
@@ -271,6 +313,7 @@ local function AttachPanel(w, container)
     local ctl = w._uc.ctl
     ctl:SetPosition((left + right) / 2, 0)
     ctl.label:SetPosition(0, top + 72)
+    ctl.pad:SetPosition(0, top + 90)
     ctl.prev:SetPosition(0, top + 108)
     ctl.next:SetPosition(0, bottom - 118)
     local bar = InventoryBar()

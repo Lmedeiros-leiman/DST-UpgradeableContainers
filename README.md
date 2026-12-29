@@ -36,7 +36,7 @@ When it works you see it: a chest is hammered on and pops its lid, a Scaled Ches
 
 A chest takes either rings or the Elastispacer, not both.
 
-**Backpacks.** Fill every slot of every page with the material (one in each slot) and unequip the backpack: it gains a page, and each new page costs more than the last, up to 48 slots, 56 for the Krampus Sack (Backpack 6 pages, Chef Pouch 8, Piggyback 4, Krampus Sack 4). Arrows above and below the backpack switch pages. With a controller, open the inventory and press L1 or R1 (the camera's rotate buttons), or push the cursor past the last backpack slot (or before the first).
+**Backpacks.** Fill every slot of every page with the material (one in each slot) and unequip the backpack: it gains a page, and each new page costs more than the last, up to 48 slots, 56 for the Krampus Sack (Backpack 6 pages, Chef Pouch 8, Piggyback 4, Krampus Sack 4). Arrows above and below the backpack switch pages, and so does the mouse wheel over the page number. With a controller, open the inventory and press L1 or R1 (the camera's rotate buttons), or push the cursor past the last backpack slot (or before the first).
 
 | Backpack | Material |
 |---|---|
@@ -47,7 +47,7 @@ A chest takes either rings or the Elastispacer, not both.
 
 Only the Insulated Pack's first page keeps food cold; its slots are tinted blue.
 
-**Weight.** Every extra page slows you down, the first ones the most: with the default options a full Backpack walks at 0.60, a full Piggyback at 0.72, a full Krampus Sack at 0.65. Raise the slot limit past 48 and a growing weight comes on top, down to the speed of carrying a statue: packs that size are for teleporting, not walking. Riding and mighty Wolfgang, who ignore slow gear in vanilla, still feel half of it, and all of it with the heaviest packs; wimpy Wolfgang feels a quarter more. Put on a heavy one and your character will let you know, in their own words. Wortox can wear any backpack, but an upgraded one other than the Krampus Sack shortens his soul hops by its weight (half again as much on an unexplored map, down to a tenth once he has explored it all), and a very heavy one (past 1.5x) keeps him from hopping at all.
+**Weight.** Every extra page slows you down, the first ones the most: with the default options a full Backpack walks at 0.60, a full Piggyback at 0.72, a full Krampus Sack at 0.65. Raise the slot limit past 48 and a growing weight comes on top, down to the speed of carrying a statue: packs that size are for teleporting, not walking. Riding and mighty Wolfgang, who ignore slow gear in vanilla, still feel half of it, and all of it with the heaviest packs: the mount's steps slow down, and past about 90 slots it won't budge; wimpy Wolfgang feels a quarter more. Put on a heavy one and your character will let you know, in their own words. Wortox can wear any backpack, but an upgraded one other than the Krampus Sack shortens his soul hops by its weight (half again as much on an unexplored map, down to a tenth once he has explored it all), and a very heavy one (past 1.5x) keeps him from hopping at all.
 
 **Undo.** Hammer the chest: its last upgrade comes off instead of the chest breaking, and part of the materials drops. Keep going to take off the rest; with none left, it breaks as usual. Like any hammered chest, it drops what it holds. For a backpack, drop it and hammer it: each blow takes off a page, and the backpack itself never breaks.
 

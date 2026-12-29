@@ -591,7 +591,10 @@ end
 -- speed, by state. Riding and mighty Wolfgang skip equipment speed entirely in
 -- vanilla, so there it charges `share` of the page weight, growing to all of it
 -- for the heaviest packs (0 stays 0); wimpy Wolfgang pays `wimpy` more of it.
--- 1 means nothing to add.
+-- 1 means nothing to add; 0, that a mount left with MOUNT_LIMIT of its speed or
+-- less won't budge (mount.lua).
+M.MOUNT_LIMIT = 0.25
+
 function M.weight_multiplier(base, speed, state, share, wimpy)
     local weight = 1 - speed / base -- page weight, as a fraction of the pack's vanilla speed
     if weight <= 0 then
@@ -601,7 +604,8 @@ function M.weight_multiplier(base, speed, state, share, wimpy)
         if share > 0 then
             share = share + (1 - share) * math.min(1, weight / (1 - M.MIN_SPEED / base))
         end
-        return round2(1 - share * weight)
+        local m = round2(1 - share * weight)
+        return state == "riding" and m <= M.MOUNT_LIMIT and 0 or m
     elseif state == "wimpy" then
         return round2(1 - wimpy * weight)
     end

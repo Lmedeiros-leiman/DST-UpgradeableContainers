@@ -499,9 +499,11 @@ end)
 test("page weight uses external speed while riding and mighty carry a share", function()
     near(R.weight_multiplier(1, 0.60, "riding", 0.5, 0.25), 0.71, "riding, half: more for the weight")
     near(R.weight_multiplier(1, 0.86, "riding", 0.5, 0.25), 0.92, "riding, a light pack: about half")
-    near(R.weight_multiplier(1, 0.15, "riding", 0.5, 0.25), 0.15, "riding, the heaviest: all of it")
+    near(R.weight_multiplier(1, 0.15, "riding", 0.5, 0.25), 0, "riding, the heaviest: it won't budge")
+    near(R.weight_multiplier(1, 0.34, "riding", 0.5, 0.25), 0.41, "riding, heavy: it still walks")
+    near(R.weight_multiplier(1, 0.15, "mighty", 0.5, 0.25), 0.15, "mighty, the heaviest: all of it, still walking")
     near(R.weight_multiplier(1, 0.15, "riding", 0, 0.25), 1, "riding, option none")
-    near(R.weight_multiplier(0.9, 0.15, "riding", 0.5, 0.25), 0.17, "riding, the heaviest piggyback: all of its page weight")
+    near(R.weight_multiplier(0.9, 0.15, "riding", 0.5, 0.25), 0, "riding, the heaviest piggyback: it won't budge")
     near(R.weight_multiplier(1, 0.60, "mighty", 0.5, 0.25), 0.71, "mighty, half")
     near(R.weight_multiplier(1, 0.60, "mighty", 0, 0.25), 1, "option none")
     near(R.weight_multiplier(0.9, 0.72, "mighty", 0.5, 0.25), 0.88, "piggyback: its vanilla 0.9 stays bypassed")
@@ -586,6 +588,7 @@ test("every language has the same keys and number of spoken lines", function()
             eq(S.en.KIT[key] ~= nil, true, "KIT has HEAVY's key " .. key)
         end
         eq(#t.WORTOX, #S.en.WORTOX, lang .. " WORTOX")
+        eq(#t.MOUNT, #S.en.MOUNT, lang .. " MOUNT")
     end
     eq(#S.en.HEAVY.WILSON, 3, "three lines per character")
     eq(S.en.HEAVY.WES[1], "", "Wes mimes")
@@ -635,11 +638,12 @@ local function fakewidget()
     function w:SetString(t) self.text = t end
     return setmetatable(w, { __index = function() return function() end end })
 end
-for _, name in ipairs({ "imagebutton", "itemtile", "text", "widget" }) do
+for _, name in ipairs({ "image", "imagebutton", "itemtile", "text", "widget" }) do
     package.preload["widgets/" .. name] = function() return fakewidget end
 end
 DEFAULTFONT, NUMBERFONT = "d", "n"
 CONTROL_ROTATE_LEFT, CONTROL_ROTATE_RIGHT, CONTROL_CAM_AND_INV_MODIFIER = 11, 12, 90
+CONTROL_SCROLLBACK, CONTROL_SCROLLFWD = 31, 32
 TUNING = {}
 local names, scheme = { [11] = "L1", [12] = "R1", [90] = "L1" }, 1
 TheInput = {
@@ -728,6 +732,70 @@ test("controller: the cursor's own paged panel turns, not the backpack row", fun
     eq(bar._uc.page, 1, "backpack row did not")
     eq(bar.current_list, panel.inv, "the cursor's list follows")
     eq(slots[3].num, 11, "slot of page 2")
+end)
+
+test("mouse wheel: turns the page over the pager, and holds the camera's zoom", function()
+    local bar = fakebar()
+    local ctl = bar._uc.ctl
+    eq(ctl:OnControl(32, true), false, "a controller's own button: not ours")
+    TheInput.ControllerAttached = const(false)
+    eq(ctl:OnControl(32, true), true, "wheel down handled")
+    eq(bar._uc.page, 2, "next page")
+    eq(ctl:OnControl(32, false), false, "release does nothing")
+    ctl:OnControl(32, true)
+    eq(ctl:OnControl(32, true), true, "last page: still handled")
+    eq(bar._uc.page, 3, "stops at the last page")
+    ctl:OnControl(31, true)
+    eq(bar._uc.page, 2, "wheel up: previous page")
+    eq(ctl:OnControl(5, true), false, "other buttons untouched")
+    TheInput.ControllerAttached = const(true)
+
+    GetStaticTime = const(7)
+    local pc = { zoomin_same_as_scrollup = true, DoCameraControl = function(self) self.ran = true end }
+    P.HookPlayerController(pc)
+    ctl.focus, ctl.inst = true, { IsValid = const(true) }
+    pc:DoCameraControl()
+    eq(pc.lastzoomtime, nil, "mouse elsewhere: the camera zooms")
+    ctl:OnGainFocus()
+    pc:DoCameraControl()
+    eq(pc.lastzoomtime, 7, "mouse on the pager: it doesn't")
+    ctl.focus, pc.lastzoomtime = false, nil
+    pc:DoCameraControl()
+    eq(pc.lastzoomtime == nil and pc.ran, true, "and does again after")
+end)
+
+test("mount: steps slow with the weight, on the state's own clock", function()
+    FRAMES = 1 / 30
+    State, EventHandler = function(t) return t end, function(name, fn) return { name = name, fn = fn } end
+    local mount = require("upgradeablecontainers/mount")
+    local rate, anim, moved = 1, 1, 0
+    local run = {
+        onenter = function(inst) inst.sg:SetTimeout(0.5) end,
+        onupdate = function() moved = moved + 1 end,
+    }
+    local inst = { AnimState = { SetDeltaTimeMultiplier = function(_, m) anim = m end } }
+    local sg = { statemem = {}, currentstate = run, ff = 0 }
+    function sg:SetTimeout(t) self.timeout = t end
+    function sg:FastForward(t) self.ff = self.ff + t end
+    function sg:GoToState(name) self.went = name end
+    inst.sg = sg
+    mount.HookStates({ states = { run = run } }, function() return rate end)
+    run.onenter(inst)
+    run.onupdate(inst)
+    eq(anim == 1 and sg.ff == 0 and sg.timeout == 0.5, true, "light: untouched")
+    run.onexit(inst)
+    rate = 0.4
+    run.onenter(inst)
+    near(anim, 0.4, "heavy: slower steps")
+    near(sg.timeout, 0.52, "the first tick's share")
+    run.onupdate(inst)
+    near(sg.ff, -0.02, "the clock loses the same share of each tick")
+    run.onexit(inst)
+    eq(anim, 1, "normal speed for whatever comes next")
+    eq(moved, 2, "the game's own update still runs")
+    rate, sg.statemem = 0, {}
+    run.onenter(inst)
+    eq(sg.went, mount.STUCK, "too heavy: it won't walk")
 end)
 
 -- Material hints (stub widgets) -----------------------------------------------------

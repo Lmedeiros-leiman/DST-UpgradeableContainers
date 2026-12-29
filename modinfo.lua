@@ -124,7 +124,7 @@ configuration_options = {
     section("title_slow", T("Who the slowdown affects", "Quem sente a lentidão")),
     choice(T("Riders, mighty Wolfgang", "Montados, Wolfgang forte"), {
         { description = T("None", "Nada"), data = 0 },
-        { description = T("Half", "Metade"), data = 0.5, hover = T("More than half the heavier the pack, up to all of it.", "Mais que a metade conforme o peso da mochila, até o peso todo.") },
+        { description = T("Half", "Metade"), data = 0.5, hover = T("More the heavier the pack. Past about 90 slots a mount won't budge.", "Mais, quanto mais pesada a mochila. Acima de uns 90 slots a montaria empaca.") },
         { description = T("All", "Tudo"), data = 1 },
     }, 0.5, "mount_weight",
         T("Slow gear normally doesn't affect them. How much of the backpack slowdown they feel.", "Normalmente, equipamento lento não os afeta. Quanto da lentidão da mochila eles sentem.")),

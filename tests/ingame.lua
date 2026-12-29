@@ -348,6 +348,47 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
         wolf:Remove()
     end)
 
+    check("beefalo: slower steps under a heavy pack, and none past the limit", function()
+        local w, b = spawn("wilson"), spawn("beefalo")
+        b.components.domesticatable:DeltaObedience(1)
+        b.components.rideable:SetSaddle(nil, SpawnPrefab("saddle_basic"))
+        w.components.rider:Mount(b, true)
+        eq(w.components.rider:IsRiding(), true, "riding")
+        local function run(pages)
+            local old = w.components.inventory:Unequip(EQUIPSLOTS.BODY)
+            if old ~= nil then old:Remove() end
+            local pack = spawn("backpack")
+            local steps = {}
+            for i = 1, pages - 1 do steps[i] = "page" end
+            with_steps(pack, steps)
+            w.components.inventory:Equip(pack)
+            w.sg:GoToState("idle")
+            w.sg:GoToState("run_start")
+            return w.sg.currentstate.name, w.sg.statemem.uc_rate, w.components.locomotor:GetRunSpeed()
+        end
+        local state, rate = run(1)
+        eq(state, "run_start", "no pages")
+        eq(rate, nil, "no pages: the game's own steps")
+        state, rate = run(9)
+        eq(state, "run_start", "9 pages: walks")
+        within(rate, 0.49, 0.51, "9 pages: steps at half speed")
+        w.sg:GoToState("run")
+        within(w.sg.statemem.uc_rate, 0.49, 0.51, "and in the loop")
+        within(w.sg.timeout, w.AnimState:GetCurrentAnimationLength() + 0.01, 1, "loop timed for it")
+        w.sg:GoToState("idle")
+        eq(w.sg.statemem.uc_rate, nil, "idle: normal")
+        local _, speed
+        state, _, speed = run(12)
+        eq(state, "uc_mount_stuck", "12 pages: won't walk")
+        eq(speed, 0, "nor move")
+        w.components.rider:ActualDismount()
+        w.sg:GoToState("run_start")
+        eq(w.sg.currentstate.name, "run_start", "on foot he still can")
+        eq(w.components.locomotor:GetRunSpeed() > 0, true, "on foot he still moves")
+        w:Remove()
+        b:Remove()
+    end)
+
     -- The pages multiply the pack's own speed; the stored speed is left to the
     -- game (and to mods that change it, e.g. by what the pack holds).
     check("piggyback: 0.76 at 3 pages over its vanilla 0.9, nothing with no pages", function()

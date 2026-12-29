@@ -7,6 +7,7 @@ local pages = G.require("upgradeablecontainers/pages")
 local AllStrings = G.require("upgradeablecontainers/strings")
 local effects = G.require("upgradeablecontainers/effects")
 local craters = G.require("upgradeablecontainers/craters")
+local mount = G.require("upgradeablecontainers/mount")
 
 -- What effects.lua and craters.lua show, in case nothing else in the world loads it.
 Assets = {
@@ -362,7 +363,7 @@ local Strings
 local function UseLanguage()
     Strings = PickStrings()
     pages.strings = Strings
-    G.STRINGS.UPGRADEABLECONTAINERS = { HEAVY = Strings.HEAVY, KIT = Strings.KIT, WORTOX = Strings.WORTOX }
+    G.STRINGS.UPGRADEABLECONTAINERS = { HEAVY = Strings.HEAVY, KIT = Strings.KIT, WORTOX = Strings.WORTOX, MOUNT = Strings.MOUNT }
 end
 UseLanguage()
 -- Again once every mod has loaded, in case a language pack loads after this one.
@@ -421,6 +422,7 @@ end
 
 AddClassPostConstruct("widgets/containerwidget", pages.HookContainerWidget)
 AddClassPostConstruct("widgets/inventorybar", pages.HookInventoryBar)
+AddComponentPostInit("playercontroller", pages.HookPlayerController)
 
 --------------------------------------------------------------------------
 -- Heavy backpacks: Wortox can't hop, everyone complains
@@ -466,6 +468,11 @@ if cfg.kit_exclusive then
     end
 end
 
+-- A pack's vanilla walk speed.
+local function PackBase(item)
+    return item.prefab == "piggyback" and G.TUNING.PIGGYBACK_SPEED_MULT or 1
+end
+
 -- Page weight of a pack, as a factor on its own walk speed: the curve's speed
 -- over the pack's vanilla speed (Piggyback 0.9). Both sides know the page count
 -- (net var), so they agree. 1 for anything without pages.
@@ -484,7 +491,7 @@ local function PageFactor(item)
         return 1
     end
     local curve = { full = def.full, r = def.r or rules.DEFAULT_R, n = item._uc_b:value() }
-    local base = item.prefab == "piggyback" and G.TUNING.PIGGYBACK_SPEED_MULT or 1
+    local base = PackBase(item)
     -- Never faster with pages, whatever `full` a rule gives.
     return math.min(1, rules.pack_speed(curve, base, pages_count - 1, cfg.slow_scale) / base)
 end
@@ -666,8 +673,12 @@ if cfg.wortox_no_hop then
     -- BLINK action, and vanilla prices its souls by act.distance.
 end
 
+local function LineReady(last)
+    return last == nil or G.GetTime() - last >= rules.PACK_LINE_COOLDOWN
+end
+
 local function PackLineReady(owner)
-    return owner.uc_pack_line_time == nil or G.GetTime() - owner.uc_pack_line_time >= rules.PACK_LINE_COOLDOWN
+    return LineReady(owner.uc_pack_line_time)
 end
 
 -- Said once, half a second after putting the pack on, if it's still on, and
@@ -775,6 +786,50 @@ OnPackOff = function(pack)
         owner.components.locomotor:RemoveExternalSpeedMultiplier(pack, "uc_weight")
     end
     pack._uc_wearer = nil
+end
+
+-- The animation of a mount follows (mount.lua): how much of its speed the packs
+-- its rider wears leave it. Both sides work it out alike, from the page counts.
+local function MountPace(inst)
+    local rider, inventory = inst.replica.rider, inst.replica.inventory
+    local pace = 1
+    if rider ~= nil and rider:IsRiding() and inventory ~= nil then
+        for _, slot in pairs(G.EQUIPSLOTS) do
+            local item = inventory:GetEquippedItem(slot)
+            local factor = PageFactor(item)
+            if factor < 1 then
+                local base = PackBase(item)
+                pace = pace * rules.weight_multiplier(base, base * factor, "riding", cfg.mount_share, 0)
+            end
+        end
+    end
+    return pace
+end
+
+-- Stuck: now and then the mount grunts and its rider says why.
+local function OnMountStuck(inst)
+    if not G.TheWorld.ismastersim then
+        return
+    end
+    local beast = inst.components.rider:GetMount()
+    if beast ~= nil and beast.sounds ~= nil and beast.sounds.grunt ~= nil
+        and G.GetTime() - (inst.uc_grunt_time or -math.huge) >= 4 then
+        inst.uc_grunt_time = G.GetTime()
+        inst.SoundEmitter:PlaySound(beast.sounds.grunt)
+    end
+    if cfg.heavy_lines > 0 and not inst:HasTag("mime") and LineReady(inst.uc_mount_line_time) then
+        inst.uc_mount_line_time = G.GetTime()
+        Chatter(inst, "MOUNT", Strings.MOUNT)
+    end
+end
+
+if cfg.mount_share > 0 and cfg.slow_scale > 0 then
+    for _, name in ipairs({ "wilson", "wilson_client" }) do
+        AddStategraphState(name, mount.StuckState(MountPace, OnMountStuck))
+        AddStategraphPostInit(name, function(sg)
+            mount.HookStates(sg, MountPace)
+        end)
+    end
 end
 
 --------------------------------------------------------------------------
