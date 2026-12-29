@@ -474,7 +474,7 @@ end)
 test("craters: packs that cut the speed to about half", function()
     local function first(def, base, scale) -- pages it takes, or nil within 110 slots
         for k = 1, math.ceil(110 / def.n) - 1 do
-            if R.cracks_ground(R.pack_speed(def, base, k, scale)) then return k + 1 end
+            if R.crater(R.pack_speed(def, base, k, scale)) then return k + 1 end
         end
     end
     eq(first(D.backpack, 1, 1), 11, "backpack, normal: past 64 slots")
@@ -484,6 +484,14 @@ test("craters: packs that cut the speed to about half", function()
     eq(first(D.piggyback, 0.9, 1.3), nil, "piggyback never")
     eq(first(D.backpack, 1, 0.5), nil, "light")
     eq(first(D.backpack, 1, 0), nil, "no slowdown")
+    local function at(speed)
+        local size, gap = R.crater(speed)
+        return string.format("%.2f %d", size, gap)
+    end
+    eq(at(0.52), "0.30 150", "lightest")
+    eq(at(0.40), "0.56 71", "heavier: bigger, closer together")
+    eq(at(0.36), "0.65 45", "heaviest: a 13-page backpack at heavy")
+    eq(at(0.15), "0.65 45", "no more past that")
 end)
 
 test("page weight uses external speed while riding and mighty carry a share", function()

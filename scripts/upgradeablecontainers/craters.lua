@@ -1,6 +1,6 @@
 -- Server side, a joke: a backpack heavy enough to halve its wearer's speed
 -- cracks the ground now and then as they walk. Only the look of the Antlion's
--- sinkholes: nothing is broken, hurt, thrown, slowed or kept from being built.
+-- sinkholes, smaller: nothing is broken, hurt, thrown, slowed or kept from being built.
 local rules = require("upgradeablecontainers/rules")
 
 local M = {}
@@ -9,21 +9,20 @@ local CHECK = 2 -- seconds between looks at how far the wearer got, only while s
 local STEP = 1 -- less than this since the last look: standing around
 local LEAP = 40 -- more than this: a wormhole or a hop, not walking
 local LASTS = 45 -- seconds until a crater closes
-local SMALL = 0.8 -- dust around the edge
 local BLOCKERS = { "antlion_sinkhole_blocker", "uc_crater" }
 
-local function NextDistance()
-    return rules.CRATER_MIN + math.random() * (rules.CRATER_MAX - rules.CRATER_MIN)
+local function NextDistance(gap)
+    return gap * (0.6 + 0.8 * math.random())
 end
 
 -- Where the Antlion could open one: solid ground all around, no boat or dock,
 -- and nothing it keeps clear of (ponds, the portal, another crater).
-local function Fits(x, z)
+local function Fits(x, z, size)
     local map = TheWorld.Map
     if map:IsTemporaryTileAtPoint(x, 0, z) and map:GetTileAtPoint(x, 0, z) ~= WORLD_TILES.FARMING_SOIL then
         return false
     end
-    local r = TUNING.ANTLION_SINKHOLE.RADIUS
+    local r = TUNING.ANTLION_SINKHOLE.RADIUS * size
     for dx = -r, r, r do
         for dz = -r, r, r do
             if not map:IsPassableAtPoint(x + dx, 0, z + dz, false, true) then
@@ -40,8 +39,8 @@ local function Dust(x, z, scale)
     fx.Transform:SetScale(math.random() < 0.5 and -scale or scale, scale, scale)
 end
 
-local function Open(x, z)
-    -- The full-size crater without a map icon. Its damage waits for
+local function Open(x, z, size)
+    -- The Antlion's crater without a map icon. Its damage waits for
     -- "docollapse", never sent here; its own "repair" timer closes it.
     local crater = SpawnPrefab("bearger_sinkhole")
     crater.persists = false
@@ -50,16 +49,17 @@ local function Open(x, z)
     crater:AddTag("uc_crater")
     crater.components.unevenground:Disable()
     crater.Transform:SetPosition(x, 0, z)
+    crater.Transform:SetScale(size, size, size)
     crater.components.timer:StartTimer("repair", LASTS)
 
-    Dust(x, z, 1)
+    Dust(x, z, size)
     local turn = math.random() * TWOPI
     for i = 1, 7 do
         local angle = turn + i * TWOPI / 7
-        Dust(x + math.cos(angle) * 1.6, z + math.sin(angle) * 1.6, SMALL + math.random() * 0.2)
+        Dust(x + math.cos(angle) * 1.6 * size, z + math.sin(angle) * 1.6 * size, size * (0.8 + math.random() * 0.2))
     end
-    crater.SoundEmitter:PlaySoundWithParams("dontstarve/creatures/together/antlion/sfx/ground_break", { size = 1 })
-    ShakeAllCameras(CAMERASHAKE.FULL, 0.6, 0.02, 0.12, crater, 12)
+    crater.SoundEmitter:PlaySoundWithParams("dontstarve/creatures/together/antlion/sfx/ground_break", { size = size })
+    ShakeAllCameras(CAMERASHAKE.FULL, 0.6, 0.02, 0.15 * size, crater, 12)
 end
 
 local function Look(pack, owner, speaks)
@@ -76,9 +76,9 @@ local function Look(pack, owner, speaks)
     end
     state.left = state.left - walked
     -- No room here: the next look tries again, further on.
-    if state.left <= 0 and Fits(x, z) then
-        state.left = NextDistance()
-        Open(x, z)
+    if state.left <= 0 and Fits(x, z, state.size) then
+        state.left = NextDistance(state.gap)
+        Open(x, z, state.size)
         if speaks and not state.spoke and owner.components.talker ~= nil then
             state.spoke = true
             owner.components.talker:Say(GetString(owner, "ANNOUNCE_ANTLION_SINKHOLE"))
@@ -87,13 +87,15 @@ local function Look(pack, owner, speaks)
 end
 
 -- speaks: the wearer says their Antlion tremor line at the first crater.
-function M.Start(pack, owner, speaks)
-    if pack._uc_craters ~= nil then
+function M.Start(pack, owner, size, gap, speaks)
+    local state = pack._uc_craters
+    if state ~= nil then
+        state.size, state.gap = size, gap
         return
     end
     local x, _, z = owner.Transform:GetWorldPosition()
     pack._uc_craters = {
-        x = x, z = z, left = NextDistance(),
+        x = x, z = z, size = size, gap = gap, left = NextDistance(gap),
         task = pack:DoPeriodicTask(CHECK, Look, nil, owner, speaks),
     }
 end

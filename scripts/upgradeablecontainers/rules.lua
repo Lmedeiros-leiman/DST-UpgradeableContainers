@@ -562,14 +562,23 @@ function M.pack_speed(def, base, upgrades, scale)
     return math.max(M.MIN_SPEED, round2(base - scale * (base - curve)))
 end
 
--- About half speed, where a pack cracks the ground as its wearer walks
--- (craters.lua), and how far apart: at that speed, every 30 to 70 seconds.
-M.CRATER_SPEED = 0.52
-M.CRATER_MIN = 90
-M.CRATER_MAX = 210
+-- Packs that cut the speed to about half crack the ground as their wearer
+-- walks (craters.lua): bigger and closer together the heavier, up to `most`.
+-- size: of the Antlion's own crater. gap: units walked between two, give or
+-- take 40%; about 50 seconds at `least`, 20 at `most`.
+M.CRATERS = {
+    least = { speed = 0.52, size = 0.3, gap = 150 },
+    most = { speed = 0.36, size = 0.65, gap = 45 },
+}
 
-function M.cracks_ground(speed)
-    return speed <= M.CRATER_SPEED + 1e-9
+-- Size and gap for a pack that walks at `speed`; nil if it's too light.
+function M.crater(speed)
+    local least, most = M.CRATERS.least, M.CRATERS.most
+    if speed > least.speed + 1e-9 then
+        return nil
+    end
+    local weight = math.min(1, (least.speed - speed) / (least.speed - most.speed))
+    return least.size + (most.size - least.size) * weight, least.gap + (most.gap - least.gap) * weight
 end
 
 -- Extra speed multiplier on the wearer, on top of the backpack's own (paged)

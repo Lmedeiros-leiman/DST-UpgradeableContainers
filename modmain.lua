@@ -729,9 +729,9 @@ UpdateWeight = function(pack)
         return
     end
     -- By the pack's own weight: the ground doesn't care who carries it.
-    if cfg.craters and owner:HasTag("player")
-        and rules.cracks_ground((pack.components.equippable.walkspeedmult or 1) * PageFactor(pack)) then
-        craters.Start(pack, owner, cfg.heavy_lines > 0)
+    local size, gap = rules.crater((pack.components.equippable.walkspeedmult or 1) * PageFactor(pack))
+    if cfg.craters and size ~= nil and owner:HasTag("player") then
+        craters.Start(pack, owner, size, gap, cfg.heavy_lines > 0)
     else
         craters.Stop(pack)
     end
