@@ -753,20 +753,22 @@ test("mouse wheel: turns the page over the pager, and holds the camera's zoom", 
     GetStaticTime = const(7)
     local pressed = 9
     TheInput.IsControlPressed = function(_, c) return c == pressed end
-    local pc = { zoomin_same_as_scrollup = true, DoCameraControl = function(self) self.ran = true end }
+    local seen
+    local pc = { zoomin_same_as_scrollup = true, DoCameraControl = function(self) seen = self.lastzoomtime or "free" end }
     P.HookPlayerController(pc)
     ctl.focus, ctl.inst = true, { IsValid = const(true) }
     pc:DoCameraControl()
-    eq(pc.lastzoomtime, nil, "mouse elsewhere: the camera zooms")
+    eq(seen, "free", "mouse elsewhere: the camera zooms")
     ctl:OnGainFocus()
     pc:DoCameraControl()
-    eq(pc.lastzoomtime, 7, "mouse on the pager: it doesn't")
-    pressed, pc.lastzoomtime = 10, nil
+    eq(seen, 7, "mouse on the pager: it doesn't")
+    eq(pc.lastzoomtime, nil, "nothing left behind for the next zoom")
+    pressed = 10
     pc:DoCameraControl()
-    eq(pc.lastzoomtime, nil, "nor hold a zoom that isn't on the wheel")
+    eq(seen, "free", "nor hold a zoom that isn't on the wheel")
     ctl.focus, pressed = false, 9
     pc:DoCameraControl()
-    eq(pc.lastzoomtime == nil and pc.ran, true, "and does again after")
+    eq(seen, "free", "and does again after")
 end)
 
 test("mount: steps slow with the weight, on the state's own clock", function()

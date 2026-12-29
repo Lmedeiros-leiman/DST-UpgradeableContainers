@@ -121,13 +121,16 @@ end
 function M.HookPlayerController(self)
     local DoCameraControl = self.DoCameraControl
     function self:DoCameraControl(...)
-        if hovered ~= nil then
-            if not (hovered.inst:IsValid() and hovered.focus) then
-                hovered = nil
-            elseif self.zoomin_same_as_scrollup and TheInput:IsControlPressed(CONTROL_ZOOM_IN)
-                or self.zoomout_same_as_scrolldown and TheInput:IsControlPressed(CONTROL_ZOOM_OUT) then
-                self.lastzoomtime = GetStaticTime()
-            end
+        if hovered ~= nil and not (hovered.inst:IsValid() and hovered.focus) then
+            hovered = nil
+        end
+        if hovered ~= nil and (self.zoomin_same_as_scrollup and TheInput:IsControlPressed(CONTROL_ZOOM_IN)
+            or self.zoomout_same_as_scrolldown and TheInput:IsControlPressed(CONTROL_ZOOM_OUT)) then
+            local last = self.lastzoomtime
+            self.lastzoomtime = GetStaticTime() -- as if it had just zoomed
+            DoCameraControl(self, ...)
+            self.lastzoomtime = last
+            return
         end
         return DoCameraControl(self, ...)
     end
