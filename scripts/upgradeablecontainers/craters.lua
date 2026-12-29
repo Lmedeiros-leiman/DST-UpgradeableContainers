@@ -10,7 +10,7 @@ local STEP = 1 -- less than this since the last look: standing around
 local LEAP = 40 -- more than this: a wormhole or a hop, not walking
 local LASTS = 45 -- seconds until a crater closes
 local SMALL = 0.8 -- dust around the edge
-local BLOCKERS = { "antlion_sinkhole_blocker" }
+local BLOCKERS = { "antlion_sinkhole_blocker", "uc_crater" }
 
 local function NextDistance()
     return rules.CRATER_MIN + math.random() * (rules.CRATER_MAX - rules.CRATER_MIN)
@@ -18,7 +18,7 @@ end
 
 -- Where the Antlion could open one: solid ground all around, no boat or dock,
 -- and nothing it keeps clear of (ponds, the portal, another crater).
-function M.Fits(x, z)
+local function Fits(x, z)
     local map = TheWorld.Map
     if map:IsTemporaryTileAtPoint(x, 0, z) and map:GetTileAtPoint(x, 0, z) ~= WORLD_TILES.FARMING_SOIL then
         return false
@@ -31,7 +31,7 @@ function M.Fits(x, z)
             end
         end
     end
-    return #TheSim:FindEntities(x, 0, z, r * 1.9, BLOCKERS) == 0
+    return #TheSim:FindEntities(x, 0, z, r * 1.9, nil, nil, BLOCKERS) == 0
 end
 
 local function Dust(x, z, scale)
@@ -40,12 +40,14 @@ local function Dust(x, z, scale)
     fx.Transform:SetScale(math.random() < 0.5 and -scale or scale, scale, scale)
 end
 
-function M.Open(x, z)
+local function Open(x, z)
     -- The full-size crater without a map icon. Its damage waits for
     -- "docollapse", never sent here; its own "repair" timer closes it.
     local crater = SpawnPrefab("bearger_sinkhole")
     crater.persists = false
     crater:AddTag("NOBLOCK") -- can be built on
+    crater:RemoveTag("antlion_sinkhole_blocker") -- or it would keep Lunar Altars and bosses off
+    crater:AddTag("uc_crater")
     crater.components.unevenground:Disable()
     crater.Transform:SetPosition(x, 0, z)
     crater.components.timer:StartTimer("repair", LASTS)
@@ -58,7 +60,6 @@ function M.Open(x, z)
     end
     crater.SoundEmitter:PlaySoundWithParams("dontstarve/creatures/together/antlion/sfx/ground_break", { size = 1 })
     ShakeAllCameras(CAMERASHAKE.FULL, 0.6, 0.02, 0.12, crater, 12)
-    return crater
 end
 
 local function Look(pack, owner, speaks)
@@ -75,9 +76,9 @@ local function Look(pack, owner, speaks)
     end
     state.left = state.left - walked
     -- No room here: the next look tries again, further on.
-    if state.left <= 0 and M.Fits(x, z) then
+    if state.left <= 0 and Fits(x, z) then
         state.left = NextDistance()
-        M.Open(x, z)
+        Open(x, z)
         if speaks and not state.spoke and owner.components.talker ~= nil then
             state.spoke = true
             owner.components.talker:Say(GetString(owner, "ANNOUNCE_ANTLION_SINKHOLE"))

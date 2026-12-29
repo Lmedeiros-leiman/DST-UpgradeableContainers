@@ -938,7 +938,7 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
     TheWorld:DoTaskInTime(1, function()
         local cfg, rules = TUNING.UPGRADEABLECONTAINERS, require("upgradeablecontainers/rules")
         local slow, near, far = cfg.slow_scale, rules.CRATER_MIN, rules.CRATER_MAX
-        local wilson, pack, chest, plank, x, z, health, walk, light
+        local wilson, pack, chest, plank, x, z, health, work, walk, light
         local function craters()
             return TheSim:FindEntities(x, 0, z, 12, { "antlion_sinkhole" })
         end
@@ -954,6 +954,7 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
             cfg.slow_scale, rules.CRATER_MIN, rules.CRATER_MAX = 1.3, 4, 4
             chest = SpawnPrefab("treasurechest")
             chest.Transform:SetPosition(x + 1, 0, z)
+            work = chest.components.workable.workleft
             plank = SpawnPrefab("boards")
             plank.Transform:SetPosition(x, 0, z + 1)
             wilson.components.inventory:Equip(pack)
@@ -974,8 +975,9 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
                 eq(found[1].persists, false, "not saved")
                 eq(found[1].components.unevenground.enabled, false, "trips nobody")
                 eq(found[1]:HasTag("NOBLOCK"), true, "can be built on")
+                eq(found[1]:HasTag("antlion_sinkhole_blocker"), false, "keeps nothing off")
                 eq(wilson.components.health.currenthealth, health, "no damage")
-                eq(chest:IsValid() and chest.components.workable.workleft, chest.components.workable.maxwork, "chest untouched")
+                eq(chest:IsValid() and chest.components.workable.workleft, work, "chest untouched")
                 within(plank:GetDistanceSqToPoint(x, 0, z + 1), 0, 0.01, "items stay put")
                 wilson.components.inventory:Unequip(EQUIPSLOTS.BODY)
                 eq(pack._uc_craters, nil, "stops when the pack comes off")
