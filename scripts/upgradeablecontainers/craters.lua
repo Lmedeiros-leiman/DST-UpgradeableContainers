@@ -49,7 +49,8 @@ local function Open(x, z, size)
     crater:AddTag("uc_crater")
     crater.components.unevenground:Disable()
     crater.Transform:SetPosition(x, 0, z)
-    crater.Transform:SetScale(size, size, size)
+    local scale = math.sqrt(size) -- the game applies it twice to what lies on the ground
+    crater.Transform:SetScale(scale, scale, scale)
     crater.components.timer:StartTimer("repair", LASTS)
 
     Dust(x, z, size)

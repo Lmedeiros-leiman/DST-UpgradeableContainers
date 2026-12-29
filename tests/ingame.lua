@@ -982,7 +982,7 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
                 within(plank:GetDistanceSqToPoint(x, 0, z + 1), 0, 0.01, "items stay put")
                 wilson.components.inventory:Unequip(EQUIPSLOTS.BODY)
                 eq(pack._uc_craters, nil, "stops when the pack comes off")
-                within(found[1].Transform:GetScale(), 0.38, 0.40, "sized by the weight")
+                within(found[1].Transform:GetScale() ^ 2, 0.38, 0.40, "sized by the weight")
                 for _, crater in ipairs(found) do crater.components.timer:SetTimeLeft("repair", 0.1) end
             end)
             cfg.slow_scale, least.gap, most.gap = slow, gaps[1], gaps[2]
