@@ -729,13 +729,14 @@ UpdateWeight = function(pack)
         return
     end
     -- By the pack's own weight: the ground doesn't care who carries it.
-    local size, gap = rules.crater((pack.components.equippable.walkspeedmult or 1) * PageFactor(pack))
-    if cfg.craters and size ~= nil and owner:HasTag("player") then
+    local factor = PageFactor(pack)
+    local size, gap = rules.crater((pack.components.equippable.walkspeedmult or 1) * factor)
+    if cfg.craters and factor < 1 and size ~= nil and owner:HasTag("player") then
         craters.Start(pack, owner, size, gap, cfg.heavy_lines > 0)
     else
         craters.Stop(pack)
     end
-    local m = rules.weight_multiplier(1, PageFactor(pack), WeightState(owner), cfg.mount_share, cfg.wimpy_extra)
+    local m = rules.weight_multiplier(1, factor, WeightState(owner), cfg.mount_share, cfg.wimpy_extra)
     if m < 1 then
         locomotor:SetExternalSpeedMultiplier(pack, "uc_weight", m)
     else

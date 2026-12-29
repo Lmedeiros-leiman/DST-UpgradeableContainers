@@ -941,7 +941,7 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
         local gaps, lasts = { least.gap, most.gap }, rules.CRATERS.lasts
         local wilson, pack, chest, plank, x, z, health, work, walk, light
         local function craters()
-            return TheSim:FindEntities(x, 0, z, 12, { "antlion_sinkhole" })
+            return TheSim:FindEntities(x, 0, z, 12, { "uc_crater" })
         end
         check("craters setup", function()
             wilson, x, z = spawn("wilson")
@@ -976,7 +976,7 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
                 eq(found[1].persists, false, "not saved")
                 eq(found[1].components.unevenground.enabled, false, "trips nobody")
                 eq(found[1]:HasTag("NOBLOCK"), true, "can be built on")
-                eq(found[1]:HasTag("antlion_sinkhole_blocker"), false, "keeps nothing off")
+                eq(found[1]:HasTag("FX") and not found[1]:HasAnyTag("antlion_sinkhole_blocker", "antlion_sinkhole"), true, "keeps nothing off")
                 eq(wilson.components.health.currenthealth, health, "no damage")
                 eq(chest:IsValid() and chest.components.workable.workleft, work, "chest untouched")
                 within(plank:GetDistanceSqToPoint(x, 0, z + 1), 0, 0.01, "items stay put")

@@ -7,7 +7,8 @@ local M = {}
 
 local CHECK = 2 -- seconds between looks at how far the wearer got, only while such a pack is worn
 local STEP = 1 -- less than this since the last look: standing around
-local LEAP = 40 -- more than this: a wormhole, not walking (landing from a soul hop may crack it)
+local PACE = 6 -- the most one look counts, about the walk of half speed: riding fast, a hop or a
+    -- wormhole opens them no sooner
 local BLOCKERS = { "antlion_sinkhole_blocker", "uc_crater" }
 
 local function NextDistance(gap)
@@ -29,7 +30,7 @@ local function Fits(x, z, size)
             end
         end
     end
-    return #TheSim:FindEntities(x, 0, z, r * 1.9, nil, nil, BLOCKERS) == 0
+    return #TheSim:FindEntities(x, 0, z, TUNING.ANTLION_SINKHOLE.RADIUS + r, nil, nil, BLOCKERS) == 0
 end
 
 local function Dust(x, z, scale)
@@ -44,9 +45,12 @@ local function Open(x, z, size)
     -- and sound, so it just fades away instead.
     local crater = SpawnPrefab("bearger_sinkhole")
     crater.persists = false
-    crater:AddTag("NOBLOCK") -- can be built on
-    crater:RemoveTag("antlion_sinkhole_blocker") -- or it would keep Lunar Altars and bosses off
-    crater:AddTag("uc_crater")
+    for _, tag in ipairs({ "antlion_sinkhole", "antlion_sinkhole_blocker", "toughworker" }) do
+        crater:RemoveTag(tag) -- the blocker one would keep Lunar Altars and bosses off
+    end
+    for _, tag in ipairs({ "FX", "DECOR", "NOBLOCK", "uc_crater" }) do
+        crater:AddTag(tag) -- only a picture: can be built on, and nothing takes it for an obstacle
+    end
     crater.components.unevenground:Disable()
     crater.Transform:SetPosition(x, 0, z)
     local scale = math.sqrt(size) -- the game applies it twice to what lies on the ground
@@ -72,10 +76,10 @@ local function Look(pack, owner, speaks)
     local x, _, z = owner.Transform:GetWorldPosition()
     local walked = math.sqrt((x - state.x) ^ 2 + (z - state.z) ^ 2)
     state.x, state.z = x, z
-    if walked < STEP or walked > LEAP or owner:HasTag("playerghost") or owner:GetCurrentPlatform() ~= nil then
+    if walked < STEP or owner:HasTag("playerghost") or owner:GetCurrentPlatform() ~= nil then
         return
     end
-    state.left = state.left - walked
+    state.left = state.left - math.min(walked, PACE)
     -- No room here: the next look tries again, further on.
     if state.left <= 0 and Fits(x, z, state.size) then
         state.left = NextDistance(state.gap)
