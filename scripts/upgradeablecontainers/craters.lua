@@ -1,0 +1,107 @@
+-- Server side, a joke: a backpack heavy enough to halve its wearer's speed
+-- cracks the ground now and then as they walk. Only the look of the Antlion's
+-- sinkholes: nothing is broken, hurt, thrown, slowed or kept from being built.
+local rules = require("upgradeablecontainers/rules")
+
+local M = {}
+
+local CHECK = 2 -- seconds between looks at how far the wearer got, only while such a pack is worn
+local STEP = 1 -- less than this since the last look: standing around
+local LEAP = 40 -- more than this: a wormhole or a hop, not walking
+local LASTS = 45 -- seconds until a crater closes
+local SMALL = 0.8 -- dust around the edge
+local BLOCKERS = { "antlion_sinkhole_blocker" }
+
+local function NextDistance()
+    return rules.CRATER_MIN + math.random() * (rules.CRATER_MAX - rules.CRATER_MIN)
+end
+
+-- Where the Antlion could open one: solid ground all around, no boat or dock,
+-- and nothing it keeps clear of (ponds, the portal, another crater).
+function M.Fits(x, z)
+    local map = TheWorld.Map
+    if map:IsTemporaryTileAtPoint(x, 0, z) and map:GetTileAtPoint(x, 0, z) ~= WORLD_TILES.FARMING_SOIL then
+        return false
+    end
+    local r = TUNING.ANTLION_SINKHOLE.RADIUS
+    for dx = -r, r, r do
+        for dz = -r, r, r do
+            if not map:IsPassableAtPoint(x + dx, 0, z + dz, false, true) then
+                return false
+            end
+        end
+    end
+    return #TheSim:FindEntities(x, 0, z, r * 1.9, BLOCKERS) == 0
+end
+
+local function Dust(x, z, scale)
+    local fx = SpawnPrefab("sinkhole_spawn_fx_" .. math.random(3))
+    fx.Transform:SetPosition(x, 0, z)
+    fx.Transform:SetScale(math.random() < 0.5 and -scale or scale, scale, scale)
+end
+
+function M.Open(x, z)
+    -- The full-size crater without a map icon. Its damage waits for
+    -- "docollapse", never sent here; its own "repair" timer closes it.
+    local crater = SpawnPrefab("bearger_sinkhole")
+    crater.persists = false
+    crater:AddTag("NOBLOCK") -- can be built on
+    crater.components.unevenground:Disable()
+    crater.Transform:SetPosition(x, 0, z)
+    crater.components.timer:StartTimer("repair", LASTS)
+
+    Dust(x, z, 1)
+    local turn = math.random() * TWOPI
+    for i = 1, 7 do
+        local angle = turn + i * TWOPI / 7
+        Dust(x + math.cos(angle) * 1.6, z + math.sin(angle) * 1.6, SMALL + math.random() * 0.2)
+    end
+    crater.SoundEmitter:PlaySoundWithParams("dontstarve/creatures/together/antlion/sfx/ground_break", { size = 1 })
+    ShakeAllCameras(CAMERASHAKE.FULL, 0.6, 0.02, 0.12, crater, 12)
+    return crater
+end
+
+local function Look(pack, owner, speaks)
+    if not owner:IsValid() then
+        M.Stop(pack)
+        return
+    end
+    local state = pack._uc_craters
+    local x, _, z = owner.Transform:GetWorldPosition()
+    local walked = math.sqrt((x - state.x) ^ 2 + (z - state.z) ^ 2)
+    state.x, state.z = x, z
+    if walked < STEP or walked > LEAP or owner:HasTag("playerghost") or owner:GetCurrentPlatform() ~= nil then
+        return
+    end
+    state.left = state.left - walked
+    -- No room here: the next look tries again, further on.
+    if state.left <= 0 and M.Fits(x, z) then
+        state.left = NextDistance()
+        M.Open(x, z)
+        if speaks and not state.spoke and owner.components.talker ~= nil then
+            state.spoke = true
+            owner.components.talker:Say(GetString(owner, "ANNOUNCE_ANTLION_SINKHOLE"))
+        end
+    end
+end
+
+-- speaks: the wearer says their Antlion tremor line at the first crater.
+function M.Start(pack, owner, speaks)
+    if pack._uc_craters ~= nil then
+        return
+    end
+    local x, _, z = owner.Transform:GetWorldPosition()
+    pack._uc_craters = {
+        x = x, z = z, left = NextDistance(),
+        task = pack:DoPeriodicTask(CHECK, Look, nil, owner, speaks),
+    }
+end
+
+function M.Stop(pack)
+    if pack._uc_craters ~= nil then
+        pack._uc_craters.task:Cancel()
+        pack._uc_craters = nil
+    end
+end
+
+return M

@@ -934,6 +934,61 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
         end)
     end)
 
+    -- A pack at half speed cracks the ground as its wearer walks, and harms nothing.
+    TheWorld:DoTaskInTime(1, function()
+        local cfg, rules = TUNING.UPGRADEABLECONTAINERS, require("upgradeablecontainers/rules")
+        local slow, near, far = cfg.slow_scale, rules.CRATER_MIN, rules.CRATER_MAX
+        local wilson, pack, chest, plank, x, z, health, walk, light
+        local function craters()
+            return TheSim:FindEntities(x, 0, z, 12, { "antlion_sinkhole" })
+        end
+        check("craters setup", function()
+            wilson, x, z = spawn("wilson")
+            wilson.entity:SetCanSleep(false)
+            pack = SpawnPrefab("backpack")
+            pack.components.upgradeablecontainer.steps = { {}, {}, {}, {}, {} }
+            pack._uc_a:set(6)
+            wilson.components.inventory:Equip(pack)
+            light = pack._uc_craters == nil -- 0.60 at normal slowdown
+            wilson.components.inventory:Unequip(EQUIPSLOTS.BODY)
+            cfg.slow_scale, rules.CRATER_MIN, rules.CRATER_MAX = 1.3, 4, 4
+            chest = SpawnPrefab("treasurechest")
+            chest.Transform:SetPosition(x + 1, 0, z)
+            plank = SpawnPrefab("boards")
+            plank.Transform:SetPosition(x, 0, z + 1)
+            wilson.components.inventory:Equip(pack)
+            health = wilson.components.health.currenthealth
+            eq(pack._uc_craters ~= nil, true, "watches the wearer at heavy slowdown")
+        end)
+        report("no craters at 6 pages, normal slowdown", light == true, "watching")
+        local turn = 0
+        walk = TheWorld:DoPeriodicTask(1, function() -- in a circle, never back to the same spot 2 seconds later
+            turn = turn + TWOPI / 3
+            wilson.Transform:SetPosition(x + 1.5 * math.cos(turn), 0, z + 1.5 * math.sin(turn))
+        end)
+        TheWorld:DoTaskInTime(7, function()
+            walk:Cancel()
+            check("a heavy pack cracks the ground, for show", function()
+                local found = craters()
+                eq(#found, 1, "one crater, none on top of it")
+                eq(found[1].persists, false, "not saved")
+                eq(found[1].components.unevenground.enabled, false, "trips nobody")
+                eq(found[1]:HasTag("NOBLOCK"), true, "can be built on")
+                eq(wilson.components.health.currenthealth, health, "no damage")
+                eq(chest:IsValid() and chest.components.workable.workleft, chest.components.workable.maxwork, "chest untouched")
+                within(plank:GetDistanceSqToPoint(x, 0, z + 1), 0, 0.01, "items stay put")
+                wilson.components.inventory:Unequip(EQUIPSLOTS.BODY)
+                eq(pack._uc_craters, nil, "stops when the pack comes off")
+                found[1].components.timer:SetTimeLeft("repair", 0.1)
+            end)
+            cfg.slow_scale, rules.CRATER_MIN, rules.CRATER_MAX = slow, near, far
+            TheWorld:DoTaskInTime(3, function()
+                report("the crater closes", #craters() == 0, #craters() .. " left")
+                for _, e in ipairs({ wilson, pack, chest, plank }) do e:Remove() end
+            end)
+        end)
+    end)
+
     TheWorld:DoTaskInTime(20, function()
         c_save()
         print("UCTEST PHASE1 DONE")

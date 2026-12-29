@@ -113,6 +113,8 @@ configuration_options = {
         { description = T("Heavy", "Pesada"), data = "heavy", hover = T("A Backpack with 6 pages walks at 48% speed.", "Mochila com 6 páginas: 48% da velocidade.") },
     }, "normal", "pack_slow",
         T("Each extra page makes the wearer walk slower. The first ones slow the most.", "Cada página extra deixa quem veste mais lento. As primeiras pesam mais.")),
+    toggle("craters", T("Heavy packs crack the ground", "Mochila pesada racha o chão"),
+        T("Walk with a backpack that cuts your speed to about half and Antlion craters open under you. They harm nothing.", "Ande com uma mochila que corta sua velocidade para perto da metade e crateras do Antlion se abrem. Não causam dano.")),
     choice(T("Insulated Pack: cold pages", "Mochila térmica: frio"), {
         { description = T("First page", "Só a primeira"), data = true, hover = T("The cold slots are blue; the other pages are plain storage.", "Os slots frios ficam azuis; as outras páginas são espaço comum.") },
         { description = T("All pages", "Todas"), data = false },

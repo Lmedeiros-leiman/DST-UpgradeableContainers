@@ -6,9 +6,11 @@ local UpgradeableContainer = G.require("components/upgradeablecontainer")
 local pages = G.require("upgradeablecontainers/pages")
 local AllStrings = G.require("upgradeablecontainers/strings")
 local effects = G.require("upgradeablecontainers/effects")
+local craters = G.require("upgradeablecontainers/craters")
 
--- What effects.lua plays, in case nothing else in the world loads it.
+-- What effects.lua and craters.lua show, in case nothing else in the world loads it.
 Assets = {
+    Asset("ANIM", "anim/antlion_sinkhole.zip"),
     Asset("ANIM", "anim/attune_fx.zip"),
     Asset("ANIM", "anim/carnival_sparkle.zip"),
     Asset("ANIM", "anim/cavein_dust_fx.zip"),
@@ -23,6 +25,7 @@ Assets = {
     Asset("ANIM", "anim/mudsplash.zip"),
     Asset("ANIM", "anim/pillow_equipment_fx.zip"),
     Asset("ANIM", "anim/rose_petals_fx.zip"),
+    Asset("ANIM", "anim/sinkhole_spawn_fx.zip"),
     Asset("ANIM", "anim/slide_puff.zip"),
     Asset("ANIM", "anim/snowball.zip"),
     Asset("ANIM", "anim/splash.zip"),
@@ -87,6 +90,7 @@ local cfg = {
     krampus_staff = GetModConfigData("krampus_factor") ~= 0,
     krampus_factor = GetModConfigData("krampus_factor"),
     slow_scale = SLOW_SCALE[GetModConfigData("pack_slow")] or SLOW_SCALE.normal,
+    craters = GetModConfigData("craters") ~= false,
     mount_share = GetModConfigData("mount_weight"),
     wimpy_extra = GetModConfigData("wimpy_wolfgang") and 0.25 or 0,
     insulated_first_page = GetModConfigData("insulated_first_page"),
@@ -721,7 +725,15 @@ UpdateWeight = function(pack)
     end
     if pack.components.equippable == nil then
         locomotor:RemoveExternalSpeedMultiplier(pack, "uc_weight")
+        craters.Stop(pack)
         return
+    end
+    -- By the pack's own weight: the ground doesn't care who carries it.
+    if cfg.craters and owner:HasTag("player")
+        and rules.cracks_ground((pack.components.upgradeablecontainer.basespeed or 1) * PageFactor(pack)) then
+        craters.Start(pack, owner, cfg.heavy_lines > 0)
+    else
+        craters.Stop(pack)
     end
     local m = rules.weight_multiplier(1, PageFactor(pack), WeightState(owner), cfg.mount_share, cfg.wimpy_extra)
     if m < 1 then
@@ -750,6 +762,7 @@ OnPackWorn = function(pack, data)
 end
 
 OnPackOff = function(pack)
+    craters.Stop(pack)
     local owner = pack._uc_wearer
     if owner == nil then
         return

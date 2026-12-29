@@ -60,7 +60,7 @@ The staff can also take the extra pages off a Krampus Sack lying on the ground. 
 All server options, in five groups on the mod's configuration screen; the defaults and values are in [SPEC.md](SPEC.md#options-server).
 
 - **Chests:** turn each one off, pick the cheaper Scaled Chest or Salt Box cost, the largest size, growing by full border or by row and column, and whether the Elastispacer and upgrades go together.
-- **Backpacks:** off, or fill every page or only the first for a new one; the slot limit; the slowdown; which Insulated Pack pages are cold.
+- **Backpacks:** off, or fill every page or only the first for a new one; the slot limit; the slowdown; craters under the heaviest ones; which Insulated Pack pages are cold.
 - **Who the slowdown affects:** riders, Wolfgang, Wortox's hops, and when characters complain.
 - **Getting materials back:** the hammer undo, and what the staff, a hammer and fire return.
 - **Visuals and other mods:** the material pictures, the upgrade effects, and containers added by other mods.

@@ -562,6 +562,16 @@ function M.pack_speed(def, base, upgrades, scale)
     return math.max(M.MIN_SPEED, round2(base - scale * (base - curve)))
 end
 
+-- About half speed, where a pack cracks the ground as its wearer walks
+-- (craters.lua), and how far apart: at that speed, every 30 to 70 seconds.
+M.CRATER_SPEED = 0.52
+M.CRATER_MIN = 90
+M.CRATER_MAX = 210
+
+function M.cracks_ground(speed)
+    return speed <= M.CRATER_SPEED + 1e-9
+end
+
 -- Extra speed multiplier on the wearer, on top of the backpack's own (paged)
 -- speed, by state. Riding and mighty Wolfgang skip equipment speed entirely in
 -- vanilla, so there it charges `share` of the page weight; wimpy Wolfgang pays

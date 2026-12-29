@@ -107,6 +107,8 @@ The page weight is part of the backpack's equipment speed, without rewriting its
 
 Two vanilla rules skip equipment speed entirely: riding (any mount, Walter on Woby) and mighty Wolfgang. There the mod puts an external speed multiplier on the wearer (`locomotor:SetExternalSpeedMultiplier(pack, "uc_weight", m)`) charging part of the page weight, `m = 1 - share * (1 - speed / base)`, with `share` the option "Riders, mighty Wolfgang" (none 0, half 0.5 default, all 1). The Piggyback's own vanilla 0.9 stays bypassed there, as in vanilla. Wimpy Wolfgang feels a quarter more of the page weight the same way (option "Wimpy Wolfgang is slower", default on). The multiplier is recomputed on equip and unequip, `mounted`, `dismounted` and `mightiness_statechange`; it goes away with the pack.
 
+A joke at the far end of the curve (option "Heavy packs crack the ground", default on): while a player wears a pack whose own speed is 0.52 or less (`rules.CRATER_SPEED`), an Antlion crater opens under them every 90 to 210 units walked, some 30 to 70 seconds at that speed. The pack's weight decides, whoever wears or rides with it. At normal slowdown that takes a Chef Pouch of 10 pages or a Backpack of 11, so a slot limit of 64 or Max; at heavy, a Backpack of 5. The Piggyback never gets there. The crater has the Antlion's look, dust and sound and a short shake for players within 12, but does no damage, breaks, picks or tosses nothing, doesn't trip anyone, can be built on, closes after 45 seconds and isn't saved. None opens on boats, docks, shores, or next to what the Antlion itself keeps clear of. At the first one after putting the pack on, the wearer says their vanilla tremor line, unless "Characters complain" is off. The distance is looked at every 2 seconds, only while such a pack is worn.
+
 Wortox can wear any backpack. A backpack with extra pages, other than the Krampus Sack, shortens his soul hops by its weight (option "Wortox: shorter soul hops", default on). The penalty is the pack's vanilla speed over its speed with its pages (`rules.hop_penalty`; both sides compute it from the replicated page count, so they agree):
 
 - Ground hop: the hop action's reach (vanilla 36) is divided by the penalty, so he walks closer before hopping. The mod wraps `PlayerActionPicker:SortActionList`, which builds the action on both sides.
@@ -244,6 +246,7 @@ In the order of the screen, under its section titles. Options that only matter t
 | Expand backpacks (`packs`) | fill all pages, fill first page, off | fill all pages |
 | Backpack slot limit (`pack_cap`) | 32, 48, 64, max (110) | 48 |
 | Backpack slowdown (`pack_slow`) | off, light, normal, heavy | normal |
+| Heavy packs crack the ground (`craters`) | on, off | on |
 | Insulated Pack: cold pages (`insulated_first_page`) | first page, all pages | first page |
 | **Who the slowdown affects** | | |
 | Riders, mighty Wolfgang (`mount_weight`) | none, half, all | half |
