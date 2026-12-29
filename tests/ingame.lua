@@ -949,10 +949,11 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
             pack = SpawnPrefab("backpack")
             pack.components.upgradeablecontainer.steps = { {}, {}, {}, {}, {} }
             pack._uc_a:set(6)
+            pack._uc_b:set(8)
             wilson.components.inventory:Equip(pack)
             light = pack._uc_craters == nil -- 0.60 at normal slowdown
             wilson.components.inventory:Unequip(EQUIPSLOTS.BODY)
-            cfg.slow_scale, least.every, most.every, rules.CRATERS.lasts = 1.3, 3, 3, 6
+            cfg.slow_scale, least.every, most.every, rules.CRATERS.lasts = 1.3, 2, 2, 6
             chest = SpawnPrefab("treasurechest")
             chest.Transform:SetPosition(x + 1, 0, z)
             work = chest.components.workable.workleft
@@ -964,8 +965,8 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
         end)
         report("no craters at 6 pages, normal slowdown", light == true, "watching")
         local turn = 0
-        walk = TheWorld:DoPeriodicTask(1, function() -- in a circle, never back to the same spot 2 seconds later
-            turn = turn + TWOPI / 3
+        walk = TheWorld:DoPeriodicTask(1, function() -- in a circle, never back to the same spot
+            turn = turn + 1
             wilson.Transform:SetPosition(x + 1.5 * math.cos(turn), 0, z + 1.5 * math.sin(turn))
         end)
         TheWorld:DoTaskInTime(7, function()

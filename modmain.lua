@@ -483,7 +483,7 @@ local function PageFactor(item)
     if type(def) ~= "table" or def.kind ~= "pack" or type(def.full) ~= "number" then
         return 1
     end
-    local curve = { full = def.full, r = def.r or rules.DEFAULT_R, n = def.n }
+    local curve = { full = def.full, r = def.r or rules.DEFAULT_R, n = item._uc_b:value() }
     local base = item.prefab == "piggyback" and G.TUNING.PIGGYBACK_SPEED_MULT or 1
     -- Never faster with pages, whatever `full` a rule gives.
     return math.min(1, rules.pack_speed(curve, base, pages_count - 1, cfg.slow_scale) / base)
@@ -729,14 +729,14 @@ UpdateWeight = function(pack)
         return
     end
     -- By the pack's own weight: the ground doesn't care who carries it.
-    local factor = PageFactor(pack)
+    local factor, base = PageFactor(pack), pack.components.upgradeablecontainer.basespeed or 1
     local size, every = rules.crater((pack.components.equippable.walkspeedmult or 1) * factor)
     if cfg.craters and factor < 1 and size ~= nil and owner:HasTag("player") then
         craters.Start(pack, owner, size, every, cfg.heavy_lines > 0)
     else
         craters.Stop(pack)
     end
-    local m = rules.weight_multiplier(1, factor, WeightState(owner), cfg.mount_share, cfg.wimpy_extra)
+    local m = rules.weight_multiplier(base, base * factor, WeightState(owner), cfg.mount_share, cfg.wimpy_extra)
     if m < 1 then
         locomotor:SetExternalSpeedMultiplier(pack, "uc_weight", m)
     else

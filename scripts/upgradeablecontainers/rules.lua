@@ -551,8 +551,8 @@ end
 -- Walk speed of a backpack with `upgrades` extra pages. base: its vanilla
 -- multiplier (piggyback 0.9). The first extra pages cost the most: speed
 -- approaches def.full, closing a share (1 - def.r) of the gap per page. Past
--- HEAVY_FROM slots each page weighs more than the last instead, until the pack
--- is all but fixed: something to teleport, not to walk with.
+-- HEAVY_FROM slots a growing weight comes on top, until the pack is all but
+-- fixed: something to teleport, not to walk with.
 -- scale stretches the page penalty (option: off 0, light 0.5, normal 1,
 -- heavy 1.3). Rounded to 0.01, the only precision the game replicates; never
 -- below MIN_SPEED.
@@ -599,7 +599,7 @@ function M.weight_multiplier(base, speed, state, share, wimpy)
     end
     if state == "riding" or state == "mighty" then
         if share > 0 then
-            share = share + (1 - share) * math.min(1, weight / (1 - M.MIN_SPEED))
+            share = share + (1 - share) * math.min(1, weight / (1 - M.MIN_SPEED / base))
         end
         return round2(1 - share * weight)
     elseif state == "wimpy" then
