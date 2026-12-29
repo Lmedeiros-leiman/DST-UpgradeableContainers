@@ -938,7 +938,7 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
     TheWorld:DoTaskInTime(1, function()
         local cfg, rules = TUNING.UPGRADEABLECONTAINERS, require("upgradeablecontainers/rules")
         local slow, least, most = cfg.slow_scale, rules.CRATERS.least, rules.CRATERS.most
-        local gaps = { least.gap, most.gap }
+        local gaps, lasts = { least.gap, most.gap }, rules.CRATERS.lasts
         local wilson, pack, chest, plank, x, z, health, work, walk, light
         local function craters()
             return TheSim:FindEntities(x, 0, z, 12, { "antlion_sinkhole" })
@@ -952,7 +952,7 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
             wilson.components.inventory:Equip(pack)
             light = pack._uc_craters == nil -- 0.60 at normal slowdown
             wilson.components.inventory:Unequip(EQUIPSLOTS.BODY)
-            cfg.slow_scale, least.gap, most.gap = 1.3, 4, 4
+            cfg.slow_scale, least.gap, most.gap, rules.CRATERS.lasts = 1.3, 4, 4, 6
             chest = SpawnPrefab("treasurechest")
             chest.Transform:SetPosition(x + 1, 0, z)
             work = chest.components.workable.workleft
@@ -982,11 +982,10 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
                 within(plank:GetDistanceSqToPoint(x, 0, z + 1), 0, 0.01, "items stay put")
                 wilson.components.inventory:Unequip(EQUIPSLOTS.BODY)
                 eq(pack._uc_craters, nil, "stops when the pack comes off")
-                within(found[1].Transform:GetScale() ^ 2, 0.38, 0.40, "sized by the weight")
-                for _, crater in ipairs(found) do crater.components.timer:SetTimeLeft("repair", 0.1) end
+                within(found[1].Transform:GetScale() ^ 2, 0.42, 0.44, "sized by the weight")
             end)
-            cfg.slow_scale, least.gap, most.gap = slow, gaps[1], gaps[2]
-            TheWorld:DoTaskInTime(3, function()
+            cfg.slow_scale, least.gap, most.gap, rules.CRATERS.lasts = slow, gaps[1], gaps[2], lasts
+            TheWorld:DoTaskInTime(8, function()
                 report("the crater closes", #craters() == 0, #craters() .. " left")
                 for _, e in ipairs({ wilson, pack, chest, plank }) do e:Remove() end
             end)

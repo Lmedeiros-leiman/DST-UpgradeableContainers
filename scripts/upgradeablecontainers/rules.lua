@@ -565,9 +565,10 @@ end
 -- Packs that cut the speed to about half crack the ground as their wearer
 -- walks (craters.lua): bigger and closer together the heavier, up to `most`.
 -- size: of the Antlion's own crater. gap: units walked between two, give or
--- take 40%; about 50 seconds at `least`, 20 at `most`.
+-- take 40%; about 35 seconds at `least`, 20 at `most`. lasts: seconds.
 M.CRATERS = {
-    least = { speed = 0.52, size = 0.3, gap = 150 },
+    lasts = 45,
+    least = { speed = 0.52, size = 0.35, gap = 110 },
     most = { speed = 0.36, size = 0.65, gap = 45 },
 }
 

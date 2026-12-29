@@ -7,8 +7,7 @@ local M = {}
 
 local CHECK = 2 -- seconds between looks at how far the wearer got, only while such a pack is worn
 local STEP = 1 -- less than this since the last look: standing around
-local LEAP = 40 -- more than this: a wormhole or a hop, not walking
-local LASTS = 45 -- seconds until a crater closes
+local LEAP = 40 -- more than this: a wormhole, not walking (landing from a soul hop may crack it)
 local BLOCKERS = { "antlion_sinkhole_blocker", "uc_crater" }
 
 local function NextDistance(gap)
@@ -41,7 +40,8 @@ end
 
 local function Open(x, z, size)
     -- The Antlion's crater without a map icon. Its damage waits for
-    -- "docollapse", never sent here; its own "repair" timer closes it.
+    -- "docollapse", never sent here; its own closing has the full-size dust
+    -- and sound, so it just fades away instead.
     local crater = SpawnPrefab("bearger_sinkhole")
     crater.persists = false
     crater:AddTag("NOBLOCK") -- can be built on
@@ -51,7 +51,7 @@ local function Open(x, z, size)
     crater.Transform:SetPosition(x, 0, z)
     local scale = math.sqrt(size) -- the game applies it twice to what lies on the ground
     crater.Transform:SetScale(scale, scale, scale)
-    crater.components.timer:StartTimer("repair", LASTS)
+    crater:DoTaskInTime(rules.CRATERS.lasts, function() ErodeAway(crater) end)
 
     Dust(x, z, size)
     local turn = math.random() * TWOPI
