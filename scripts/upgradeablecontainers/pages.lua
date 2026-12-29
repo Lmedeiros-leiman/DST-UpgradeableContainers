@@ -124,7 +124,8 @@ function M.HookPlayerController(self)
         if hovered ~= nil then
             if not (hovered.inst:IsValid() and hovered.focus) then
                 hovered = nil
-            elseif self.zoomin_same_as_scrollup or self.zoomout_same_as_scrolldown then
+            elseif self.zoomin_same_as_scrollup and TheInput:IsControlPressed(CONTROL_ZOOM_IN)
+                or self.zoomout_same_as_scrolldown and TheInput:IsControlPressed(CONTROL_ZOOM_OUT) then
                 self.lastzoomtime = GetStaticTime()
             end
         end

@@ -643,7 +643,7 @@ for _, name in ipairs({ "image", "imagebutton", "itemtile", "text", "widget" }) 
 end
 DEFAULTFONT, NUMBERFONT = "d", "n"
 CONTROL_ROTATE_LEFT, CONTROL_ROTATE_RIGHT, CONTROL_CAM_AND_INV_MODIFIER = 11, 12, 90
-CONTROL_SCROLLBACK, CONTROL_SCROLLFWD = 31, 32
+CONTROL_SCROLLBACK, CONTROL_SCROLLFWD, CONTROL_ZOOM_IN, CONTROL_ZOOM_OUT = 31, 32, 9, 10
 TUNING = {}
 local names, scheme = { [11] = "L1", [12] = "R1", [90] = "L1" }, 1
 TheInput = {
@@ -751,6 +751,8 @@ test("mouse wheel: turns the page over the pager, and holds the camera's zoom", 
     TheInput.ControllerAttached = const(true)
 
     GetStaticTime = const(7)
+    local pressed = 9
+    TheInput.IsControlPressed = function(_, c) return c == pressed end
     local pc = { zoomin_same_as_scrollup = true, DoCameraControl = function(self) self.ran = true end }
     P.HookPlayerController(pc)
     ctl.focus, ctl.inst = true, { IsValid = const(true) }
@@ -759,7 +761,10 @@ test("mouse wheel: turns the page over the pager, and holds the camera's zoom", 
     ctl:OnGainFocus()
     pc:DoCameraControl()
     eq(pc.lastzoomtime, 7, "mouse on the pager: it doesn't")
-    ctl.focus, pc.lastzoomtime = false, nil
+    pressed, pc.lastzoomtime = 10, nil
+    pc:DoCameraControl()
+    eq(pc.lastzoomtime, nil, "nor hold a zoom that isn't on the wheel")
+    ctl.focus, pressed = false, 9
     pc:DoCameraControl()
     eq(pc.lastzoomtime == nil and pc.ran, true, "and does again after")
 end)
@@ -773,7 +778,12 @@ test("mount: steps slow with the weight, on the state's own clock", function()
         onenter = function(inst) inst.sg:SetTimeout(0.5) end,
         onupdate = function() moved = moved + 1 end,
     }
-    local inst = { AnimState = { SetDeltaTimeMultiplier = function(_, m) anim = m end } }
+    local time = 0
+    local inst = { AnimState = {
+        SetDeltaTimeMultiplier = function(_, m) anim = m end,
+        GetCurrentAnimationLength = const(0.5),
+        GetCurrentAnimationTime = function() return time end,
+    } }
     local sg = { statemem = {}, currentstate = run, ff = 0 }
     function sg:SetTimeout(t) self.timeout = t end
     function sg:FastForward(t) self.ff = self.ff + t end
@@ -787,12 +797,16 @@ test("mount: steps slow with the weight, on the state's own clock", function()
     rate = 0.4
     run.onenter(inst)
     near(anim, 0.4, "heavy: slower steps")
-    near(sg.timeout, 0.52, "the first tick's share")
     run.onupdate(inst)
-    near(sg.ff, -0.02, "the clock loses the same share of each tick")
+    eq(sg.ff < 0, true, "and a slower clock")
     run.onexit(inst)
     eq(anim, 1, "normal speed for whatever comes next")
     eq(moved, 2, "the game's own update still runs")
+    for _, t in ipairs({ 1.01, 0.99 }) do -- just past, or just short of, a turn
+        time, sg.statemem = t, {}
+        run.onenter(inst)
+        near(sg.timeinstate, t - 1, "the clock follows the animation")
+    end
     rate, sg.statemem = 0, {}
     run.onenter(inst)
     eq(sg.went, mount.STUCK, "too heavy: it won't walk")

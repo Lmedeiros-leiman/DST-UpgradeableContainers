@@ -374,7 +374,6 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
         within(rate, 0.49, 0.51, "9 pages: steps at half speed")
         w.sg:GoToState("run")
         within(w.sg.statemem.uc_rate, 0.49, 0.51, "and in the loop")
-        within(w.sg.timeout, w.AnimState:GetCurrentAnimationLength() + 0.01, 1, "loop timed for it")
         w.sg:GoToState("idle")
         eq(w.sg.statemem.uc_rate, nil, "idle: normal")
         local _, speed

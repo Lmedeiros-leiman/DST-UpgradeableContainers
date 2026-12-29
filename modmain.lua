@@ -809,6 +809,9 @@ end
 -- Stuck: now and then the mount grunts and its rider says why.
 local function OnMountStuck(inst)
     if not G.TheWorld.ismastersim then
+        -- A client that predicts its movement: it never leaves its spot, so
+        -- the server wouldn't know that it tries.
+        SendModRPCToServer(GetModRPC("UpgradeableContainers", "MountStuck"))
         return
     end
     local beast = inst.components.rider:GetMount()
@@ -822,6 +825,13 @@ local function OnMountStuck(inst)
         Chatter(inst, "MOUNT", Strings.MOUNT)
     end
 end
+
+AddModRPCHandler("UpgradeableContainers", "MountStuck", function(player)
+    if player.sg ~= nil and player.sg:HasStateTag("idle") and player.sg.sg.states[mount.STUCK] ~= nil
+        and MountPace(player) <= 0 then
+        player.sg:GoToState(mount.STUCK)
+    end
+end)
 
 if cfg.mount_share > 0 and cfg.slow_scale > 0 then
     for _, name in ipairs({ "wilson", "wilson_client" }) do

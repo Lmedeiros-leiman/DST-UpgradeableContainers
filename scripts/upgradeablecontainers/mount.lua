@@ -9,10 +9,12 @@ local STUCK_RATE = 0.5 -- of the animation's own speed: a strain
 
 -- Every state in which a ridden mount runs (the last two: Woby's sprint).
 local RUNS = { "run_start", "run", "sprint_woby_start", "sprint_woby" }
+-- Those that enter themselves again at each turn of a looping animation.
+local LOOPS = { run = true, sprint_woby = true }
 
 -- Slow the animation, and with it the state's own clock, which times the steps'
 -- sounds and the length of the loop.
-local function HookRun(state, pace)
+local function HookRun(state, pace, loops)
     local onenter, onupdate, onexit = state.onenter, state.onupdate, state.onexit
     state.onenter = function(inst, ...)
         local rate = pace(inst)
@@ -26,8 +28,16 @@ local function HookRun(state, pace)
         if rate < 1 and sg.currentstate == state and sg.statemem.uc_rate == nil then
             sg.statemem.uc_rate = rate
             inst.AnimState:SetDeltaTimeMultiplier(rate)
-            if sg.timeout ~= nil then
-                sg:SetTimeout(sg.timeout + (1 - rate) * FRAMES) -- its first tick runs at full speed
+            if loops then
+                -- Slowed, a turn is no whole number of ticks: start the clock
+                -- where the animation is, or the steps' sounds drift from it.
+                local length = inst.AnimState:GetCurrentAnimationLength()
+                local time = inst.AnimState:GetCurrentAnimationTime() % length
+                if time > length / 2 then
+                    time = time - length -- about to turn
+                end
+                sg.timeinstate = time
+                sg:SetTimeout(length - time)
             end
         end
     end
@@ -54,21 +64,26 @@ end
 function M.HookStates(sg, pace)
     for _, name in ipairs(RUNS) do
         if sg.states[name] ~= nil then
-            HookRun(sg.states[name], pace)
+            HookRun(sg.states[name], pace, LOOPS[name])
         end
     end
 end
 
--- A client that predicts its movement sends the server spots to walk to, and at
--- no speed the server would try to reach the last one forever: give it up.
--- True if there was one.
-local function DropPredictedSpot(inst)
-    local controller = inst.components.playercontroller
-    if TheWorld.ismastersim and controller ~= nil and controller:GetRemotePredictPosition() ~= nil then
-        controller:OnRemoteStopWalking()
-        inst.components.locomotor:Stop()
+-- After a try: whether to go on. Only while the player holds on to walking. A
+-- spot to reach (a click, or where a client that predicts its movement says it
+-- is) would be tried forever at no speed, so that's dropped.
+local function KeepTrying(inst)
+    local locomotor, controller = inst.components.locomotor, inst.components.playercontroller
+    local predicted = TheWorld.ismastersim and controller ~= nil and controller:GetRemotePredictPosition() ~= nil
+    if locomotor:WantsToMoveForward() and locomotor.dest == nil and not predicted then
         return true
     end
+    if predicted then
+        controller:OnRemoteStopWalking()
+    end
+    locomotor:Clear()
+    locomotor:Stop()
+    return false
 end
 
 -- Trying to walk while stuck: it leans in, gives up, and tries again.
@@ -100,7 +115,7 @@ function M.StuckState(pace, onstuck)
                 elseif pace(inst) > 0 then
                     inst.sg:GoToState("run_start")
                 else
-                    inst.sg:GoToState(DropPredictedSpot(inst) and "idle" or M.STUCK)
+                    inst.sg:GoToState(KeepTrying(inst) and M.STUCK or "idle")
                 end
             end),
         },
