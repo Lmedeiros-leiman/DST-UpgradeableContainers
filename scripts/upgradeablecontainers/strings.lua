@@ -112,7 +112,7 @@ local S = {
         },
         -- Trying to ride with a backpack too heavy for it.
         MOUNT = {
-            "I can't climb up with all this on my back.",
+            "I can't ride with all this on my back.",
             "This pack is too heavy to ride with.",
             "With this much weight, I'm walking.",
         },
@@ -419,7 +419,7 @@ local S = {
             "Meus saltos se prenderam na bagagem! Alguém leve um pouco nessa viagem!",
         },
         MOUNT = {
-            "Não consigo montar com tudo isso nas costas.",
+            "Não dá para montar com tudo isso nas costas.",
             "Esta mochila é pesada demais para montar.",
             "Com este peso, só a pé.",
         },
@@ -837,7 +837,7 @@ local S = {
             "Прыжки мои в мешке застряли! Хоть бы часть поклажи взяли!",
         },
         MOUNT = {
-            "С таким грузом на спине мне верхом не забраться.",
+            "С таким грузом на спине верхом не поездишь.",
             "Этот рюкзак слишком тяжел для езды верхом.",
             "С таким весом — только пешком.",
         },
@@ -1046,7 +1046,7 @@ local S = {
             "我的灵魂跳跃全锁在包里！谁来替我分点行李！",
         },
         MOUNT = {
-            "背着这么多东西，我骑不上去。",
+            "背着这么多东西，骑不了。",
             "这背包太重了，没法骑。",
             "这么重，只能走路了。",
         },
@@ -1255,7 +1255,7 @@ local S = {
             "我的靈魂跳躍全鎖在包裡！誰來替我分點行李！",
         },
         MOUNT = {
-            "背著這麼多東西，我騎不上去。",
+            "背著這麼多東西，騎不了。",
             "這背包太重了，沒法騎。",
             "這麼重，只能走路了。",
         },

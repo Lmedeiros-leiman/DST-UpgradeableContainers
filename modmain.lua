@@ -744,7 +744,9 @@ end
 
 local function SayTooHeavyToRide(inst)
     inst.uc_pack_line_time = G.GetTime() -- in place of the line for putting the pack on
-    if not inst:HasTag("mime") then
+    if inst:HasTag("mime") then
+        Chatter(inst, "HEAVY.WES", Strings.HEAVY.WES)
+    else
         Chatter(inst, "MOUNT", Strings.MOUNT)
     end
 end
@@ -753,7 +755,8 @@ end
 -- A tick later: the pack or the mount may still be settling in.
 local function CheckRider(owner)
     owner:DoTaskInTime(0, function()
-        if owner.components.rider:IsRiding() and RideSpeed(owner) <= rules.MOUNT_LIMIT then
+        if owner.components.rider:IsRiding() and not owner.sg:HasStateTag("dismounting")
+            and RideSpeed(owner) <= rules.MOUNT_LIMIT then
             owner.components.rider:Dismount()
             SayTooHeavyToRide(owner)
         end
@@ -781,7 +784,7 @@ UpdateWeight = function(pack)
     end
     local state = WeightState(owner)
     local m = rules.weight_multiplier(base, base * factor, state, cfg.mount_share, cfg.wimpy_extra)
-    if state == "riding" and m <= rules.MOUNT_LIMIT then
+    if state == "riding" and m < 1 then
         CheckRider(owner)
     end
     if m < 1 then
@@ -836,15 +839,18 @@ if cfg.mount_share > 0 and cfg.slow_scale > 0 then
         end)
     end
 
-    -- Too heavy to climb on: the action is still offered, so the player hears why.
-    local Mount = G.ACTIONS.MOUNT.fn
-    G.ACTIONS.MOUNT.fn = function(act)
-        if act.doer ~= nil and RideSpeed(act.doer) <= rules.MOUNT_LIMIT then
-            SayTooHeavyToRide(act.doer)
-            return true -- handled: no generic "can't do that"
+    -- Too heavy to climb on: the action is still offered, so the player hears
+    -- why. instant: loading, which CheckRider sees to.
+    AddComponentPostInit("rider", function(self)
+        local Mount = self.Mount
+        function self:Mount(target, instant, ...)
+            if not instant and RideSpeed(self.inst) <= rules.MOUNT_LIMIT then
+                SayTooHeavyToRide(self.inst)
+                return
+            end
+            return Mount(self, target, instant, ...)
         end
-        return Mount(act)
-    end
+    end)
 end
 
 --------------------------------------------------------------------------
