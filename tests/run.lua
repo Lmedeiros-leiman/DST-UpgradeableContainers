@@ -499,11 +499,9 @@ end)
 test("page weight uses external speed while riding and mighty carry a share", function()
     near(R.weight_multiplier(1, 0.60, "riding", 0.5, 0.25), 0.71, "riding, half: more for the weight")
     near(R.weight_multiplier(1, 0.86, "riding", 0.5, 0.25), 0.92, "riding, a light pack: about half")
-    near(R.weight_multiplier(1, 0.15, "riding", 0.5, 0.25), 0, "riding, the heaviest: it won't budge")
-    near(R.weight_multiplier(1, 0.34, "riding", 0.5, 0.25), 0.41, "riding, heavy: it still walks")
-    near(R.weight_multiplier(1, 0.15, "mighty", 0.5, 0.25), 0.15, "mighty, the heaviest: all of it, still walking")
+    near(R.weight_multiplier(1, 0.15, "riding", 0.5, 0.25), 0.15, "riding, the heaviest: all of it")
     near(R.weight_multiplier(1, 0.15, "riding", 0, 0.25), 1, "riding, option none")
-    near(R.weight_multiplier(0.9, 0.15, "riding", 0.5, 0.25), 0, "riding, the heaviest piggyback: it won't budge")
+    near(R.weight_multiplier(0.9, 0.15, "riding", 0.5, 0.25), 0.17, "riding, the heaviest piggyback: all of its page weight")
     near(R.weight_multiplier(1, 0.60, "mighty", 0.5, 0.25), 0.71, "mighty, half")
     near(R.weight_multiplier(1, 0.60, "mighty", 0, 0.25), 1, "option none")
     near(R.weight_multiplier(0.9, 0.72, "mighty", 0.5, 0.25), 0.88, "piggyback: its vanilla 0.9 stays bypassed")
@@ -773,7 +771,6 @@ end)
 
 test("mount: steps slow with the weight, on the state's own clock", function()
     FRAMES = 1 / 30
-    State, EventHandler = function(t) return t end, function(name, fn) return { name = name, fn = fn } end
     local mount = require("upgradeablecontainers/mount")
     local rate, anim, moved = 1, 1, 0
     local run = {
@@ -789,7 +786,6 @@ test("mount: steps slow with the weight, on the state's own clock", function()
     local sg = { statemem = {}, currentstate = run, ff = 0 }
     function sg:SetTimeout(t) self.timeout = t end
     function sg:FastForward(t) self.ff = self.ff + t end
-    function sg:GoToState(name) self.went = name end
     inst.sg = sg
     mount.HookStates({ states = { run = run } }, function() return rate end)
     run.onenter(inst)
@@ -809,9 +805,6 @@ test("mount: steps slow with the weight, on the state's own clock", function()
         run.onenter(inst)
         near(sg.timeinstate, t - 1, "the clock follows the animation")
     end
-    rate, sg.statemem = 0, {}
-    run.onenter(inst)
-    eq(sg.went, mount.STUCK, "too heavy: it won't walk")
 end)
 
 -- Material hints (stub widgets) -----------------------------------------------------

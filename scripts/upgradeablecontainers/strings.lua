@@ -110,11 +110,11 @@ local S = {
             "A mortal sack, too heavy to hop? What a dreadful flop!",
             "My hops are trapped inside this pack! Somebody take some back!",
         },
-        -- Riding, with a backpack so heavy that the mount stays put.
+        -- Trying to ride with a backpack too heavy for it.
         MOUNT = {
-            "It won't budge with all this on my back.",
-            "Too much weight. We're not going anywhere.",
-            "I'd get there faster on foot.",
+            "I can't climb up with all this on my back.",
+            "This pack is too heavy to ride with.",
+            "With this much weight, I'm walking.",
         },
         -- Trying the Elastispacer on a chest that already grew by rings. Same keys as HEAVY.
         KIT = {
@@ -419,9 +419,9 @@ local S = {
             "Meus saltos se prenderam na bagagem! Alguém leve um pouco nessa viagem!",
         },
         MOUNT = {
-            "Com tudo isso nas minhas costas, daqui ninguém sai.",
-            "É peso demais. Não vamos a lugar nenhum.",
-            "A pé eu chegaria mais rápido.",
+            "Não consigo montar com tudo isso nas costas.",
+            "Esta mochila é pesada demais para montar.",
+            "Com este peso, só a pé.",
         },
     },
     -- Spanish
@@ -628,9 +628,9 @@ local S = {
             "¡Mis saltos, atrapados en el equipaje! ¡Que alguien se lleve algo y aligere el viaje!",
         },
         MOUNT = {
-            "Con todo esto a mi espalda, no se mueve.",
-            "Demasiado peso. No vamos a ninguna parte.",
-            "Llegaría antes a pie.",
+            "No puedo montar con todo esto a la espalda.",
+            "Esta mochila pesa demasiado para montar.",
+            "Con este peso, solo a pie.",
         },
     },
     -- Russian
@@ -837,9 +837,9 @@ local S = {
             "Прыжки мои в мешке застряли! Хоть бы часть поклажи взяли!",
         },
         MOUNT = {
-            "С таким грузом на моей спине он и шагу не ступит.",
-            "Слишком тяжело. Никуда мы не поедем.",
-            "Пешком было бы быстрее.",
+            "С таким грузом на спине мне верхом не забраться.",
+            "Этот рюкзак слишком тяжел для езды верхом.",
+            "С таким весом — только пешком.",
         },
     },
     -- Simplified Chinese
@@ -1046,9 +1046,9 @@ local S = {
             "我的灵魂跳跃全锁在包里！谁来替我分点行李！",
         },
         MOUNT = {
-            "我背着这么多东西，它一步也不肯走。",
-            "太重了。我们哪儿也去不了。",
-            "走路都比这快。",
+            "背着这么多东西，我骑不上去。",
+            "这背包太重了，没法骑。",
+            "这么重，只能走路了。",
         },
     },
     -- Traditional Chinese
@@ -1255,9 +1255,9 @@ local S = {
             "我的靈魂跳躍全鎖在包裡！誰來替我分點行李！",
         },
         MOUNT = {
-            "我背著這麼多東西，牠一步也不肯走。",
-            "太重了。我們哪兒也去不了。",
-            "走路都比這快。",
+            "背著這麼多東西，我騎不上去。",
+            "這背包太重了，沒法騎。",
+            "這麼重，只能走路了。",
         },
     },
 }

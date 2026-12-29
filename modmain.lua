@@ -673,12 +673,8 @@ if cfg.wortox_no_hop then
     -- BLINK action, and vanilla prices its souls by act.distance.
 end
 
-local function LineReady(last)
-    return last == nil or G.GetTime() - last >= rules.PACK_LINE_COOLDOWN
-end
-
 local function PackLineReady(owner)
-    return LineReady(owner.uc_pack_line_time)
+    return owner.uc_pack_line_time == nil or G.GetTime() - owner.uc_pack_line_time >= rules.PACK_LINE_COOLDOWN
 end
 
 -- Said once, half a second after putting the pack on, if it's still on, and
@@ -728,6 +724,42 @@ local function WeightState(owner)
     return mightiness ~= nil and mightiness:GetState() or nil
 end
 
+-- How much of its speed the packs someone wears would leave their mount. Both
+-- sides work it out alike, from the page counts.
+local function RideSpeed(inst)
+    local inventory = inst.replica.inventory
+    local speed = 1
+    if inventory ~= nil then
+        for _, slot in pairs(G.EQUIPSLOTS) do
+            local item = inventory:GetEquippedItem(slot)
+            local factor = PageFactor(item)
+            if factor < 1 then
+                local base = PackBase(item)
+                speed = speed * rules.weight_multiplier(base, base * factor, "riding", cfg.mount_share, 0)
+            end
+        end
+    end
+    return speed
+end
+
+local function SayTooHeavyToRide(inst)
+    inst.uc_pack_line_time = G.GetTime() -- in place of the line for putting the pack on
+    if not inst:HasTag("mime") then
+        Chatter(inst, "MOUNT", Strings.MOUNT)
+    end
+end
+
+-- Put on in the saddle, a pack too heavy to ride with brings its wearer down.
+-- A tick later: the pack or the mount may still be settling in.
+local function CheckRider(owner)
+    owner:DoTaskInTime(0, function()
+        if owner.components.rider:IsRiding() and RideSpeed(owner) <= rules.MOUNT_LIMIT then
+            owner.components.rider:Dismount()
+            SayTooHeavyToRide(owner)
+        end
+    end)
+end
+
 UpdateWeight = function(pack)
     local owner = pack._uc_wearer
     local locomotor = owner ~= nil and owner:IsValid() and owner.components.locomotor or nil
@@ -747,7 +779,11 @@ UpdateWeight = function(pack)
     else
         craters.Stop(pack)
     end
-    local m = rules.weight_multiplier(base, base * factor, WeightState(owner), cfg.mount_share, cfg.wimpy_extra)
+    local state = WeightState(owner)
+    local m = rules.weight_multiplier(base, base * factor, state, cfg.mount_share, cfg.wimpy_extra)
+    if state == "riding" and m <= rules.MOUNT_LIMIT then
+        CheckRider(owner)
+    end
     if m < 1 then
         locomotor:SetExternalSpeedMultiplier(pack, "uc_weight", m)
     else
@@ -788,57 +824,26 @@ OnPackOff = function(pack)
     pack._uc_wearer = nil
 end
 
--- The animation of a mount follows (mount.lua): how much of its speed the packs
--- its rider wears leave it. Both sides work it out alike, from the page counts.
-local function MountPace(inst)
-    local rider, inventory = inst.replica.rider, inst.replica.inventory
-    local pace = 1
-    if rider ~= nil and rider:IsRiding() and inventory ~= nil then
-        for _, slot in pairs(G.EQUIPSLOTS) do
-            local item = inventory:GetEquippedItem(slot)
-            local factor = PageFactor(item)
-            if factor < 1 then
-                local base = PackBase(item)
-                pace = pace * rules.weight_multiplier(base, base * factor, "riding", cfg.mount_share, 0)
-            end
-        end
-    end
-    return pace
-end
-
--- Stuck: now and then the mount grunts and its rider says why.
-local function OnMountStuck(inst)
-    if not G.TheWorld.ismastersim then
-        -- A client that predicts its movement: it never leaves its spot, so
-        -- the server wouldn't know that it tries.
-        SendModRPCToServer(GetModRPC("UpgradeableContainers", "MountStuck"))
-        return
-    end
-    local beast = inst.components.rider:GetMount()
-    if beast ~= nil and beast.sounds ~= nil and beast.sounds.grunt ~= nil
-        and G.GetTime() - (inst.uc_grunt_time or -math.huge) >= 4 then
-        inst.uc_grunt_time = G.GetTime()
-        inst.SoundEmitter:PlaySound(beast.sounds.grunt)
-    end
-    if cfg.heavy_lines > 0 and not inst:HasTag("mime") and LineReady(inst.uc_mount_line_time) then
-        inst.uc_mount_line_time = G.GetTime()
-        Chatter(inst, "MOUNT", Strings.MOUNT)
-    end
-end
-
-AddModRPCHandler("UpgradeableContainers", "MountStuck", function(player)
-    if player.sg ~= nil and player.sg:HasStateTag("idle") and player.sg.sg.states[mount.STUCK] ~= nil
-        and MountPace(player) <= 0 then
-        player.sg:GoToState(mount.STUCK)
-    end
-end)
-
 if cfg.mount_share > 0 and cfg.slow_scale > 0 then
+    -- The animation of a mount follows its speed (mount.lua).
+    local function MountPace(inst)
+        local rider = inst.replica.rider
+        return rider ~= nil and rider:IsRiding() and RideSpeed(inst) or 1
+    end
     for _, name in ipairs({ "wilson", "wilson_client" }) do
-        AddStategraphState(name, mount.StuckState(MountPace, OnMountStuck))
         AddStategraphPostInit(name, function(sg)
             mount.HookStates(sg, MountPace)
         end)
+    end
+
+    -- Too heavy to climb on: the action is still offered, so the player hears why.
+    local Mount = G.ACTIONS.MOUNT.fn
+    G.ACTIONS.MOUNT.fn = function(act)
+        if act.doer ~= nil and RideSpeed(act.doer) <= rules.MOUNT_LIMIT then
+            SayTooHeavyToRide(act.doer)
+            return true -- handled: no generic "can't do that"
+        end
+        return Mount(act)
     end
 end
 

@@ -348,44 +348,58 @@ if rawget(_G, "UCTEST_PHASE") ~= 2 then
         wolf:Remove()
     end)
 
-    check("beefalo: slower steps under a heavy pack, and none past the limit", function()
+    -- Two parts: one put on in the saddle brings the rider down a tick later.
+    local saddled, saddled_rider
+    local function mounted_wilson()
         local w, b = spawn("wilson"), spawn("beefalo")
+        w.entity:SetCanSleep(false)
         b.components.domesticatable:DeltaObedience(1)
         b.components.rideable:SetSaddle(nil, SpawnPrefab("saddle_basic"))
-        w.components.rider:Mount(b, true)
-        eq(w.components.rider:IsRiding(), true, "riding")
-        local function run(pages)
-            local old = w.components.inventory:Unequip(EQUIPSLOTS.BODY)
-            if old ~= nil then old:Remove() end
-            local pack = spawn("backpack")
-            local steps = {}
-            for i = 1, pages - 1 do steps[i] = "page" end
-            with_steps(pack, steps)
-            w.components.inventory:Equip(pack)
-            w.sg:GoToState("idle")
-            w.sg:GoToState("run_start")
-            return w.sg.currentstate.name, w.sg.statemem.uc_rate, w.components.locomotor:GetRunSpeed()
+        return w, b
+    end
+    local function wear(w, pages)
+        local old = w.components.inventory:Unequip(EQUIPSLOTS.BODY)
+        if old ~= nil then old:Remove() end
+        local pack = spawn("backpack")
+        local steps = {}
+        for i = 1, pages - 1 do steps[i] = "page" end
+        with_steps(pack, steps)
+        w.components.inventory:Equip(pack)
+    end
+    check("beefalo: slower steps under a heavy pack, and no climbing on past the limit", function()
+        local w, b = mounted_wilson()
+        local function mount()
+            return BufferedAction(w, b, ACTIONS.MOUNT):Do(), w.components.rider:IsRiding() == true
         end
-        local state, rate = run(1)
-        eq(state, "run_start", "no pages")
-        eq(rate, nil, "no pages: the game's own steps")
-        state, rate = run(9)
-        eq(state, "run_start", "9 pages: walks")
-        within(rate, 0.49, 0.51, "9 pages: steps at half speed")
-        w.sg:GoToState("run")
-        within(w.sg.statemem.uc_rate, 0.49, 0.51, "and in the loop")
+        wear(w, 12)
+        local handled, riding = mount()
+        eq(handled, true, "12 pages: handled, he says why")
+        eq(riding, false, "12 pages: he can't climb on")
+        wear(w, 11)
+        handled, riding = mount()
+        eq(riding, true, "11 pages: he can")
+        for _, case in ipairs({ { 1 }, { 9, 0.5 } }) do
+            wear(w, case[1])
+            for _, state in ipairs({ "run_start", "run" }) do
+                w.sg:GoToState(state)
+                eq(w.sg.currentstate.name, state, case[1] .. " pages")
+                eq(w.sg.statemem.uc_rate, case[2], case[1] .. " pages: pace of " .. state)
+            end
+        end
         w.sg:GoToState("idle")
         eq(w.sg.statemem.uc_rate, nil, "idle: normal")
-        local _, speed
-        state, _, speed = run(12)
-        eq(state, "uc_mount_stuck", "12 pages: won't walk")
-        eq(speed, 0, "nor move")
-        w.components.rider:ActualDismount()
-        w.sg:GoToState("run_start")
-        eq(w.sg.currentstate.name, "run_start", "on foot he still can")
-        eq(w.components.locomotor:GetRunSpeed() > 0, true, "on foot he still moves")
-        w:Remove()
-        b:Remove()
+        wear(w, 12)
+        saddled, saddled_rider = b, w
+    end)
+    TheWorld:DoTaskInTime(4, function()
+        check("beefalo: a pack too heavy to ride with, put on in the saddle, brings the rider down", function()
+            local w = saddled_rider
+            eq(w.components.rider:IsRiding() == true, false, "on foot")
+            eq(w.components.inventory:GetEquippedItem(EQUIPSLOTS.BODY) ~= nil, true, "pack still on")
+            eq(saddled:IsValid() and not saddled:IsInLimbo(), true, "the beefalo is back in the world")
+            w:Remove()
+            saddled:Remove()
+        end)
     end)
 
     -- The pages multiply the pack's own speed; the stored speed is left to the

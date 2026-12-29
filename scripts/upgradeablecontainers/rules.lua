@@ -591,10 +591,7 @@ end
 -- speed, by state. Riding and mighty Wolfgang skip equipment speed entirely in
 -- vanilla, so there it charges `share` of the page weight, growing to all of it
 -- for the heaviest packs (0 stays 0); wimpy Wolfgang pays `wimpy` more of it.
--- 1 means nothing to add; 0, that a mount left with MOUNT_LIMIT of its speed or
--- less won't budge (mount.lua).
-M.MOUNT_LIMIT = 0.25
-
+-- 1 means nothing to add.
 function M.weight_multiplier(base, speed, state, share, wimpy)
     local weight = 1 - speed / base -- page weight, as a fraction of the pack's vanilla speed
     if weight <= 0 then
@@ -604,13 +601,16 @@ function M.weight_multiplier(base, speed, state, share, wimpy)
         if share > 0 then
             share = share + (1 - share) * math.min(1, weight / (1 - M.MIN_SPEED / base))
         end
-        local m = round2(1 - share * weight)
-        return state == "riding" and m <= M.MOUNT_LIMIT and 0 or m
+        return round2(1 - share * weight)
     elseif state == "wimpy" then
         return round2(1 - wimpy * weight)
     end
     return 1
 end
+
+-- With packs that would leave a mount this much of its speed or less, nobody can
+-- climb on one.
+M.MOUNT_LIMIT = 0.25
 
 -- Wortox in a heavy backpack: his soul hops reach 1/penalty as far, where the
 -- penalty is the pack's vanilla speed over its speed now. Past HOP_LIMIT he
