@@ -219,10 +219,10 @@ def build(data_dir):
             x = left + (col + 0.5) * step_x
             y = top + (row + 0.5) * step_y
             put(img, slot, round(step_x - PREVIEW / ICON), x, y)
-            if (row, col) == (1, 1):
-                put(img, chest, round(step_x * 0.92), x, y)
-            else:
-                put(img, boards, round(step_x * 0.82), x, y)
+            if (row, col) != (1, 1):
+                put(img, boards, round(step_x * 0.74), x, y)
+    # Bigger than its slot and drawn last, so it stands out at mod list size.
+    put(img, chest, round(step_x * 1.22), left + 1.5 * step_x, top + 1.5 * step_y)
     return img
 
 

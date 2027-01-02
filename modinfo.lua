@@ -10,7 +10,7 @@ description = "Fill chests and backpacks with materials to make them bigger whil
     .. "To undo an upgrade, hit the chest or the dropped backpack with a hammer.\n\n"
     .. "Every balancing detail is configurable."
 author = "Frytura"
-version = "0.2.1"
+version = "0.2.3"
 
 api_version = 10
 icon_atlas = "modicon.xml"
